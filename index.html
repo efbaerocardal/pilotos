@@ -10,7 +10,7 @@
 <meta id="theme-color-meta" name="theme-color" content="#F4F7F9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Aerocardal EFB">
+<meta name="apple-mobile-web-app-title" content="PlanOp Cardal">
 <link rel="apple-touch-icon" href="icon-192x192.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512x512.png">
 
@@ -482,7 +482,6 @@ function ocultarCargando() { el('loading-overlay').style.display = 'none'; }
 function cerrarOverlay() { ocultarCargando(); }
 function mostrarModalPDF(link) { el('loading-spinner').style.display = 'none'; el('loading-text').innerText = "✅ ¡Proceso finalizado con éxito!"; const btn = el('btn-open-pdf'); btn.style.display = 'block'; btn.onclick = () => window.open(link, '_blank'); el('btn-close-overlay').style.display = 'block'; }
 
-// Solo BUSCA la carpeta sin crearla (evita carpetas vacías en lecturas/verificaciones)
 async function findFolderByPov(povName) {
     const cleanPov = (povName || '').trim().toUpperCase();
     if (!cleanPov) return null;
@@ -500,7 +499,6 @@ async function findFolderByPov(povName) {
     return null;
 }
 
-// Busca o crea con bloqueo de concurrencia para evitar duplicados simultáneos
 async function getOrCreateFolder(povName) {
     const cleanPov = (povName || '').trim().toUpperCase();
     if (!cleanPov) throw new Error("POV inválido");
@@ -748,7 +746,6 @@ function aplicarEstadoCierre() {
         else canvasEl.classList.remove('signature-pad-locked');
     }
 
-    // Si el vuelo está abierto, respetar los bloqueos individuales de "Sin observaciones"
     if (!vueloCerrado) {
         const smsSinObs = el('m_sms_sin_obs')?.checked;
         for (let i = 1; i <= 47; i++) {
@@ -1024,13 +1021,56 @@ const pilotosDB = {
 let capitanActual = { nombre: "", rut: "", licencia: "" }; let foActual = { nombre: "" }; let fo2Actual = { nombre: "" };
 
 function formatNameForSMS(fullName) { if(!fullName) return ""; const parts = fullName.trim().split(' '); if(parts.length >= 2) return (parts[0][0] + ". " + parts[1]).toUpperCase(); return fullName.toUpperCase(); }
+
+function updateCrewSelects() {
+    const picIni = val('m_pic_ini').trim().toUpperCase();
+    const sicIni = val('m_sic_ini').trim().toUpperCase();
+    const sic2Ini = val('m_sic2_ini').trim().toUpperCase();
+
+    const crew = [];
+    if (picIni) crew.push({ code: picIni, label: `${picIni} (CAP)` });
+    if (sicIni && !crew.some(c => c.code === sicIni)) crew.push({ code: sicIni, label: `${sicIni} (FO)` });
+    if (sic2Ini && !crew.some(c => c.code === sic2Ini)) crew.push({ code: sic2Ini, label: `${sic2Ini} (TRIP. REF.)` });
+
+    const options = [{ value: '', text: crew.length ? '--' : 'Ingresar tripulación' }];
+    crew.forEach(c => options.push({ value: c.code, text: c.label }));
+
+    if (crew.length >= 2) {
+        for (let i = 0; i < crew.length; i++) {
+            for (let j = i + 1; j < crew.length; j++) {
+                const combo = `${crew[i].code}/${crew[j].code}`;
+                options.push({ value: combo, text: combo });
+            }
+        }
+    }
+    if (crew.length === 3) {
+        const comboAll = `${crew[0].code}/${crew[1].code}/${crew[2].code}`;
+        options.push({ value: comboAll, text: comboAll });
+    }
+
+    const validValues = new Set(options.map(o => o.value));
+    const optionsHtml = options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+
+    legIds.forEach(id => {
+        ['pf', 'pm'].forEach(role => {
+            const sel = el(`m_t${id}_${role}`);
+            if (!sel) return;
+            const prevVal = (sel.value || '').trim().toUpperCase();
+            sel.innerHTML = optionsHtml;
+            sel.value = validValues.has(prevVal) ? prevVal : '';
+        });
+    });
+}
+
 function lookupPilots() {
 const picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
 if (pilotosDB[picIni]) { capitanActual = pilotosDB[picIni]; setTxt('ui_pic_name', `👤 ${capitanActual.nombre}`); } else { capitanActual = { nombre: "", rut: "", licencia: "" }; setTxt('ui_pic_name', picIni ? 'No encontrado' : '&nbsp;'); }
 if (pilotosDB[sicIni]) { foActual = pilotosDB[sicIni]; setTxt('ui_sic_name', `👤 ${foActual.nombre}`); } else { foActual = { nombre: "" }; setTxt('ui_sic_name', sicIni ? 'No encontrado' : '&nbsp;'); }
 if (pilotosDB[sic2Ini]) { fo2Actual = pilotosDB[sic2Ini]; setTxt('ui_sic2_name', `👤 ${fo2Actual.nombre}`); } else { fo2Actual = { nombre: "" }; setTxt('ui_sic2_name', sic2Ini ? 'No encontrado' : '&nbsp;'); }
+updateCrewSelects();
 updateFormFooters(); triggerUpdate();
 }
+
 function updateFormFooters() {
 const nom = capitanActual.nombre || "______________________", rut = capitanActual.rut || "______________________", lic = capitanActual.licencia || "______________________";
 setTxt('sms_ui_nombre', nom);
@@ -1182,7 +1222,7 @@ function validateTime(input) {
         return;
     }
 
-    input.borderColor = '';
+    input.style.borderColor = '';
     input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     triggerUpdate();
 }
@@ -1242,8 +1282,8 @@ return `<details class="card" id="leg_card_${id}" open>
 <div class="grid-4" style="margin-bottom: 8px;">
 <div class="form-group"><label>Desde <span class="link-btn" id="lbtn_desde_${id}" onclick="toggleLink(${id}, 'desde')">🔗</span></label><input type="text" id="m_t${id}_desde" data-linked="true" value="${defaultOrigin}" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
 <div class="form-group"><label>Destino</label><input type="text" id="m_t${id}_dest" oninput="triggerUpdate()" style="text-transform: uppercase;"></div>
-<div class="form-group"><label>PF</label><input type="text" id="m_t${id}_pf" placeholder="Ej: XX o XX/YY" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
-<div class="form-group"><label>PM</label><input type="text" id="m_t${id}_pm" placeholder="Ej: YY o YY/ZZ" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
+<div class="form-group"><label>PF</label><select id="m_t${id}_pf" onchange="triggerUpdate()"><option value="">--</option></select></div>
+<div class="form-group"><label>PM</label><select id="m_t${id}_pm" onchange="triggerUpdate()"><option value="">--</option></select></div>
 </div>
 <div class="time-sequence-box">
 <div style="font-size:0.72rem; color:var(--text-main); margin-bottom:8px; font-weight:bold;">SECUENCIA HORARIA (24H)</div>
@@ -1256,7 +1296,13 @@ return `<details class="card" id="leg_card_${id}" open>
 <div style="margin-top:8px; padding:6px; background:var(--overlay-bg); border-radius:6px; font-size:0.75rem; text-align:center; border: 1px dashed var(--border-color);"><span style="color:var(--text-muted);">BLOCK TIME:</span> <strong id="ui_t${id}_block_diff" style="color:var(--text-main);">--:--</strong> &nbsp;|&nbsp; <span style="color:var(--text-muted);">AIR TIME*:</span> <strong id="ui_t${id}_air_diff" style="color:var(--text-main);">--:--</strong></div>
 </div>
 <div class="grid-2">
-<div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;">HORÓMETRO</label><div style="display:flex; gap:5px; margin-top:4px;"><input type="number" step="0.1" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="number" step="0.1" id="m_t${id}_horo_top" placeholder="Final" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div></div>
+<div>
+<div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+<label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold; margin:0;">HORÓMETRO</label>
+<span id="ui_t${id}_horo_info" style="font-size:0.65rem; color:var(--text-muted);"></span>
+</div>
+<div style="display:flex; gap:5px; margin-top:4px;"><input type="number" step="0.1" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="number" step="0.1" id="m_t${id}_horo_top" placeholder="Final" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
+</div>
 <div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;"># PASAJEROS</label><div style="margin-top:4px;"><input type="number" id="m_t${id}_pax" placeholder="PAX" oninput="triggerUpdate()"></div></div>
 </div>
 <div style="margin-top:12px; padding:10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-summary);">
@@ -1363,6 +1409,7 @@ if(index === 1) {
         setVal(`m_t${id}_folio`, val(`m_t${prevId}_folio`));
     }
 }
+updateCrewSelects();
 triggerUpdate();
 }
 
@@ -1433,9 +1480,10 @@ legIds.forEach((id, i) => {
     const horoDiffVal = hasHoro ? roundDec1(valTop - valBot) : null;
     setVal(`m_t${id}_horo_diff`, horoDiffVal !== null ? formatDec(horoDiffVal) : '');
 
-    // Regla única de horómetro (airDec):
-    // Si hay lectura de horómetro inicial y final en el tramo, manda (Final - Inicial);
-    // de lo contrario, convierte los minutos del tramo a décimas (min / 60 redondeado a 1 decimal).
+    const realHoroStr = horoDiffVal !== null ? formatDec(horoDiffVal) : '--';
+    const refAirStr = aDiff > 0 ? formatDec(aDiff / 60) : '--';
+    setTxt(`ui_t${id}_horo_info`, (horoDiffVal !== null || aDiff > 0) ? `real: ${realHoroStr} &nbsp;&nbsp;&nbsp; (ref: ${refAirStr})` : '');
+
     const airDec = horoDiffVal !== null ? horoDiffVal : (aDiff > 0 ? roundDec1(aDiff / 60) : 0);
     
     const fOn = el(`m_t${id}_fuel_on`), fOff = el(`m_t${id}_fuel_off`); 
@@ -1508,7 +1556,6 @@ sortedDates.forEach((date, i) => {
     dailyStats[date] = { start: dStart, end: dEnd, duration: dur };
 });
 
-// Limpiar fechas obsoletas en secManualState
 Object.keys(secManualState).forEach(k => {
     if (!sortedDates.includes(k)) delete secManualState[k];
 });
@@ -1718,7 +1765,6 @@ if(!container || !printContainer) return;
 const newSig = activeDates.join('|');
 const needsRebuild = (renderedSecDatesSig !== newSig);
 
-// Preservar estado abierto/cerrado de cada tarjeta <details>
 const openStates = {};
 if (needsRebuild) {
     container.querySelectorAll('details[data-sec-date]').forEach(d => {
@@ -1749,7 +1795,6 @@ if (needsRebuild) {
     secData.forEach(item => { let isChecked = st[item.id] !== undefined ? st[item.id] : st.sinObs; webHtml += `<label class="checkbox-item"><input type="checkbox" id="m_sec_${dateKey}_${item.id}" ${isChecked ? 'checked' : ''} ${st.sinObs ? 'disabled' : ''} onchange="handleSecCheckboxChange('${dateKey}', '${item.id}')"> <span><b>${item.id}.</b> ${item.text}</span></label>`; });
     webHtml += `</div><div class="signature-block"><div>III. COMANDANTE DE LA AERONAVE:</div><div class="grid-3" style="margin-top:8px;"><div>Nombre: <strong id="sec_ui_nombre_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>RUT: <strong id="sec_ui_rut_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>Licencia: <strong id="sec_ui_licencia_${dateKey}" style="color:var(--accent);">______________________</strong></div></div></div></div></details>`;
 } else {
-    // Actualizar en sitio sin destruir DOM ni perder foco
     const syncField = (elId, newVal) => {
         const inp = el(elId);
         if (inp && document.activeElement !== inp) inp.value = newVal;
@@ -2025,6 +2070,8 @@ for(let i=0; i<legCount; i++) {
     el('tramos-container').insertAdjacentHTML('beforeend', getLegHTML(newId, index, i === 0 ? 'SCEL' : ''));
     if (i === 0) configureFirstLegControls(newId);
 }
+updateCrewSelects();
+
 if (data.legData) {
 let savedIds = Object.keys(data.legData);
 for(let i=0; i<legIds.length; i++) {
@@ -2034,6 +2081,9 @@ let targetId = inputId.replace(`_t${savedId}_`, `_t${currentId}_`); let element 
 if (element) {
     if (element.type === 'radio' || element.type === 'checkbox') { 
         element.checked = savedLeg[inputId].checked === true; 
+    } else if (targetId.endsWith('_pf') || targetId.endsWith('_pm')) {
+        const rawCrew = (savedLeg[inputId].value || '').split('/').map(s => s.trim().toUpperCase()).filter(Boolean).join('/');
+        element.value = rawCrew;
     } else { 
         element.value = savedLeg[inputId].value || ""; 
     }
