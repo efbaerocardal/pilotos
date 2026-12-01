@@ -79,8 +79,8 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --pov-shadow: 0 0 5px rgba(66,133,244,0.5);
 }
 
-- { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-body { margin: 0; padding: 0; background-color: var(--bg-main); color: var(--text-main); -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s;}
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+body { margin: 0; padding: 0; background-color: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s;}
 header { background-color: var(--header-bg); border-bottom: 1px solid var(--border-color); padding: 0.8rem 1rem; position: sticky; top: 0; z-index: 10; transition: background-color 0.3s;}
 .header-content { display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto;}
 h1 { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--accent); letter-spacing: 1px; transition: color 0.3s; text-align: center;}
@@ -548,7 +548,7 @@ async function uploadFileRaw(blob, filename, folderId, existingFileId = null) {
     return new Promise((resolve, reject) => {
         reader.onload = async function() {
             const base64Data = reader.result.split(',')[1];
-            const multipartRequestBody = delimiter + 'Content-Type: application/json\r\n\r\n' + JSON.stringify(metadata) + delimiter + 'Content-Type: ' + blob.type + '\r-nContent-Transfer-Encoding: base64\r\n\r\n' + base64Data + close_delim;
+            const multipartRequestBody = delimiter + 'Content-Type: application/json\r\n\r\n' + JSON.stringify(metadata) + delimiter + 'Content-Type: ' + blob.type + '\r\nContent-Transfer-Encoding: base64\r\n\r\n' + base64Data + close_delim;
             const url = existingFileId
                 ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart&supportsAllDrives=true`
                 : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true`;
@@ -1182,7 +1182,7 @@ function validateTime(input) {
         return;
     }
 
-    input.style.borderColor = '';
+    input.borderColor = '';
     input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     triggerUpdate();
 }
