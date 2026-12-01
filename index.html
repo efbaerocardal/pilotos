@@ -228,7 +228,7 @@ Volver a la app
     <div style="width: 32px;"></div>
     <div>
       <h1>AEROCARDAL - PLANIFICACIÓN OPERACIONAL</h1>
-      <div class="subtitle">VERSIÓN 2.0 (TEST DICIEMBRE)</div>
+      <div class="subtitle">VERSIÓN 2.3 (TEST DICIEMBRE)</div>
     </div>
     <button id="theme-toggle" class="btn" style="background:transparent; font-size:1.5rem; cursor:pointer; padding:0; margin:0; border:none; width:32px; color:var(--text-main);" onclick="toggleTheme()" title="Cambiar Tema Día/Noche">☀️</button>
   </div>
@@ -636,6 +636,23 @@ function toggleCerrarVuelo() {
             return;
         }
 
+        const allowedCrew = [val('m_pic_ini'), val('m_sic_ini'), val('m_sic2_ini')]
+            .map(s => s.trim().toUpperCase())
+            .filter(Boolean);
+        let invalidInitials = new Set();
+        legIds.forEach(id => {
+            ['pf', 'pm'].forEach(role => {
+                val(`m_t${id}_${role}`).split('/').map(s => s.trim().toUpperCase()).filter(Boolean).forEach(ini => {
+                    if (!allowedCrew.includes(ini)) invalidInitials.add(ini);
+                });
+            });
+        });
+        if (invalidInitials.size > 0) {
+            if (!confirm(`⚠️ ADVERTENCIA DE TRIPULACIÓN:\n\nLas siguientes iniciales ingresadas en PF/PM no están declaradas en la cabecera: ${Array.from(invalidInitials).join(', ')}.\n\n¿Deseas continuar y cerrar el vuelo de todos modos?`)) {
+                return;
+            }
+        }
+
         if(confirm("🔒 ¿Estás seguro de CERRAR este vuelo?\n\nAl confirmar:\n1. Se guardará automáticamente el progreso final en Google Drive.\n2. Se bloqueará la edición.\n3. Se enviarán los formularios PDF a Operaciones, SMS y Seguridad.")) {
             ensureAuth(async () => {
                 vueloCerrado = true;
@@ -1022,52 +1039,11 @@ let capitanActual = { nombre: "", rut: "", licencia: "" }; let foActual = { nomb
 
 function formatNameForSMS(fullName) { if(!fullName) return ""; const parts = fullName.trim().split(' '); if(parts.length >= 2) return (parts[0][0] + ". " + parts[1]).toUpperCase(); return fullName.toUpperCase(); }
 
-function updateCrewSelects() {
-    const picIni = val('m_pic_ini').trim().toUpperCase();
-    const sicIni = val('m_sic_ini').trim().toUpperCase();
-    const sic2Ini = val('m_sic2_ini').trim().toUpperCase();
-
-    const crew = [];
-    if (picIni) crew.push({ code: picIni, label: `${picIni} (CAP)` });
-    if (sicIni && !crew.some(c => c.code === sicIni)) crew.push({ code: sicIni, label: `${sicIni} (FO)` });
-    if (sic2Ini && !crew.some(c => c.code === sic2Ini)) crew.push({ code: sic2Ini, label: `${sic2Ini} (TRIP. REF.)` });
-
-    const options = [{ value: '', text: crew.length ? '--' : 'Ingresar tripulación' }];
-    crew.forEach(c => options.push({ value: c.code, text: c.label }));
-
-    if (crew.length >= 2) {
-        for (let i = 0; i < crew.length; i++) {
-            for (let j = i + 1; j < crew.length; j++) {
-                const combo = `${crew[i].code}/${crew[j].code}`;
-                options.push({ value: combo, text: combo });
-            }
-        }
-    }
-    if (crew.length === 3) {
-        const comboAll = `${crew[0].code}/${crew[1].code}/${crew[2].code}`;
-        options.push({ value: comboAll, text: comboAll });
-    }
-
-    const validValues = new Set(options.map(o => o.value));
-    const optionsHtml = options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
-
-    legIds.forEach(id => {
-        ['pf', 'pm'].forEach(role => {
-            const sel = el(`m_t${id}_${role}`);
-            if (!sel) return;
-            const prevVal = (sel.value || '').trim().toUpperCase();
-            sel.innerHTML = optionsHtml;
-            sel.value = validValues.has(prevVal) ? prevVal : '';
-        });
-    });
-}
-
 function lookupPilots() {
 const picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
 if (pilotosDB[picIni]) { capitanActual = pilotosDB[picIni]; setTxt('ui_pic_name', `👤 ${capitanActual.nombre}`); } else { capitanActual = { nombre: "", rut: "", licencia: "" }; setTxt('ui_pic_name', picIni ? 'No encontrado' : '&nbsp;'); }
 if (pilotosDB[sicIni]) { foActual = pilotosDB[sicIni]; setTxt('ui_sic_name', `👤 ${foActual.nombre}`); } else { foActual = { nombre: "" }; setTxt('ui_sic_name', sicIni ? 'No encontrado' : '&nbsp;'); }
 if (pilotosDB[sic2Ini]) { fo2Actual = pilotosDB[sic2Ini]; setTxt('ui_sic2_name', `👤 ${fo2Actual.nombre}`); } else { fo2Actual = { nombre: "" }; setTxt('ui_sic2_name', sic2Ini ? 'No encontrado' : '&nbsp;'); }
-updateCrewSelects();
 updateFormFooters(); triggerUpdate();
 }
 
@@ -1282,8 +1258,16 @@ return `<details class="card" id="leg_card_${id}" open>
 <div class="grid-4" style="margin-bottom: 8px;">
 <div class="form-group"><label>Desde <span class="link-btn" id="lbtn_desde_${id}" onclick="toggleLink(${id}, 'desde')">🔗</span></label><input type="text" id="m_t${id}_desde" data-linked="true" value="${defaultOrigin}" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
 <div class="form-group"><label>Destino</label><input type="text" id="m_t${id}_dest" oninput="triggerUpdate()" style="text-transform: uppercase;"></div>
-<div class="form-group"><label>PF</label><select id="m_t${id}_pf" onchange="triggerUpdate()"><option value="">--</option></select></div>
-<div class="form-group"><label>PM</label><select id="m_t${id}_pm" onchange="triggerUpdate()"><option value="">--</option></select></div>
+<div class="form-group">
+    <label>PF</label>
+    <input type="text" id="m_t${id}_pf" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: XX">
+    <div id="ui_t${id}_pf_warn" style="font-size:0.62rem; color:var(--danger); margin-top:2px; min-height:12px; font-weight:600;"></div>
+</div>
+<div class="form-group">
+    <label>PM</label>
+    <input type="text" id="m_t${id}_pm" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: YY">
+    <div id="ui_t${id}_pm_warn" style="font-size:0.62rem; color:var(--danger); margin-top:2px; min-height:12px; font-weight:600;"></div>
+</div>
 </div>
 <div class="time-sequence-box">
 <div style="font-size:0.72rem; color:var(--text-main); margin-bottom:8px; font-weight:bold;">SECUENCIA HORARIA (24H)</div>
@@ -1409,7 +1393,6 @@ if(index === 1) {
         setVal(`m_t${id}_folio`, val(`m_t${prevId}_folio`));
     }
 }
-updateCrewSelects();
 triggerUpdate();
 }
 
@@ -1446,6 +1429,9 @@ function resetSecPlace(dateKey, type) {
 
 function updateAll() {
 let gDate = val('m_fecha_gen');
+let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
+let hasSic2 = sic2Ini !== '';
+const allowedCrew = [picIni, sicIni, sic2Ini].filter(Boolean);
 let legDetails = [];
 
 legIds.forEach((id, i) => {
@@ -1502,6 +1488,37 @@ legIds.forEach((id, i) => {
     const pmRaw = val(`m_t${id}_pm`).trim().toUpperCase();
     const pfArr = pfRaw ? pfRaw.split('/').map(s => s.trim()).filter(Boolean) : [];
     const pmArr = pmRaw ? pmRaw.split('/').map(s => s.trim()).filter(Boolean) : [];
+
+    // Validar que PF y PM coincidan con las iniciales declaradas arriba
+    [['pf', pfArr], ['pm', pmArr]].forEach(([role, arr]) => {
+        const inp = el(`m_t${id}_${role}`);
+        const warnEl = el(`ui_t${id}_${role}_warn`);
+        if (!inp || !warnEl) return;
+        if (arr.length === 0) {
+            inp.style.borderColor = '';
+            inp.style.backgroundColor = '';
+            warnEl.innerHTML = '';
+            return;
+        }
+        if (allowedCrew.length === 0) {
+            inp.style.borderColor = 'var(--warning)';
+            inp.style.backgroundColor = 'rgba(217, 119, 6, 0.08)';
+            warnEl.style.color = 'var(--warning)';
+            warnEl.innerHTML = '⚠️ Falta tripulación arriba';
+            return;
+        }
+        const invalid = arr.filter(ini => !allowedCrew.includes(ini));
+        if (invalid.length > 0) {
+            inp.style.borderColor = 'var(--danger)';
+            inp.style.backgroundColor = 'rgba(220, 38, 38, 0.08)';
+            warnEl.style.color = 'var(--danger)';
+            warnEl.innerHTML = `⚠️ No está arriba: ${invalid.join(', ')}`;
+        } else {
+            inp.style.borderColor = '';
+            inp.style.backgroundColor = '';
+            warnEl.innerHTML = '';
+        }
+    });
 
     legDetails.push({ id, date: tDate, desde, dest, tOut, tIn, tOff, tOn, bDiff, aDiff, airDec, fDiff: diffF||0, fuelOn: valOn, fuelOff: valOff, pax: lPax, pf: pfRaw, pm: pmRaw, pfArr, pmArr, pfCount: pfArr.length||1, pmCount: pmArr.length||1, horoBot: hBot.value, horoTop: hTop.value });
 });
@@ -1575,9 +1592,6 @@ legDetails.forEach((leg) => {
     currentFolio.legs.push(leg);
 });
 
-let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
-let hasSic2 = sic2Ini !== '';
-
 let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0 });
 
 folioGroups.forEach(group => {
@@ -1609,8 +1623,8 @@ folioGroups.forEach(group => {
             };
             procesarPilotoFolio(picIni, p1); procesarPilotoFolio(sicIni, p2); procesarPilotoFolio(sic2Ini, p3);
 
-            leg.pfArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); pilotStats[p].pf_air_dec += ((leg.airDec || 0) / leg.pfCount); });
-            leg.pmArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); pilotStats[p].pm_air_dec += ((leg.airDec || 0) / leg.pmCount); });
+            leg.pfArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); pilotStats[p].pf_air_dec += ((leg.airDec || 0) / leg.pfCount); });
+            leg.pmArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); pilotStats[p].pm_air_dec += ((leg.airDec || 0) / leg.pmCount); });
         });
 
         airDec = roundDec1(airDec);
@@ -2070,7 +2084,6 @@ for(let i=0; i<legCount; i++) {
     el('tramos-container').insertAdjacentHTML('beforeend', getLegHTML(newId, index, i === 0 ? 'SCEL' : ''));
     if (i === 0) configureFirstLegControls(newId);
 }
-updateCrewSelects();
 
 if (data.legData) {
 let savedIds = Object.keys(data.legData);
@@ -2081,9 +2094,6 @@ let targetId = inputId.replace(`_t${savedId}_`, `_t${currentId}_`); let element 
 if (element) {
     if (element.type === 'radio' || element.type === 'checkbox') { 
         element.checked = savedLeg[inputId].checked === true; 
-    } else if (targetId.endsWith('_pf') || targetId.endsWith('_pm')) {
-        const rawCrew = (savedLeg[inputId].value || '').split('/').map(s => s.trim().toUpperCase()).filter(Boolean).join('/');
-        element.value = rawCrew;
     } else { 
         element.value = savedLeg[inputId].value || ""; 
     }
