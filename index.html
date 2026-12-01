@@ -1,4 +1,4 @@
-<index>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -79,7 +79,7 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --pov-shadow: 0 0 5px rgba(66,133,244,0.5);
 }
 
-* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+- { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 body { margin: 0; padding: 0; background-color: var(--bg-main); color: var(--text-main); -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s;}
 header { background-color: var(--header-bg); border-bottom: 1px solid var(--border-color); padding: 0.8rem 1rem; position: sticky; top: 0; z-index: 10; transition: background-color 0.3s;}
 .header-content { display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto;}
@@ -311,7 +311,8 @@ Volver a la app
 <summary><span style="color:var(--accent);">⏱️ RESUMEN GENERAL OPERACIONAL</span><span class="arrow"></span></summary>
 <div class="card-content">
   <div class="summary-title" style="color: var(--accent); margin-bottom: 4px;">📅 CONSOLIDADO POR HOJA (MÁX 4 TRAMOS) Y FECHA</div>
-  <div style="overflow-x: auto; margin-bottom: 15px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_diario"></div>
+  <div style="overflow-x: auto; margin-bottom: 4px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_diario"></div>
+  <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom: 15px; font-style:italic;">* El valor entre paréntesis está igualado a horómetro y puede diferir de HH:MM ÷ 60.</div>
   
   <div class="summary-title" style="color: var(--accent); margin-bottom: 4px; margin-top: 15px;">📝 RESUMEN PARA BITÁCORA</div>
   <div style="overflow-x: auto; margin-bottom: 15px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_bitacora"></div>
@@ -323,7 +324,7 @@ Volver a la app
     <div style="padding: 0 12px 12px 12px;">
       <div class="grid-3" style="margin-bottom:12px;">
         <div class="summary-box summary-duty"><div class="summary-title">🏁 DUTY TOTAL</div><div class="summary-value" id="sum_duty_hhmm">00:00</div><div class="summary-sub" id="sum_duty_dec">0,0 hrs</div></div>
-        <div class="summary-box"><div class="summary-title">✈️ TOTAL VUELO (AIR)</div><div class="summary-value" id="sum_air_hhmm">00:00</div><div class="summary-sub" id="sum_air_dec">0,0 hrs</div></div>
+        <div class="summary-box"><div class="summary-title">✈️ TOTAL VUELO (AIR*)</div><div class="summary-value" id="sum_air_hhmm">00:00</div><div class="summary-sub" id="sum_air_dec">0,0 hrs</div></div>
         <div class="summary-box"><div class="summary-title">🛑 TOTAL BLOQUE</div><div class="summary-value" id="sum_block_hhmm">00:00</div><div class="summary-sub" id="sum_block_dec">0,0 hrs</div></div>
       </div>
       <div class="summary-title" style="color: var(--text-main); border-top:1px dashed var(--border-color); padding-top:12px;">👨‍✈️ TOTAL HORAS POR PILOTO</div>
@@ -547,7 +548,7 @@ async function uploadFileRaw(blob, filename, folderId, existingFileId = null) {
     return new Promise((resolve, reject) => {
         reader.onload = async function() {
             const base64Data = reader.result.split(',')[1];
-            const multipartRequestBody = delimiter + 'Content-Type: application/json\r\n\r\n' + JSON.stringify(metadata) + delimiter + 'Content-Type: ' + blob.type + '\r\nContent-Transfer-Encoding: base64\r\n\r\n' + base64Data + close_delim;
+            const multipartRequestBody = delimiter + 'Content-Type: application/json\r\n\r\n' + JSON.stringify(metadata) + delimiter + 'Content-Type: ' + blob.type + '\r-nContent-Transfer-Encoding: base64\r\n\r\n' + base64Data + close_delim;
             const url = existingFileId
                 ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart&supportsAllDrives=true`
                 : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true`;
@@ -984,6 +985,7 @@ const setTxtUpper = (id, t) => { if(el(id)) el(id).innerHTML = t !== null && t !
 let legIds = [], nextLegId = 1; let updateRAF = null; let secManualState = {}; 
 const ordinals = ["", "PRIMER", "SEGUNDO", "TERCER", "CUARTO", "QUINTO", "SEXTO", "SÉPTIMO", "OCTAVO", "NOVENO", "DÉCIMO", "UNDÉCIMO", "DUODÉCIMO"];
 const formatDec = val => Number(val || 0).toFixed(1);
+const roundDec1 = n => Math.round((Number(n || 0) + (n >= 0 ? 1e-9 : -1e-9)) * 10) / 10;
 
 function getLocalDateISO() {
   const now = new Date();
@@ -1132,8 +1134,59 @@ el('print-sms-wrapper').innerHTML = pSmsHtml;
 }
 
 function triggerUpdate() { if (updateRAF) cancelAnimationFrame(updateRAF); updateRAF = requestAnimationFrame(updateAll); }
-function formatTime(input) { let v = input.value.replace(/\D/g, '').substring(0, 4); input.value = v.length >= 3 ? v.substring(0, 2) + ':' + v.substring(2, 4) : v; if (v.length === 4) validateTime(input); }
-function validateTime(input) { if (!input.value) return triggerUpdate(); let [h, m] = input.value.split(':').map(Number); if (input.value.includes(':')) { h = Math.min(h || 0, 23); m = Math.min(m || 0, 59); input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; } else { input.value = ""; } triggerUpdate(); }
+
+function formatTime(input) {
+    let v = input.value.replace(/\D/g, '').substring(0, 4);
+    if (v.length === 4) {
+        input.value = v.substring(0, 2) + ':' + v.substring(2, 4);
+        validateTime(input);
+    } else {
+        input.value = v;
+        input.style.borderColor = '';
+    }
+}
+
+function validateTime(input) {
+    let raw = (input.value || '').trim();
+    if (!raw) {
+        input.style.borderColor = '';
+        if (input.id === 'duty_end') input.dataset.manual = 'false';
+        return triggerUpdate();
+    }
+    let h = NaN, m = NaN;
+    if (raw.includes(':')) {
+        let parts = raw.split(':');
+        if (parts.length === 2 && parts[0] !== '' && parts[1] !== '') {
+            h = parseInt(parts[0], 10);
+            m = parseInt(parts[1], 10);
+        }
+    } else {
+        let digits = raw.replace(/\D/g, '');
+        if (digits.length === 1 || digits.length === 2) {
+            h = parseInt(digits, 10);
+            m = 0;
+        } else if (digits.length === 3) {
+            h = parseInt(digits.substring(0, 1), 10);
+            m = parseInt(digits.substring(1, 3), 10);
+        } else if (digits.length === 4) {
+            h = parseInt(digits.substring(0, 2), 10);
+            m = parseInt(digits.substring(2, 4), 10);
+        }
+    }
+
+    if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+        input.value = "";
+        input.style.borderColor = 'var(--danger)';
+        if (input.id === 'duty_end') input.dataset.manual = 'false';
+        triggerUpdate();
+        return;
+    }
+
+    input.style.borderColor = '';
+    input.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    triggerUpdate();
+}
+
 const timeToMins = t => { if (!t || !t.includes(':')) return null; const [h, m] = t.split(':').map(Number); return (isNaN(h) || isNaN(m)) ? null : h * 60 + m; };
 const minsToTime = m => { if (m === null || isNaN(m)) return "--:--"; m = (m % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const timeDiffMins = (start, end) => { const s = timeToMins(start), e = timeToMins(end); if (s === null || e === null) return 0; return e - s < 0 ? (e - s) + 1440 : e - s; };
@@ -1200,10 +1253,10 @@ return `<details class="card" id="leg_card_${id}" open>
 <div class="time-step"><label>3. AIR ON</label><span>Aterrizaje</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_on" oninput="formatTime(this)" onblur="validateTime(this)"></div>
 <div class="time-step"><label>4. BLOCK IN</label><span>Llegada Calzos</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_in" oninput="formatTime(this)" onblur="validateTime(this)"></div>
 </div>
-<div style="margin-top:8px; padding:6px; background:var(--overlay-bg); border-radius:6px; font-size:0.75rem; text-align:center; border: 1px dashed var(--border-color);"><span style="color:var(--text-muted);">BLOCK TIME:</span> <strong id="ui_t${id}_block_diff" style="color:var(--text-main);">--:--</strong> &nbsp;|&nbsp; <span style="color:var(--text-muted);">AIR TIME:</span> <strong id="ui_t${id}_air_diff" style="color:var(--text-main);">--:--</strong></div>
+<div style="margin-top:8px; padding:6px; background:var(--overlay-bg); border-radius:6px; font-size:0.75rem; text-align:center; border: 1px dashed var(--border-color);"><span style="color:var(--text-muted);">BLOCK TIME:</span> <strong id="ui_t${id}_block_diff" style="color:var(--text-main);">--:--</strong> &nbsp;|&nbsp; <span style="color:var(--text-muted);">AIR TIME*:</span> <strong id="ui_t${id}_air_diff" style="color:var(--text-main);">--:--</strong></div>
 </div>
 <div class="grid-2">
-<div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;">HORÓMETRO</label><div style="display:flex; gap:5px; margin-top:4px;"><input type="number" step="0.1" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="triggerUpdate()"><input type="number" step="0.1" id="m_t${id}_horo_top" placeholder="Final" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div></div>
+<div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;">HORÓMETRO</label><div style="display:flex; gap:5px; margin-top:4px;"><input type="number" step="0.1" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="number" step="0.1" id="m_t${id}_horo_top" placeholder="Final" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div></div>
 <div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;"># PASAJEROS</label><div style="margin-top:4px;"><input type="number" id="m_t${id}_pax" placeholder="PAX" oninput="triggerUpdate()"></div></div>
 </div>
 <div style="margin-top:12px; padding:10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-summary);">
@@ -1248,7 +1301,7 @@ return `<table class="print-table" id="print_leg_${id}">
 <td class="col-fecha" style="color:#000000!important;"><b style="color:#000000!important;">FECHA</b> <span id="p_t${id}_fecha" style="font-weight:bold; color:#000000!important;"></span><br><span class="text-xs" style="color:#000000!important;"><b style="color:#000000!important;">FOLIO BIT:</b> <span id="p_t${id}_folio" style="font-weight:bold; color:#000000!important;"></span></span></td>
 <td class="col-horo" style="color:#000000!important;"><b style="color:#000000!important;">HOROMETRO</b></td>
 <td class="col-block" style="color:#000000!important;"><b style="color:#000000!important;">BLOCK TIME</b></td>
-<td class="col-air" style="color:#000000!important;"><b style="color:#000000!important;">AIR TIME</b></td>
+<td class="col-air" style="color:#000000!important;"><b style="color:#000000!important;">AIR TIME*</b></td>
 <td class="col-fuel" style="color:#000000!important;"><b style="color:#000000!important;">COMBUSTIBLE</b></td>
 <td class="col-land" style="color:#000000!important;"><b style="color:#000000!important;">ATERRIZAJE</b></td>
 </tr>
@@ -1357,8 +1410,13 @@ legIds.forEach((id, i) => {
     const bDiff = tOut && tIn ? timeDiffMins(tOut, tIn) : 0; const aDiff = tOff && tOn ? timeDiffMins(tOff, tOn) : 0;
     
     const hBot = el(`m_t${id}_horo_bot`), hTop = el(`m_t${id}_horo_top`);
-    if (i === 0) { hBot.readOnly = false; hBot.classList.remove('inherited-input'); } 
-    else { const prevTop = parseFloat(val(`m_t${legIds[i-1]}_horo_top`)); hBot.readOnly = true; hBot.classList.add('inherited-input'); hBot.value = !isNaN(prevTop) ? formatDec(prevTop) : ''; }
+    hBot.readOnly = false;
+    hBot.classList.remove('inherited-input');
+    if (i > 0 && (hBot.dataset.manual !== "true" || hBot.value === '') && document.activeElement !== hBot) {
+        const prevTop = parseFloat(val(`m_t${legIds[i-1]}_horo_top`));
+        hBot.value = !isNaN(prevTop) ? formatDec(prevTop) : '';
+        hBot.dataset.manual = 'false';
+    }
 
     const valBot = parseFloat(hBot.value); 
     if ((hTop.dataset.manual !== "true" || hTop.value === '') && document.activeElement !== hTop) {
@@ -1370,7 +1428,15 @@ legIds.forEach((id, i) => {
         }
     }
 
-    const valTop = parseFloat(hTop.value); setVal(`m_t${id}_horo_diff`, !isNaN(valBot) && !isNaN(valTop) ? formatDec(valTop - valBot) : '');
+    const valTop = parseFloat(hTop.value);
+    const hasHoro = !isNaN(valBot) && !isNaN(valTop);
+    const horoDiffVal = hasHoro ? roundDec1(valTop - valBot) : null;
+    setVal(`m_t${id}_horo_diff`, horoDiffVal !== null ? formatDec(horoDiffVal) : '');
+
+    // Regla única de horómetro (airDec):
+    // Si hay lectura de horómetro inicial y final en el tramo, manda (Final - Inicial);
+    // de lo contrario, convierte los minutos del tramo a décimas (min / 60 redondeado a 1 decimal).
+    const airDec = horoDiffVal !== null ? horoDiffVal : (aDiff > 0 ? roundDec1(aDiff / 60) : 0);
     
     const fOn = el(`m_t${id}_fuel_on`), fOff = el(`m_t${id}_fuel_off`); 
     fOn.readOnly = false; fOn.classList.remove('inherited-input');
@@ -1379,7 +1445,8 @@ legIds.forEach((id, i) => {
     let diffF = (!isNaN(valOn) && !isNaN(valOff)) ? Math.max(0, valOn - valOff) : null;
     setVal(`m_t${id}_fuel_diff`, diffF !== null ? formatDec(diffF) : ''); 
 
-    const bStr = bDiff > 0 ? `${minsToTime(bDiff)} (${formatDec(bDiff/60).replace('.', ',')})` : ''; const aStr = aDiff > 0 ? `${minsToTime(aDiff)} (${formatDec(aDiff/60).replace('.', ',')})` : '';
+    const bStr = bDiff > 0 ? `${minsToTime(bDiff)} (${formatDec(bDiff/60).replace('.', ',')})` : '';
+    const aStr = (aDiff > 0 || horoDiffVal !== null) ? `${aDiff > 0 ? minsToTime(aDiff) : '--:--'} (${formatDec(airDec).replace('.', ',')})` : '';
     setVal(`m_t${id}_block_diff`, bStr); setVal(`m_t${id}_air_diff`, aStr); setTxt(`ui_t${id}_block_diff`, bStr || '--:--'); setTxt(`ui_t${id}_air_diff`, aStr || '--:--');
     
     const lPax = parseInt(val(`m_t${id}_pax`), 10) || 0;
@@ -1388,7 +1455,7 @@ legIds.forEach((id, i) => {
     const pfArr = pfRaw ? pfRaw.split('/').map(s => s.trim()).filter(Boolean) : [];
     const pmArr = pmRaw ? pmRaw.split('/').map(s => s.trim()).filter(Boolean) : [];
 
-    legDetails.push({ id, date: tDate, desde, dest, tOut, tIn, tOff, tOn, bDiff, aDiff, fDiff: diffF||0, fuelOn: valOn, fuelOff: valOff, pax: lPax, pf: pfRaw, pm: pmRaw, pfArr, pmArr, pfCount: pfArr.length||1, pmCount: pmArr.length||1, horoBot: hBot.value, horoTop: hTop.value });
+    legDetails.push({ id, date: tDate, desde, dest, tOut, tIn, tOff, tOn, bDiff, aDiff, airDec, fDiff: diffF||0, fuelOn: valOn, fuelOff: valOff, pax: lPax, pf: pfRaw, pm: pmRaw, pfArr, pmArr, pfCount: pfArr.length||1, pmCount: pmArr.length||1, horoBot: hBot.value, horoTop: hTop.value });
 });
 
 let globalRefuel = 0; let totalFuelUsed = 0;
@@ -1464,28 +1531,28 @@ legDetails.forEach((leg) => {
 let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
 let hasSic2 = sic2Ini !== '';
 
-let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pm_time: 0, pm_air: 0 });
+let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0 });
 
 folioGroups.forEach(group => {
     group.dates.forEach(date => {
         let dLegs = group.legs.filter(l => l.date === date);
         let first = dLegs[0], last = dLegs[dLegs.length - 1];
-        let block = 0, air = 0, fuelUsed = 0, refuel = 0, paxSum = 0;
+        let block = 0, air = 0, airDec = 0, fuelUsed = 0, refuel = 0, paxSum = 0;
         let paxArr = [];
-        let p1 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0 }, 
-            p2 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0 }, 
-            p3 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0 };
+        let p1 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 }, 
+            p2 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 }, 
+            p3 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 };
 
         dLegs.forEach(leg => {
-            block += (leg.bDiff || 0); air += (leg.aDiff || 0); fuelUsed += (leg.fDiff || 0); refuel += leg.refuel; 
+            block += (leg.bDiff || 0); air += (leg.aDiff || 0); airDec += (leg.airDec || 0); fuelUsed += (leg.fDiff || 0); refuel += leg.refuel; 
             paxSum += leg.pax;
             paxArr.push(leg.pax);
             
             const procesarPilotoFolio = (ini, pObj) => {
                 if (!ini) return;
                 if (leg.pfArr && leg.pfArr.includes(ini)) {
-                    let bShare = leg.bDiff / leg.pfCount; let aShare = leg.aDiff / leg.pfCount;
-                    pObj.block += bShare; pObj.air += aShare; pObj.pf_block += bShare; pObj.pf_air += aShare;
+                    let bShare = leg.bDiff / leg.pfCount; let aShare = leg.aDiff / leg.pfCount; let aDecShare = (leg.airDec || 0) / leg.pfCount;
+                    pObj.block += bShare; pObj.air += aShare; pObj.pf_block += bShare; pObj.pf_air += aShare; pObj.pf_air_dec += aDecShare;
                     if (leg.bDiff > 0) { if (leg.pfArr[0] === ini) pObj.dep++; if (leg.pfArr[leg.pfArr.length - 1] === ini) pObj.arr++; }
                 }
                 if (leg.pmArr && leg.pmArr.includes(ini)) {
@@ -1495,12 +1562,17 @@ folioGroups.forEach(group => {
             };
             procesarPilotoFolio(picIni, p1); procesarPilotoFolio(sicIni, p2); procesarPilotoFolio(sic2Ini, p3);
 
-            leg.pfArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); });
-            leg.pmArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); });
+            leg.pfArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); pilotStats[p].pf_air_dec += ((leg.airDec || 0) / leg.pfCount); });
+            leg.pmArr.forEach(p => { if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); pilotStats[p].pm_air_dec += ((leg.airDec || 0) / leg.pmCount); });
         });
 
+        airDec = roundDec1(airDec);
+        p1.pf_air_dec = roundDec1(p1.pf_air_dec);
+        p2.pf_air_dec = roundDec1(p2.pf_air_dec);
+        p3.pf_air_dec = roundDec1(p3.pf_air_dec);
+
         group.dateStats.push({
-            date, block, air, fuelUsed, refuel, paxSum, paxStr: paxArr.join('/'),
+            date, block, air, airDec, fuelUsed, refuel, paxSum, paxStr: paxArr.join('/'),
             fuelInit: isNaN(first.fuelOn) ? 0 : first.fuelOn, fuelFinal: isNaN(last.fuelOff) ? 0 : last.fuelOff,
             hIni: first.horoBot || '--', hFin: last.horoTop || '--',
             dutyStart: dailyStats[date].start, dutyEnd: dailyStats[date].end, dutyDuration: dailyStats[date].duration,
@@ -1515,7 +1587,7 @@ let folioTableHtml = `<table style="width:100%; min-width: 1000px; border-collap
 <tr style="background:var(--overlay-bg); border-bottom:1px solid var(--border-color);">
 <th rowspan="2" style="padding:8px; text-align:left; border-right:1px solid var(--border-color); color:var(--accent);">FECHA / HOJA</th>
 <th rowspan="2" style="padding:8px; border-right:1px solid var(--border-color); color:var(--accent);">PAX</th>
-<th rowspan="2" style="padding:8px; border-right:1px solid var(--border-color); color:var(--accent);">AIRTIME</th>
+<th rowspan="2" style="padding:8px; border-right:1px solid var(--border-color); color:var(--accent);">AIRTIME*</th>
 <th colspan="4" style="padding:4px; border-right:1px solid var(--border-color); color:var(--text-muted);">FUEL</th>
 <th colspan="2" style="padding:4px; border-right:1px solid var(--border-color); color:var(--text-muted);">HORÓMETRO</th>
 <th colspan="3" style="padding:4px; border-right:1px solid var(--border-color); color:var(--text-muted);">DUTY</th>
@@ -1538,19 +1610,19 @@ ${hasSic2 ? `<th style="padding:4px; font-size:0.65rem; color:var(--text-muted);
 </tr></thead><tbody>`;
 
 let gDuty = 0; Object.values(dailyStats).forEach(ds => gDuty += ds.duration);
-let gAir = 0, gBlock = 0, gFuelUsed = 0, gPax = 0;
+let gAir = 0, gAirDec = 0, gBlock = 0, gFuelUsed = 0, gPax = 0;
 
 folioGroups.forEach(group => { 
     group.dateStats.forEach(ds => {
-        gAir += ds.air; gBlock += ds.block; gFuelUsed += ds.fuelUsed; gPax += ds.paxSum; 
+        gAir += ds.air; gAirDec += ds.airDec; gBlock += ds.block; gFuelUsed += ds.fuelUsed; gPax += ds.paxSum; 
         let bBottom = 'border-bottom:1px solid var(--overlay-border);';
-        let aStr = ds.air > 0 ? `${minsToTime(ds.air)} (${formatDec(ds.air/60).replace('.', ',')})` : '--:--';
+        let aStr = (ds.air > 0 || ds.airDec > 0) ? `${ds.air > 0 ? minsToTime(ds.air) : '--:--'} (${formatDec(ds.airDec).replace('.', ',')})` : '--:--';
         let dStr = ds.dutyDuration > 0 ? `${minsToTime(ds.dutyDuration)}` : '--:--';
         let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.block/60).replace('.', ',')})` : '--:--';
         
-        let p1Str = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0) ? `AIR: ${formatDec(ds.p1.pf_air/60).replace('.',',')}<br>BLK: ${formatDec(ds.p1.pf_block/60).replace('.',',')}` : '--';
-        let p2Str = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0) ? `AIR: ${formatDec(ds.p2.pf_air/60).replace('.',',')}<br>BLK: ${formatDec(ds.p2.pf_block/60).replace('.',',')}` : '--';
-        let p3Str = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0) ? `AIR: ${formatDec(ds.p3.pf_air/60).replace('.',',')}<br>BLK: ${formatDec(ds.p3.pf_block/60).replace('.',',')}` : '--';
+        let p1Str = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p1.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p1.pf_block/60).replace('.',',')}` : '--';
+        let p2Str = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p2.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p2.pf_block/60).replace('.',',')}` : '--';
+        let p3Str = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p3.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p3.pf_block/60).replace('.',',')}` : '--';
 
         folioTableHtml += `<tr>
         <td style="padding:6px 8px; text-align:left; ${bBottom} border-right:1px solid var(--border-color); font-weight:bold;">HOJA ${group.folioNum}<br><span style="font-size:0.65rem; color:var(--text-muted); font-weight:normal;">${ds.date}</span></td>
@@ -1573,8 +1645,9 @@ folioGroups.forEach(group => {
     });
 }); 
 
+gAirDec = roundDec1(gAirDec);
 let gDutyStr = gDuty > 0 ? `${minsToTime(gDuty)}` : '--:--';
-let gAirStr = gAir > 0 ? `${minsToTime(gAir)} (${formatDec(gAir/60).replace('.', ',')})` : '--:--';
+let gAirStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTime(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
 let gBlockStr = gBlock > 0 ? `${minsToTime(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
 folioTableHtml += `<tr style="background:var(--overlay-bg); font-weight:bold; border-top:2px solid var(--accent);">
 <td style="padding:6px 8px; text-align:left; color:var(--accent);">TOTAL GLOBAL</td><td style="padding:6px 8px; color:var(--accent);">${gPax}</td><td style="padding:6px 8px; color:var(--accent);">${gAirStr}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--danger);">${Math.round(gFuelUsed)}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--success);">+${Math.round(globalRefuel)}</td><td colspan="4"></td><td style="padding:6px 8px; color:var(--accent);">${gDutyStr}</td><td style="padding:6px 8px; color:var(--accent);">${gBlockStr}</td><td colspan="${pfCols}"></td>
@@ -1612,16 +1685,16 @@ bitacoraHtml += `</tbody></table>`;
 if (el('ui_resumen_bitacora')) el('ui_resumen_bitacora').innerHTML = bitacoraHtml;
 
 setTxt('sum_duty_hhmm', minsToTime(gDuty)); setTxt('sum_duty_dec', `${formatDec(gDuty/60)} hrs`); 
-setTxt('sum_air_hhmm', minsToTime(gAir)); setTxt('sum_air_dec', `${formatDec(gAir/60)} hrs`); 
+setTxt('sum_air_hhmm', minsToTime(gAir)); setTxt('sum_air_dec', `${formatDec(gAirDec)} hrs`); 
 setTxt('sum_block_hhmm', minsToTime(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlock/60)} hrs`);
 
 renderSecurityForms(sortedDates, legsByDate);
 
-el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]) => d.pf_time > 0 || d.pm_time > 0).map(([p, d]) => {
+el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]) => d.pf_time > 0 || d.pm_time > 0 || d.pf_air_dec > 0 || d.pm_air_dec > 0).map(([p, d]) => {
     let pfT = minsToTime(d.pf_time), pfTd = formatDec(d.pf_time/60).replace('.',',');
-    let pfA = minsToTime(d.pf_air), pfAd = formatDec(d.pf_air/60).replace('.',',');
+    let pfA = minsToTime(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
     let pmT = minsToTime(d.pm_time), pmTd = formatDec(d.pm_time/60).replace('.',',');
-    let pmA = minsToTime(d.pm_air), pmAd = formatDec(d.pm_air/60).replace('.',',');
+    let pmA = minsToTime(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
 
     return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:6px 10px; border-radius:6px; flex:1; min-width:160px; text-align:center;">
     <span style="display:block; font-size:0.75rem; font-weight:bold; color:var(--text-main); border-bottom:1px solid var(--border-color); padding-bottom:3px; margin-bottom:4px;">${p}</span>
@@ -1631,7 +1704,7 @@ el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]
     </div></div>`
 }).join('') || "<span style='color:var(--text-muted); font-size:0.8rem;'>Sin horas registradas</span>";
 
-syncPrintData(folioGroups, dailyStats, gDuty, gAir, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini); 
+syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini); 
 
 aplicarEstadoCierre();
 autoSave(); 
@@ -1747,11 +1820,11 @@ printContainer.innerHTML = printHtml;
 updateFormFooters();
 }
 
-function syncPrintData(folioGroups, dailyStats, gDuty, gAir, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini) {
+function syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini) {
 const pfCols = hasSic2 ? 3 : 2;
-let totP1Block = 0, totP1Air = 0, totP1Dep = 0, totP1Arr = 0, totP1PFBlock = 0, totP1PFAir = 0; 
-let totP2Block = 0, totP2Air = 0, totP2Dep = 0, totP2Arr = 0, totP2PFBlock = 0, totP2PFAir = 0;
-let totP3Block = 0, totP3Air = 0, totP3Dep = 0, totP3Arr = 0, totP3PFBlock = 0, totP3PFAir = 0;
+let totP1Block = 0, totP1Air = 0, totP1Dep = 0, totP1Arr = 0, totP1PFBlock = 0, totP1PFAir = 0, totP1PFAirDec = 0; 
+let totP2Block = 0, totP2Air = 0, totP2Dep = 0, totP2Arr = 0, totP2PFBlock = 0, totP2PFAir = 0, totP2PFAirDec = 0;
+let totP3Block = 0, totP3Air = 0, totP3Dep = 0, totP3Arr = 0, totP3PFBlock = 0, totP3PFAir = 0, totP3PFAirDec = 0;
 
 let foliosHtml = '';
 let absIndex = 1;
@@ -1784,7 +1857,7 @@ folioGroups.forEach(group => {
         <tr class="gray-bg compact-th">
         <td rowspan="2" style="width:9%; vertical-align:middle;" class="text-center"><b>FECHA</b></td>
         <td rowspan="2" style="width:4%; vertical-align:middle;" class="text-center"><b>PAX</b></td>
-        <td rowspan="2" style="width:7%; vertical-align:middle;" class="text-center"><b>AIRTIME</b></td>
+        <td rowspan="2" style="width:7%; vertical-align:middle;" class="text-center"><b>AIRTIME*</b></td>
         <td colspan="4" style="width:18%;" class="text-center"><b>COMBUSTIBLE</b></td>
         <td colspan="2" style="width:11%;" class="text-center"><b>HOROMETRO</b></td>
         <td colspan="3" style="width:16%;" class="text-center"><b>DUTY</b></td>
@@ -1801,16 +1874,16 @@ folioGroups.forEach(group => {
         </tr>`;
 
     group.dateStats.forEach(ds => {
-        totP1Block += ds.p1.block; totP1Air += ds.p1.air; totP1Dep += ds.p1.dep; totP1Arr += ds.p1.arr; totP1PFBlock += ds.p1.pf_block; totP1PFAir += ds.p1.pf_air;
-        totP2Block += ds.p2.block; totP2Air += ds.p2.air; totP2Dep += ds.p2.dep; totP2Arr += ds.p2.arr; totP2PFBlock += ds.p2.pf_block; totP2PFAir += ds.p2.pf_air;
-        totP3Block += ds.p3.block; totP3Air += ds.p3.air; totP3Dep += ds.p3.dep; totP3Arr += ds.p3.arr; totP3PFBlock += ds.p3.pf_block; totP3PFAir += ds.p3.pf_air;
+        totP1Block += ds.p1.block; totP1Air += ds.p1.air; totP1Dep += ds.p1.dep; totP1Arr += ds.p1.arr; totP1PFBlock += ds.p1.pf_block; totP1PFAir += ds.p1.pf_air; totP1PFAirDec += ds.p1.pf_air_dec;
+        totP2Block += ds.p2.block; totP2Air += ds.p2.air; totP2Dep += ds.p2.dep; totP2Arr += ds.p2.arr; totP2PFBlock += ds.p2.pf_block; totP2PFAir += ds.p2.pf_air; totP2PFAirDec += ds.p2.pf_air_dec;
+        totP3Block += ds.p3.block; totP3Air += ds.p3.air; totP3Dep += ds.p3.dep; totP3Arr += ds.p3.arr; totP3PFBlock += ds.p3.pf_block; totP3PFAir += ds.p3.pf_air; totP3PFAirDec += ds.p3.pf_air_dec;
 
         let dStr = ds.dutyDuration > 0 ? `${minsToTime(ds.dutyDuration)}` : '--:--';
-        let aStr = ds.air > 0 ? `${minsToTime(ds.air)} (${formatDec(ds.air/60).replace('.', ',')})` : '--:--';
+        let aStr = (ds.air > 0 || ds.airDec > 0) ? `${ds.air > 0 ? minsToTime(ds.air) : '--:--'} (${formatDec(ds.airDec).replace('.', ',')})` : '--:--';
         let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.block/60).replace('.', ',')})` : '--:--';
-        let p1PFStr = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p1.pf_air/60).replace('.', ',')})<br>BLK: (${formatDec(ds.p1.pf_block/60).replace('.', ',')})<br>T:${ds.p1.dep} L:${ds.p1.arr}</div>` : '--'; 
-        let p2PFStr = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p2.pf_air/60).replace('.', ',')})<br>BLK: (${formatDec(ds.p2.pf_block/60).replace('.', ',')})<br>T:${ds.p2.dep} L:${ds.p2.arr}</div>` : '--';
-        let p3PFStr = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p3.pf_air/60).replace('.', ',')})<br>BLK: (${formatDec(ds.p3.pf_block/60).replace('.', ',')})<br>T:${ds.p3.dep} L:${ds.p3.arr}</div>` : '--';
+        let p1PFStr = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p1.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p1.pf_block/60).replace('.', ',')})<br>T:${ds.p1.dep} L:${ds.p1.arr}</div>` : '--'; 
+        let p2PFStr = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p2.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p2.pf_block/60).replace('.', ',')})<br>T:${ds.p2.dep} L:${ds.p2.arr}</div>` : '--';
+        let p3PFStr = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p3.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p3.pf_block/60).replace('.', ',')})<br>T:${ds.p3.dep} L:${ds.p3.arr}</div>` : '--';
 
         summaryHtml += `<tr class="compact-td">
         <td class="text-center bold">${formatDatePdf(ds.date)}</td><td class="text-center">${ds.paxStr}</td><td class="text-center bold">${aStr}</td>
@@ -1824,11 +1897,11 @@ folioGroups.forEach(group => {
 
     let isSingleDaySingleFolio = (folioGroups.length === 1 && folioGroups[0].dateStats.length === 1);
     if (group.folioNum === folioGroups.length && folioGroups.length > 0 && !isSingleDaySingleFolio) {
-        let p1TotPFStr = (totP1PFBlock > 0 || totP1PFAir > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(totP1PFAir/60).replace('.', ',')})<br>BLK: (${formatDec(totP1PFBlock/60).replace('.', ',')})<br><b>T:${totP1Dep} L:${totP1Arr}</b></div>` : '--'; 
-        let p2TotPFStr = (totP2PFBlock > 0 || totP2PFAir > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(totP2PFAir/60).replace('.', ',')})<br>BLK: (${formatDec(totP2PFBlock/60).replace('.', ',')})<br><b>T:${totP2Dep} L:${totP2Arr}</b></div>` : '--';
-        let p3TotPFStr = (totP3PFBlock > 0 || totP3PFAir > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(totP3PFAir/60).replace('.', ',')})<br>BLK: (${formatDec(totP3PFBlock/60).replace('.', ',')})<br><b>T:${totP3Dep} L:${totP3Arr}</b></div>` : '--';
+        let p1TotPFStr = (totP1PFBlock > 0 || totP1PFAir > 0 || totP1PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP1PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP1PFBlock/60).replace('.', ',')})<br><b>T:${totP1Dep} L:${totP1Arr}</b></div>` : '--'; 
+        let p2TotPFStr = (totP2PFBlock > 0 || totP2PFAir > 0 || totP2PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP2PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP2PFBlock/60).replace('.', ',')})<br><b>T:${totP2Dep} L:${totP2Arr}</b></div>` : '--';
+        let p3TotPFStr = (totP3PFBlock > 0 || totP3PFAir > 0 || totP3PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP3PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP3PFBlock/60).replace('.', ',')})<br><b>T:${totP3Dep} L:${totP3Arr}</b></div>` : '--';
         let totDStr = gDuty > 0 ? `${minsToTime(gDuty)} (${formatDec(gDuty/60).replace('.', ',')})` : '--:--';
-        let totAStr = gAir > 0 ? `${minsToTime(gAir)} (${formatDec(gAir/60).replace('.', ',')})` : '--:--';
+        let totAStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTime(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
         let totBStr = gBlock > 0 ? `${minsToTime(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
 
         summaryHtml += `<tr class="compact-td">
@@ -1840,6 +1913,7 @@ folioGroups.forEach(group => {
         </tr>`;
     }
     summaryHtml += `</table>`;
+    summaryHtml += `<div style="font-size:7px; margin-top:2px; text-align:left;">* EL VALOR ENTRE PARÉNTESIS ESTÁ IGUALADO A HORÓMETRO Y PUEDE DIFERIR DE HH:MM ÷ 60.</div>`;
     pageHtml += `<div style="margin-top: 10px;">${summaryHtml}</div></div>`; 
     foliosHtml += pageHtml;
 });
