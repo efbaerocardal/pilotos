@@ -1,6 +1,6 @@
 {
   "name": "Planificación Operacional Aerocardal",
-  "short_name": "Plan. Aero",
+  "short_name": "Aerocardal EFB",
   "description": "Herramienta de planificación de vuelos offline",
   "start_url": "./index.html",
   "display": "standalone",
