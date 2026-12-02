@@ -18,13 +18,16 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="initDrive()"></script>
 
-<!-- SCRIPT DE TEMA (Ejecución Temprana para evitar parpadeos) -->
+<!-- SCRIPT DE TEMA Y ESCALA DE TEXTO (Ejecución Temprana para evitar parpadeos) -->
 <script>
     function initTheme() {
         const savedTheme = localStorage.getItem('aerocardal_theme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
         const metaTheme = document.getElementById('theme-color-meta');
         if (metaTheme) metaTheme.setAttribute('content', savedTheme === 'dark' ? '#111111' : '#F4F7F9');
+
+        const savedScale = localStorage.getItem('aerocardal_font_scale') || '100';
+        document.documentElement.style.fontSize = savedScale + '%';
     }
     initTheme();
 </script>
@@ -40,9 +43,14 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --border-color: #CBD5E1;
   --border-focus: #0277BD;
   --text-main: #0F172A;
-  --text-muted: #546E7A;
+  --text-muted: #475569;
   --accent: #01579B;
   --accent-hover: #0277BD;
+  --accent-contrast: #FFFFFF;
+  --brand-navy: #0E153A;
+  --badge-bg: #EFF6FF;
+  --badge-border: #BFDBFE;
+  --badge-text: #1E3A8A;
   --warning: #D97706; 
   --danger: #DC2626;
   --success: #16A34A;
@@ -50,7 +58,7 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --bg-summary: #F1F5F9;
   --overlay-bg: #F8FAFC;
   --overlay-border: #CBD5E1;
-  --bg-fab: rgba(255, 255, 255, 0.95);
+  --bg-fab: rgba(255, 255, 255, 0.96);
   --header-bg: #FFFFFF;
   --pov-color: #0277BD;
   --pov-shadow: none;
@@ -60,46 +68,215 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --bg-main: #111111;
   --bg-card: #1E1E1E;
   --bg-input: #0A0A0A;
-  --border-color: #333333;
-  --border-focus: #777777;
-  --text-main: #EEEEEE;
-  --text-muted: #888888;
-  --accent: #FFFFFF;
-  --accent-hover: #CCCCCC;
-  --warning: #AAAAAA;
-  --danger: #666666;
-  --success: #DDDDDD;
-  --bg-box: rgba(0,0,0,0.3);
-  --bg-summary: rgba(0,0,0,0.2);
-  --overlay-bg: rgba(255,255,255,0.05);
-  --overlay-border: rgba(255,255,255,0.2);
-  --bg-fab: rgba(17, 17, 17, 0.95);
-  --header-bg: #1E1E1E;
-  --pov-color: #4285F4;
-  --pov-shadow: 0 0 5px rgba(66,133,244,0.5);
+  --border-color: #3A3A3A;
+  --border-focus: #60A5FA;
+  --text-main: #F3F4F6;
+  --text-muted: #A3A3A3;
+  --accent: #93C5FD;
+  --accent-hover: #BFDBFE;
+  --accent-contrast: #0F172A;
+  --brand-navy: #F8FAFC;
+  --badge-bg: rgba(96, 165, 250, 0.14);
+  --badge-border: rgba(96, 165, 250, 0.35);
+  --badge-text: #BFDBFE;
+  --warning: #FBBF24;
+  --danger: #F87171;
+  --success: #4ADE80;
+  --bg-box: rgba(0,0,0,0.35);
+  --bg-summary: rgba(0,0,0,0.25);
+  --overlay-bg: rgba(255,255,255,0.06);
+  --overlay-border: rgba(255,255,255,0.22);
+  --bg-fab: rgba(17, 17, 17, 0.96);
+  --header-bg: #181A20;
+  --pov-color: #60A5FA;
+  --pov-shadow: 0 0 5px rgba(96,165,250,0.4);
 }
 
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 body { margin: 0; padding: 0; background-color: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s;}
-header { background-color: var(--header-bg); border-bottom: 1px solid var(--border-color); padding: 0.8rem 1rem; position: sticky; top: 0; z-index: 10; transition: background-color 0.3s;}
-.header-content { display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto;}
-h1 { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--accent); letter-spacing: 1px; transition: color 0.3s; text-align: center;}
-.subtitle { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; font-weight: bold; text-align: center; }
-.container { padding: 1rem 1rem 150px 1rem; max-width: 1000px; margin: 0 auto; }
-.card { background: var(--bg-card); margin-bottom: 1.2rem; border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: background-color 0.3s, border-color 0.3s;}
+
+/* =======================================================
+ENCABEZADO CORPORATIVO MODERNO (EFB)
+======================================================= */
+header {
+  background-color: var(--header-bg);
+  border-bottom: 2px solid var(--border-color);
+  box-shadow: 0 2px 12px rgba(14, 21, 58, 0.06);
+  padding: 0.65rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+[data-theme="dark"] header {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1000px;
+  margin: 0 auto;
+  gap: 14px;
+}
+.header-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.brand-logo-wrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--brand-navy);
+  transition: color 0.3s;
+}
+.brand-logo-svg {
+  height: 36px;
+  width: auto;
+  display: block;
+}
+.header-divider {
+  width: 1.5px;
+  height: 34px;
+  background-color: var(--border-color);
+  flex-shrink: 0;
+}
+.header-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 4px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--brand-navy);
+  letter-spacing: 0.6px;
+  line-height: 1.15;
+  text-align: left;
+  transition: color 0.3s;
+}
+.header-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: var(--badge-bg);
+  border: 1px solid var(--badge-border);
+  color: var(--badge-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.version-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--success);
+  flex-shrink: 0;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.header-tool-btn {
+  background: var(--overlay-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 11px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s;
+}
+.header-tool-btn:hover {
+  border-color: var(--accent);
+}
+.header-tool-btn:active {
+  transform: scale(0.95);
+}
+
+/* Estado Vuelo Cerrado en Header */
+header.is-closed {
+  background-color: #7F1D1D !important;
+  border-bottom-color: #991B1B !important;
+}
+header.is-closed .brand-logo-wrap {
+  color: #FFFFFF !important;
+}
+header.is-closed .header-divider {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+}
+header.is-closed h1 {
+  color: #FECACA !important;
+}
+header.is-closed .version-badge {
+  background-color: rgba(0, 0, 0, 0.28) !important;
+  border-color: rgba(254, 202, 202, 0.4) !important;
+  color: #FFFFFF !important;
+}
+header.is-closed .version-dot {
+  background-color: #F87171 !important;
+}
+header.is-closed .header-tool-btn {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 600px) {
+  .header-brand-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .header-divider {
+    display: none;
+  }
+  .brand-logo-svg {
+    height: 28px;
+  }
+  h1 {
+    font-size: 0.92rem;
+  }
+}
+
+.container { padding: 1rem 1rem 160px 1rem; max-width: 1000px; margin: 0 auto; }
+.card { background: var(--bg-card); margin-bottom: 1.2rem; border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.08); transition: background-color 0.3s, border-color 0.3s;}
 [data-theme="dark"] .card { box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
 .card-header { padding: 0.85rem 1rem; font-size: 1rem; font-weight: 600; background-color: var(--overlay-bg); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .card-content { padding: 1rem; }
-details.card summary, details.param-section summary { padding: 0.85rem 1rem; font-size: 1rem; font-weight: 600; background-color: var(--overlay-bg); cursor: pointer; user-select: none; outline: none; border-bottom: 1px solid transparent; transition: background 0.2s;}
+details.card summary, details.param-section summary { padding: 0.9rem 1rem; font-size: 1rem; font-weight: 700; background-color: var(--overlay-bg); cursor: pointer; user-select: none; outline: none; border-bottom: 1px solid transparent; transition: background 0.2s; min-height: 48px;}
 details.card summary::-webkit-details-marker, details.param-section summary::-webkit-details-marker { display:none; }
-details.card summary .arrow::after, details.param-section summary .arrow::after { content: "▼"; float: right; font-size: 0.8rem; color: var(--text-muted); margin-top: 3px; margin-left: 8px;}
+details.card summary .arrow::after, details.param-section summary .arrow::after { content: "▼"; float: right; font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; margin-left: 8px;}
 details.card[open] summary { border-bottom: 1px solid var(--border-color); }
 details.card[open] summary .arrow::after, details.param-section[open] summary .arrow::after { content: "▲"; }
 
 .grid-header { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
 .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 600px) { 
   .grid-header { grid-template-columns: 1fr; }
@@ -107,47 +284,132 @@ details.card[open] summary .arrow::after, details.param-section[open] summary .a
   .grid-3 { grid-template-columns: minmax(0, 1fr); } 
   .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } 
 }
-.form-group { margin-bottom: 0.8rem; min-width: 0; width: 100%; }
-.form-group label { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-group { margin-bottom: 0.85rem; min-width: 0; width: 100%; }
+.form-group label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
 input[type="text"], input[type="number"], input[type="date"], select, textarea {
-width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 1rem; color: var(--text-main);
-border: 1px solid var(--border-color); border-radius: 6px; background-color: var(--bg-input);
-transition: all 0.2s;
+width: 100%; box-sizing: border-box; padding: 11px 12px; min-height: 46px; font-size: 1.05rem; color: var(--text-main);
+border: 1.5px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input);
+transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 input:disabled, textarea:disabled, select:disabled { background-color: var(--overlay-bg); color: var(--text-muted); cursor: not-allowed; border-color: var(--border-color); }
-input:focus, select:focus, textarea:focus { border-color: var(--border-focus); outline: none; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
-[data-theme="dark"] input:focus, [data-theme="dark"] select:focus, [data-theme="dark"] textarea:focus { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2); }
-textarea { resize: vertical; min-height: 60px; font-family: inherit; }
-.time-input { text-align: center; font-family: monospace; font-size: 1.2rem !important; font-weight: bold; color: var(--accent) !important; letter-spacing: 2px;}
-.inherited-input { background-color: var(--overlay-bg) !important; color: var(--accent) !important; font-weight: bold; border: 1px solid var(--overlay-border) !important; cursor: not-allowed; }
-.link-btn { cursor: pointer; font-size: 1rem; user-select: none; transition: transform 0.2s; }
-.link-btn:active { transform: scale(0.9); }
-.time-sequence-box { background: var(--bg-box); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.8rem; margin: 0.5rem 0 1rem 0; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--border-focus) !important;
+  background-color: rgba(2, 119, 189, 0.06);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(2, 119, 189, 0.25);
+}
+[data-theme="dark"] input:focus, [data-theme="dark"] select:focus, [data-theme="dark"] textarea:focus {
+  background-color: rgba(96, 165, 250, 0.14);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.35);
+}
+textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+.time-input { text-align: center; font-family: monospace; font-size: 1.25rem !important; font-weight: bold; color: var(--accent) !important; letter-spacing: 2px;}
+.inherited-input { background-color: var(--overlay-bg) !important; color: var(--accent) !important; font-weight: bold; border: 1.5px solid var(--overlay-border) !important; cursor: not-allowed; }
+
+/* Botones táctiles amplios para herencia y auto */
+.link-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; min-height: 32px;
+  border-radius: 6px; border: 1px solid var(--border-color);
+  background: var(--overlay-bg); color: var(--accent);
+  font-size: 0.72rem; font-weight: 700; text-transform: none;
+  cursor: pointer; user-select: none; transition: 0.15s;
+}
+.link-btn:active { transform: scale(0.95); }
+.auto-pill-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; min-height: 32px;
+  border-radius: 6px; border: 1px solid var(--success);
+  background: var(--bg-input); color: var(--success);
+  font-size: 0.75rem; font-weight: 700; text-transform: none;
+  cursor: pointer; user-select: none;
+}
+
+/* Botones segmentados táctiles (>=44px) para D/N y P/NP/V */
+.segmented-group {
+  display: flex; gap: 6px; flex: 1;
+}
+.segmented-btn {
+  flex: 1; min-height: 46px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; border: 1.5px solid var(--border-color);
+  background: var(--bg-input); color: var(--text-main);
+  font-size: 0.95rem; font-weight: 800;
+  cursor: pointer; user-select: none; transition: 0.15s;
+  margin: 0 !important;
+}
+.segmented-btn input[type="radio"] {
+  position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
+}
+.segmented-btn.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.time-sequence-box { background: var(--bg-box); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem; margin: 0.5rem 0 1rem 0; }
 .time-sequence-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 550px) { .time-sequence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .time-step { text-align: center; min-width: 0; }
-.time-step label { font-size: 0.7rem; color: var(--accent); display: block; margin-bottom: 3px; }
-.time-step span { font-size: 0.62rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
-.btn { border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-danger { background-color: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 5px 10px; font-size: 0.75rem;}
-.btn-success { background-color: transparent; border: 1px solid var(--success); color: var(--success); padding: 4px 8px; font-size: 0.75rem;}
-.btn-outline { background-color: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 10px 16px; font-size: 0.9rem;}
+.time-step label { font-size: 0.76rem; color: var(--accent); display: block; margin-bottom: 2px; font-weight: 700; }
+.time-step span { font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
+.btn { border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-danger { background-color: transparent; border: 1.5px solid var(--danger); color: var(--danger); padding: 6px 12px; font-size: 0.82rem;}
+.btn-success { background-color: transparent; border: 1.5px solid var(--success); color: var(--success); padding: 6px 12px; font-size: 0.82rem;}
+.btn-outline { background-color: transparent; border: 1.5px solid var(--accent); color: var(--accent); padding: 10px 16px; font-size: 0.95rem;}
 .summary-box { background: var(--bg-input); border: 1px solid var(--border-color); padding: 0.85rem; border-radius: 8px; }
-.summary-title { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; text-transform: uppercase;}
+.summary-title { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 700; text-transform: uppercase;}
 .summary-value { font-size: 1.6rem; font-weight: bold; font-family: monospace; color: var(--text-main); }
-.summary-sub { font-size: 0.8rem; color: var(--accent); margin-top: 2px;}
-hr.divider { border: 0; border-top: 1px solid var(--border-color); margin: 12px 0; }
-.fab-container { position: fixed; bottom: 0; left: 0; width: 100%; padding: 0.8rem; background: var(--bg-fab); backdrop-filter: blur(5px); border-top: 1px solid var(--border-color); text-align: center; z-index: 100; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;}
-.btn-print { font-weight: bold; border-radius: 6px; border: none; cursor: pointer; }
-.checkbox-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; font-size: 0.8rem; line-height: 1.3; }
-.checkbox-item input[type="checkbox"] { flex-shrink: 0; margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;}
-.radio-group input[type="radio"] { accent-color: var(--accent); cursor: pointer; width: 16px; height: 16px; margin: 0; }
-.form-category-title { font-size: 0.75rem; font-weight: bold; color: var(--accent); margin: 15px 0 8px 0; background: var(--overlay-bg); padding: 6px; border-radius: 4px; border-left: 3px solid var(--accent);}
-.signature-block { margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-color); font-size: 0.85rem; color: var(--text-muted); }
+.summary-sub { font-size: 0.85rem; color: var(--accent); margin-top: 2px; font-weight: 600;}
+hr.divider { border: 0; border-top: 1px solid var(--border-color); margin: 14px 0; }
+.fab-container { position: fixed; bottom: 0; left: 0; width: 100%; padding: 0.75rem; background: var(--bg-fab); backdrop-filter: blur(5px); border-top: 1px solid var(--border-color); text-align: center; z-index: 100; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;}
+.btn-print { font-weight: 700; border-radius: 8px; border: none; cursor: pointer; min-height: 44px; font-size: 0.92rem; }
+.checkbox-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; font-size: 0.88rem; line-height: 1.35; min-height: 36px; padding: 4px 0; cursor: pointer; }
+.checkbox-item input[type="checkbox"] { flex-shrink: 0; margin-top: 1px; width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer;}
+.form-category-title { font-size: 0.82rem; font-weight: bold; color: var(--accent); margin: 15px 0 8px 0; background: var(--overlay-bg); padding: 8px; border-radius: 6px; border-left: 4px solid var(--accent);}
+.signature-block { margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-color); font-size: 0.9rem; color: var(--text-muted); }
+
+/* Checklist Pre-Cierre */
+.preclose-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .preclose-list { grid-template-columns: 1fr; } }
+.preclose-item { padding: 8px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border-color); background: var(--bg-input); display: flex; align-items: center; gap: 8px; }
+.preclose-ok { border-color: var(--success); color: var(--text-main); }
+.preclose-warn { border-color: var(--warning); background: rgba(217, 119, 6, 0.08); color: var(--text-main); }
+.preclose-err { border-color: var(--danger); background: rgba(220, 38, 38, 0.08); color: var(--text-main); }
+
+/* Toast Deshacer (Undo) */
+#undo-toast {
+  position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+  background: #0F172A; color: #FFFFFF; border: 1.5px solid #38BDF8;
+  padding: 10px 16px; border-radius: 12px; z-index: 200;
+  display: none; align-items: center; gap: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  max-width: 92vw; font-size: 0.92rem; font-weight: 600;
+}
+#undo-toast button {
+  background: #38BDF8; color: #0F172A; border: none; border-radius: 8px;
+  padding: 8px 14px; min-height: 40px; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+}
+
+/* Modal Firma Pantalla Completa */
+#firma-modal {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); z-index: 9500;
+  display: none; flex-direction: column; justify-content: center; align-items: center;
+  padding: 16px; backdrop-filter: blur(4px);
+}
+.firma-modal-box {
+  background: var(--bg-card); border: 2px solid var(--accent); border-radius: 14px;
+  width: 100%; max-width: 920px; padding: 16px; text-align: center;
+}
+.signature-pad-fullscreen {
+  border: 2px dashed var(--border-color); background-color: #FFFFFF; border-radius: 10px;
+  width: 100%; height: 48vh; max-height: 360px; touch-action: none; cursor: crosshair; display: block;
+}
 
 /* ESTILOS DE FIRMA DIGITAL */
-.signature-pad { border: 2px dashed var(--border-color); background-color: #FFFFFF; border-radius: 8px; width: 100%; max-width: 500px; height: 150px; touch-action: none; cursor: crosshair; margin: 0 auto; display: block; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); }
+.signature-pad { border: 2px dashed var(--border-color); background-color: #FFFFFF; border-radius: 8px; width: 100%; max-width: 540px; height: 160px; touch-action: none; cursor: crosshair; margin: 0 auto; display: block; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); }
 .signature-pad-locked { opacity: 0.5; cursor: not-allowed; border: 2px solid var(--border-color); }
 .firma-img-print { max-height: 25px; max-width: 150px; display: block; margin: 0 auto; object-fit: contain; mix-blend-mode: multiply; }
 
@@ -161,8 +423,9 @@ ESTILOS DE IMPRESIÓN NATIVA Y PDF (SIEMPRE BLANCO Y NEGRO)
 ======================================================= */
 @media print {
   @page { size: letter portrait; margin: 6mm; }
+  html { font-size: 16px !important; }
   body { background-color: white !important; color: black !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; display: block !important; }
-  #mobile-ui, header, .fab-container, #loading-overlay { display: none !important; }
+  #mobile-ui, header, .fab-container, #loading-overlay, #undo-toast, #firma-modal { display: none !important; }
   #print-layout { display: block !important; width: 100% !important; max-width: none !important; position: relative !important; float: none !important; }
   .pdf-page { page-break-after: always !important; break-after: page !important; page-break-inside: avoid !important; break-inside: avoid !important; width: 100% !important; overflow: hidden !important; display: block !important; clear: both !important; margin-bottom: 10px !important; }
   .pdf-page:last-of-type { page-break-after: auto !important; break-after: auto !important; margin-bottom: 0 !important; }
@@ -223,14 +486,76 @@ Volver a la app
 </button>
 </div>
 
-<header>
-  <div class="header-content">
-    <div style="width: 32px;"></div>
-    <div>
-      <h1>AEROCARDAL - PLANIFICACIÓN OPERACIONAL</h1>
-      <div class="subtitle">VERSIÓN 2.3 (TEST DICIEMBRE)</div>
+<!-- LISTA DE AERÓDROMOS FRECUENTES -->
+<datalist id="aerodromos-list">
+  <option value="SCEL">Santiago</option>
+  <option value="SCNK">Los Pelambres</option>
+  <option value="SCIR">Robinson Crusoe</option>
+  <option value="SCSE">La Serena</option>
+  <option value="SCKP">Coposa</option>
+  <option value="SCFA">Antofagasta</option>
+  <option value="SCDA">Iquique - Diego Aracena</option>
+  <option value="SCAR">Arica - Chacalluta</option>
+  <option value="SCAT">Copiapó - Desierto de Atacama</option>
+  <option value="SCIE">Concepción - Carriel Sur</option>
+  <option value="SCQP">Temuco - La Araucanía</option>
+  <option value="SCBA">Balmaceda</option>
+  <option value="SCCI">Punta Arenas - Carlos Ibáñez</option>
+  <option value="SCVM">Viña del Mar - Torquemada</option>
+  <option value="SCKD">El Cardal</option>
+  <option value="SCPD">Peldehue</option>
+</datalist>
+
+<!-- TOAST DESHACER (UNDO 5 SEGUNDOS) -->
+<div id="undo-toast" role="status" aria-live="polite">
+  <span id="undo-toast-msg">Acción realizada</span>
+  <button type="button" onclick="ejecutarDeshacer()">↩️ DESHACER</button>
+</div>
+
+<!-- MODAL FIRMA PANTALLA COMPLETA -->
+<div id="firma-modal">
+  <div class="firma-modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--accent); font-size:1.05rem;">✍️ FIRMA DEL COMANDANTE (PANTALLA AMPLIADA)</strong>
+      <button type="button" class="btn btn-danger" style="min-height:38px; padding:4px 12px;" onclick="cerrarModalFirma(false)">✖ Cerrar</button>
     </div>
-    <button id="theme-toggle" class="btn" style="background:transparent; font-size:1.5rem; cursor:pointer; padding:0; margin:0; border:none; width:32px; color:var(--text-main);" onclick="toggleTheme()" title="Cambiar Tema Día/Noche">☀️</button>
+    <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Desliza tu dedo o Apple Pencil con comodidad dentro del recuadro blanco.</div>
+    <canvas id="firma-canvas-modal" class="signature-pad-fullscreen" width="900" height="340"></canvas>
+    <div style="margin-top:14px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline" style="border-color:var(--text-muted); color:var(--text-main);" onclick="limpiarCanvasModal()">🧹 Borrar Trazo</button>
+      <button type="button" class="btn" style="background:var(--success); color:#FFFFFF; padding:10px 24px;" onclick="cerrarModalFirma(true)">✅ Listo y Aplicar Firma</button>
+    </div>
+  </div>
+</div>
+
+<header id="app-header">
+  <div class="header-content">
+    <div class="header-brand-group">
+      <div class="brand-logo-wrap" aria-label="Aerocardal">
+        <svg class="brand-logo-svg" viewBox="0 0 360 88" role="img" aria-label="Logo Aerocardal">
+          <g fill="currentColor">
+            <!-- Aleta interna y externa (cola estilizada) -->
+            <path d="M 294 34 C 308 26, 321 17, 331 6 C 327 17, 321 26, 313 34 Z" />
+            <path d="M 281 36 C 306 29, 332 16, 354 1 C 348 16, 340 28, 330 36 Z" />
+            <!-- Logotipo tipográfico -->
+            <text x="180" y="67" text-anchor="middle" font-family="'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="900" font-size="41" letter-spacing="1.8">AEROCARDAL</text>
+            <!-- Arco inferior estilizado -->
+            <path d="M 14 77 Q 180 86 346 77 Q 180 82 14 77 Z" />
+          </g>
+        </svg>
+      </div>
+      <div class="header-divider" aria-hidden="true"></div>
+      <div class="header-title-block">
+        <h1>PLANIFICACIÓN OPERACIONAL</h1>
+        <div class="header-meta-row">
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.3 · TEST DICIEMBRE</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="font-scale-toggle" class="header-tool-btn" onclick="cycleFontScale()" title="Cambiar Tamaño de Letra">A</button>
+      <button id="theme-toggle" class="header-tool-btn" onclick="toggleTheme()" title="Cambiar Tema Día/Noche">☀️</button>
+    </div>
   </div>
 </header>
 <main id="mobile-ui" class="container">
@@ -241,33 +566,33 @@ Volver a la app
 <div class="card-content">
 <div class="grid-header">
 <div class="form-group"><label style="color:var(--accent);">Fecha Inicial Vuelo</label><input type="date" id="m_fecha_gen" onchange="triggerUpdate()"></div>
-<div class="form-group"><label style="color:var(--pov-color); text-shadow: var(--pov-shadow);">P.O.V. N°</label><input type="text" id="m_pov" oninput="triggerUpdate()" placeholder="Ej: 1234" style="text-transform: uppercase;"></div>
+<div class="form-group"><label style="color:var(--pov-color); text-shadow: var(--pov-shadow);">P.O.V. N°</label><input type="text" id="m_pov" enterkeyhint="next" oninput="triggerUpdate()" placeholder="Ej: 1234" style="text-transform: uppercase;"></div>
 </div>
 <div class="grid-3">
 <div class="form-group">
 <label style="color:var(--accent);">Matrícula (3 letras)</label>
 <div style="display:flex; gap:5px; align-items:center;">
-<span style="font-size:0.8rem; font-weight:bold; color:var(--text-muted);">CC-</span>
-<input type="text" id="m_matricula_suffix" placeholder="Ej: DLI" maxlength="3" oninput="lookupAircraft()" style="text-transform: uppercase;">
+<span style="font-size:0.9rem; font-weight:bold; color:var(--text-muted);">CC-</span>
+<input type="text" id="m_matricula_suffix" enterkeyhint="next" placeholder="Ej: DLI" maxlength="3" oninput="lookupAircraft()" style="text-transform: uppercase;">
 <input type="hidden" id="m_matricula">
 </div>
-<div id="ui_mat_msg" style="font-size:0.65rem; color:var(--text-muted); margin-top:2px; height:12px;"></div>
+<div id="ui_mat_msg" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; min-height:16px; font-weight:600;"></div>
 </div>
-<div class="form-group"><label style="color:var(--accent);">Material / Aeronave</label><input type="text" id="m_material" placeholder="Auto..." readonly class="inherited-input"></div>
+<div class="form-group"><label style="color:var(--accent);">Material / Aeronave</label><input type="text" id="m_material" placeholder="Auto..." readonly class="inherited-input" tabindex="-1"></div>
 <div class="form-group">
 <label style="color:var(--accent);">Capitán (Iniciales)</label>
-<input type="text" id="m_pic_ini" placeholder="Ej: XX" oninput="lookupPilots()" style="text-transform: uppercase;">
-<div id="ui_pic_name" style="font-size:0.65rem; color:var(--text-muted); margin-top:4px; height:12px;"></div>
+<input type="text" id="m_pic_ini" enterkeyhint="next" maxlength="3" placeholder="Ej: XX" oninput="lookupPilots()" style="text-transform: uppercase;">
+<div id="ui_pic_name" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; min-height:16px; font-weight:600;"></div>
 </div>
 <div class="form-group">
 <label>FO (Iniciales)</label>
-<input type="text" id="m_sic_ini" placeholder="Ej: YY" oninput="lookupPilots()" style="text-transform: uppercase;">
-<div id="ui_sic_name" style="font-size:0.65rem; color:var(--text-muted); margin-top:4px; height:12px;"></div>
+<input type="text" id="m_sic_ini" enterkeyhint="next" maxlength="3" placeholder="Ej: YY" oninput="lookupPilots()" style="text-transform: uppercase;">
+<div id="ui_sic_name" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; min-height:16px; font-weight:600;"></div>
 </div>
 <div class="form-group">
 <label>TRIP. REFORZADA</label>
-<input type="text" id="m_sic2_ini" placeholder="Ej: ZZ" oninput="lookupPilots()" style="text-transform: uppercase;">
-<div id="ui_sic2_name" style="font-size:0.65rem; color:var(--text-muted); margin-top:4px; height:12px;"></div>
+<input type="text" id="m_sic2_ini" enterkeyhint="next" maxlength="3" placeholder="Ej: ZZ" oninput="lookupPilots()" style="text-transform: uppercase;">
+<div id="ui_sic2_name" style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; min-height:16px; font-weight:600;"></div>
 </div>
 </div>
 </div>
@@ -277,14 +602,17 @@ Volver a la app
 <details class="card" open>
 <summary><span>🕒 PERIODO DE SERVICIO INICIAL (DÍA 1)</span><span class="arrow"></span></summary>
 <div class="card-content grid-2">
-<div class="form-group"><label style="color:var(--accent);">Inicio Duty Period</label><input type="text" class="time-input" placeholder="HH:MM" id="duty_start" maxlength="5" inputmode="numeric" oninput="formatTime(this)" onblur="validateTime(this)"></div>
-<div class="form-group"><label style="color:var(--text-muted);">Término Duty Period (Editable)</label><input type="text" class="time-input" id="duty_end" placeholder="--:--" maxlength="5" inputmode="numeric" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; formatTime(this)" onblur="validateTime(this)"></div>
+<div class="form-group"><label style="color:var(--accent);">Inicio Duty Period</label><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" id="duty_start" maxlength="5" inputmode="numeric" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div class="form-group"><label style="color:var(--text-muted);">Término Duty Period (Editable)</label><input type="text" class="time-input" enterkeyhint="next" id="duty_end" placeholder="--:--" maxlength="5" inputmode="numeric" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; formatTime(this)" onblur="validateTime(this)"></div>
 </div>
 </details>
 
 <!-- TRAMOS DINÁMICOS -->
 <div id="tramos-container"></div>
-<button id="btn_add_leg" class="btn btn-outline" style="width: 100%; border-style: dashed; margin-bottom: 20px;" onclick="addLeg()">+ AGREGAR TRAMO</button>
+<div class="grid-2" style="margin-bottom: 20px;">
+  <button id="btn_add_leg" class="btn btn-outline" style="width: 100%; border-style: dashed; min-height: 50px;" onclick="addLeg()">+ AGREGAR TRAMO</button>
+  <button id="btn_add_return_leg" class="btn btn-outline" style="width: 100%; border-style: dashed; border-color: var(--success); color: var(--success); min-height: 50px;" onclick="addReturnLeg()">↩️ + TRAMO DE REGRESO</button>
+</div>
 
 <!-- FORMULARIOS ADJUNTOS -->
 <hr class="divider" style="margin: 20px 0;">
@@ -292,7 +620,7 @@ Volver a la app
 <summary style="display:flex; justify-content:space-between; align-items:center;">
 <span style="flex:1;">📝 FORMULARIO: ÍNDICE DE SEGURIDAD (SMS)</span>
 <div style="display:flex; align-items:center; gap:12px; padding-left:10px; border-left:1px solid var(--border-color);" onclick="event.stopPropagation();">
-<label style="font-size:0.75rem; color:var(--accent); display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;"><input type="checkbox" id="m_sms_sin_obs" checked onchange="toggleSinObservaciones()"> <span>Vuelo sin obs.</span></label>
+<label style="font-size:0.82rem; color:var(--accent); display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; min-height:36px;"><input type="checkbox" id="m_sms_sin_obs" checked onchange="toggleSinObservaciones()" style="width:20px; height:20px;"> <span>Vuelo sin obs.</span></label>
 <span class="arrow"></span>
 </div>
 </summary>
@@ -312,14 +640,14 @@ Volver a la app
 <div class="card-content">
   <div class="summary-title" style="color: var(--accent); margin-bottom: 4px;">📅 CONSOLIDADO POR HOJA (MÁX 4 TRAMOS) Y FECHA</div>
   <div style="overflow-x: auto; margin-bottom: 4px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_diario"></div>
-  <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom: 15px; font-style:italic;">* El valor entre paréntesis está igualado a horómetro y puede diferir de HH:MM ÷ 60.</div>
+  <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom: 15px; font-style:italic;">* El valor entre paréntesis está igualado a horómetro y puede diferir de HH:MM ÷ 60.</div>
   
   <div class="summary-title" style="color: var(--accent); margin-bottom: 4px; margin-top: 15px;">📝 RESUMEN PARA BITÁCORA</div>
   <div style="overflow-x: auto; margin-bottom: 15px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_bitacora"></div>
 
   <details class="param-section" open style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px;">
     <summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;">
-       <div style="font-size: 0.8rem; font-weight: bold; flex:1; color:var(--accent);">📊 TOTALES ACUMULADOS Y PILOTOS <span class="arrow"></span></div>
+       <div style="font-size: 0.85rem; font-weight: bold; flex:1; color:var(--accent);">📊 TOTALES ACUMULADOS Y PILOTOS <span class="arrow"></span></div>
     </summary>
     <div style="padding: 0 12px 12px 12px;">
       <div class="grid-3" style="margin-bottom:12px;">
@@ -334,14 +662,23 @@ Volver a la app
 </div>
 </details>
 
+<!-- CHECKLIST PRE-CIERRE -->
+<details class="card" open id="pre-close-checklist-card" style="border-color: var(--success); margin-top: 1.2rem;">
+    <summary><span style="color:var(--accent); font-weight: bold;">✅ CHECKLIST PRE-CIERRE DEL VUELO</span><span class="arrow"></span></summary>
+    <div class="card-content">
+        <div id="preclose-checklist-container" class="preclose-list"></div>
+    </div>
+</details>
+
 <!-- FIRMA DIGITAL -->
 <details class="card" open style="border-color: #4285F4; margin-top: 1.2rem;">
     <summary><span style="color:#4285F4; font-weight: bold;">✍️ FIRMA DIGITAL DEL COMANDANTE</span><span class="arrow"></span></summary>
     <div class="card-content" style="text-align: center; padding-bottom: 20px;">
-        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">Firma en el recuadro usando tu dedo o Apple Pencil. Esta rúbrica certificará los formularios SMS y de Seguridad Operacional enviados por correo.</div>
-        <canvas id="firma-canvas" class="signature-pad" width="600" height="150"></canvas>
-        <div style="margin-top: 12px; display: flex; justify-content: center; gap: 10px;">
-            <button id="btn_limpiar_firma" class="btn btn-outline" style="padding: 6px 20px; font-size: 0.8rem; border-color: var(--text-muted); color: var(--text-main);" onclick="limpiarFirma()">🧹 Borrar Firma</button>
+        <div style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">Firma en el recuadro usando tu dedo o Apple Pencil, o presiona <strong>Ampliar para firmar</strong> para mayor comodidad.</div>
+        <canvas id="firma-canvas" class="signature-pad" width="600" height="160"></canvas>
+        <div style="margin-top: 14px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+            <button id="btn_ampliar_firma" type="button" class="btn btn-outline" style="padding: 8px 18px; font-size: 0.88rem;" onclick="abrirModalFirma()">🔍 Ampliar para firmar</button>
+            <button id="btn_limpiar_firma" type="button" class="btn btn-outline" style="padding: 8px 18px; font-size: 0.88rem; border-color: var(--text-muted); color: var(--text-main);" onclick="limpiarFirma()">🧹 Borrar Firma</button>
         </div>
         <input type="hidden" id="m_firma_data">
     </div>
@@ -368,8 +705,31 @@ Volver a la app
 <!-- SCRIPT PRINCIPAL -->
 <script>
 // ==========================================
-// TEMA DÍA / NOCHE
+// TEMA DÍA / NOCHE Y ESCALA DE TEXTO
 // ==========================================
+const fontScaleLevels = [
+    { scale: '100', label: 'A', title: 'Texto Normal (100%)' },
+    { scale: '115', label: 'A+', title: 'Texto Grande (115%)' },
+    { scale: '130', label: 'A++', title: 'Texto Extra Grande (130%)' }
+];
+
+function cycleFontScale() {
+    const current = localStorage.getItem('aerocardal_font_scale') || '100';
+    const idx = fontScaleLevels.findIndex(l => l.scale === current);
+    const next = fontScaleLevels[(idx + 1) % fontScaleLevels.length];
+    document.documentElement.style.fontSize = next.scale + '%';
+    localStorage.setItem('aerocardal_font_scale', next.scale);
+    updateFontScaleBtn(next.scale);
+}
+
+function updateFontScaleBtn(scale) {
+    const btn = document.getElementById('font-scale-toggle');
+    if (!btn) return;
+    const found = fontScaleLevels.find(l => l.scale === scale) || fontScaleLevels[0];
+    btn.textContent = found.label;
+    btn.title = found.title;
+}
+
 function toggleTheme() {
     let currentTheme = document.documentElement.getAttribute('data-theme');
     let newTheme = currentTheme === 'dark' ? 'light' : 'dark';
@@ -387,7 +747,49 @@ function updateThemeIcon(theme) {
 
 window.addEventListener('DOMContentLoaded', () => {
     updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
+    updateFontScaleBtn(localStorage.getItem('aerocardal_font_scale') || '100');
+    initAutoAdvance();
+    initModalSignaturePad();
 });
+
+// ==========================================
+// SISTEMA DESHACER (UNDO 5 SEGUNDOS)
+// ==========================================
+let undoSnapshot = null;
+let undoTimer = null;
+
+function mostrarUndoToast(mensaje, snapshotObj) {
+    undoSnapshot = snapshotObj;
+    const toast = el('undo-toast');
+    const msgEl = el('undo-toast-msg');
+    if (!toast || !msgEl) return;
+    msgEl.textContent = mensaje;
+    toast.style.display = 'flex';
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
+        toast.style.display = 'none';
+        undoSnapshot = null;
+    }, 5000);
+}
+
+function ejecutarDeshacer() {
+    if (!undoSnapshot) return;
+    const snap = undoSnapshot;
+    undoSnapshot = null;
+    if (undoTimer) clearTimeout(undoTimer);
+    const toast = el('undo-toast');
+    if (toast) toast.style.display = 'none';
+
+    if (snap.type === 'leg_deleted') {
+        loadDataIntoApp(JSON.parse(snap.json));
+    } else if (snap.type === 'signature_cleared') {
+        setVal('m_firma_data', snap.firmaData);
+        if (snap.firmaData) {
+            cargarFirmaEnCanvas(snap.firmaData);
+        }
+        triggerUpdate();
+    }
+}
 
 // ==========================================
 // VARIABLES DE ESTADO Y CONFIGURACIÓN
@@ -748,13 +1150,19 @@ function aplicarEstadoCierre() {
 
     const actionButtons = uiContainer.querySelectorAll('button:not(.btn-print)');
     actionButtons.forEach(btn => { 
-        if (btn.id !== 'btn_cerrar_vuelo' && btn.id !== 'theme-toggle') { btn.disabled = vueloCerrado; } 
+        if (btn.id !== 'btn_cerrar_vuelo' && btn.id !== 'theme-toggle' && btn.id !== 'font-scale-toggle') { btn.disabled = vueloCerrado; } 
     });
 
-    const linkBtns = uiContainer.querySelectorAll('.link-btn');
+    const linkBtns = uiContainer.querySelectorAll('.link-btn, .auto-pill-btn');
     linkBtns.forEach(btn => {
-        btn.style.opacity = vueloCerrado ? "0.3" : "1";
-        btn.style.cursor = vueloCerrado ? "not-allowed" : "pointer";
+        btn.style.opacity = vueloCerrado ? "0.35" : "1";
+        btn.style.pointerEvents = vueloCerrado ? "none" : "auto";
+    });
+
+    const segBtns = uiContainer.querySelectorAll('.segmented-btn');
+    segBtns.forEach(btn => {
+        btn.style.opacity = vueloCerrado ? "0.6" : "1";
+        btn.style.pointerEvents = vueloCerrado ? "none" : "auto";
     });
 
     const canvasEl = el('firma-canvas');
@@ -778,18 +1186,18 @@ function aplicarEstadoCierre() {
         });
     }
 
-    const header = document.querySelector('header');
+    const header = el('app-header') || document.querySelector('header');
     if (header) {
-        header.style.backgroundColor = vueloCerrado ? "#7F1D1D" : "var(--header-bg)";
+        header.classList.toggle('is-closed', vueloCerrado);
         const title = header.querySelector('h1');
-        if(title) {
-            if (vueloCerrado) {
-                title.innerText = "🔒 VUELO CERRADO Y DESPACHADO";
-                title.style.color = "#FECACA";
-            } else {
-                title.innerText = "AEROCARDAL - PLANIFICACIÓN OPERACIONAL";
-                title.style.color = "var(--accent)";
-            }
+        const badge = el('header-version-badge');
+        if (title) {
+            title.innerText = vueloCerrado ? "🔒 VUELO CERRADO Y DESPACHADO" : "PLANIFICACIÓN OPERACIONAL";
+        }
+        if (badge) {
+            badge.innerHTML = vueloCerrado
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
+                : '<span class="version-dot"></span>v2.3 · TEST DICIEMBRE';
         }
     }
 
@@ -802,9 +1210,11 @@ function aplicarEstadoCierre() {
 }
 
 // ==========================================
-// MÓDULO PAD DE FIRMA DIGITAL
+// MÓDULO PAD DE FIRMA DIGITAL + MODAL AMPLIADO
 // ==========================================
 let signatureCanvas, sigCtx, isDrawing = false, hasSignatureStrokes = false;
+let modalCanvas, modalCtx, isModalDrawing = false, hasModalStrokes = false;
+
 function initSignaturePad() {
     signatureCanvas = el('firma-canvas');
     if(!signatureCanvas) return;
@@ -862,12 +1272,109 @@ function initSignaturePad() {
     signatureCanvas.addEventListener('touchend', endDraw);
 }
 
+function initModalSignaturePad() {
+    modalCanvas = el('firma-canvas-modal');
+    if (!modalCanvas) return;
+    modalCtx = modalCanvas.getContext('2d');
+    modalCtx.strokeStyle = "#0F172A";
+    modalCtx.fillStyle = "#0F172A";
+    modalCtx.lineWidth = 4;
+    modalCtx.lineCap = "round";
+    modalCtx.lineJoin = "round";
+
+    const getPos = (e) => {
+        const rect = modalCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: (clientX - rect.left) * (modalCanvas.width / rect.width),
+            y: (clientY - rect.top) * (modalCanvas.height / rect.height)
+        };
+    };
+
+    const startDraw = (e) => {
+        if (vueloCerrado) return;
+        isModalDrawing = true;
+        hasModalStrokes = true;
+        const pos = getPos(e);
+        modalCtx.beginPath();
+        modalCtx.moveTo(pos.x, pos.y);
+        modalCtx.lineTo(pos.x + 0.1, pos.y + 0.1);
+        modalCtx.stroke();
+        e.preventDefault();
+    };
+    const draw = (e) => {
+        if (!isModalDrawing || vueloCerrado) return;
+        const pos = getPos(e);
+        modalCtx.lineTo(pos.x, pos.y);
+        modalCtx.stroke();
+        e.preventDefault();
+    };
+    const endDraw = () => {
+        isModalDrawing = false;
+    };
+
+    modalCanvas.addEventListener('mousedown', startDraw);
+    modalCanvas.addEventListener('mousemove', draw);
+    modalCanvas.addEventListener('mouseup', endDraw);
+    modalCanvas.addEventListener('mouseout', endDraw);
+    modalCanvas.addEventListener('touchstart', startDraw, {passive: false});
+    modalCanvas.addEventListener('touchmove', draw, {passive: false});
+    modalCanvas.addEventListener('touchend', endDraw);
+}
+
+function abrirModalFirma() {
+    if (vueloCerrado) return;
+    const modal = el('firma-modal');
+    if (!modal || !modalCanvas || !modalCtx) return;
+    modalCtx.clearRect(0, 0, modalCanvas.width, modalCanvas.height);
+    hasModalStrokes = false;
+    const existingData = val('m_firma_data');
+    if (existingData) {
+        hasModalStrokes = true;
+        const img = new Image();
+        img.onload = () => {
+            modalCtx.clearRect(0, 0, modalCanvas.width, modalCanvas.height);
+            modalCtx.drawImage(img, 0, 0, modalCanvas.width, modalCanvas.height);
+        };
+        img.src = existingData;
+    }
+    modal.style.display = 'flex';
+}
+
+function limpiarCanvasModal() {
+    if (!modalCanvas || !modalCtx) return;
+    hasModalStrokes = false;
+    modalCtx.clearRect(0, 0, modalCanvas.width, modalCanvas.height);
+}
+
+function cerrarModalFirma(aplicar) {
+    const modal = el('firma-modal');
+    if (aplicar && modalCanvas) {
+        if (hasModalStrokes) {
+            const dataURL = modalCanvas.toDataURL("image/png");
+            el('m_firma_data').value = dataURL;
+            cargarFirmaEnCanvas(dataURL);
+        } else {
+            hasSignatureStrokes = false;
+            if (sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            el('m_firma_data').value = "";
+        }
+        triggerUpdate();
+    }
+    if (modal) modal.style.display = 'none';
+}
+
 function limpiarFirma() {
     if(vueloCerrado) return;
+    const prevFirma = val('m_firma_data');
     hasSignatureStrokes = false;
     if(sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
     el('m_firma_data').value = "";
     triggerUpdate();
+    if (prevFirma) {
+        mostrarUndoToast("🧹 Firma borrada", { type: 'signature_cleared', firmaData: prevFirma });
+    }
 }
 
 function guardarFirmaEnInput() {
@@ -882,7 +1389,7 @@ function cargarFirmaEnCanvas(dataURL) {
     let img = new Image();
     img.onload = () => {
         sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
-        sigCtx.drawImage(img, 0, 0);
+        sigCtx.drawImage(img, 0, 0, signatureCanvas.width, signatureCanvas.height);
     };
     img.src = dataURL;
 }
@@ -984,7 +1491,7 @@ async function accionGenerarPDF() {
             mostrarModalPDF(finalData.webViewLink);
         } catch(e) { 
             if (uiPrepared) restoreUiAfterPdf();
-            if(e.message === "SESIÓN_EXPIRADA") alert("⚠️ La sesión ha caducado por seguridad. Presiona de nuevo para reactivar.");
+            if(e.message === "SESIÓN_EXPIRADA") alert("⚠️ La sesión de Google ha caducado por seguridad. Presiona de nuevo para reactivar.");
             else alert("❌ Error al procesar PDF en Drive: " + e.message); 
             ocultarCargando(); 
         }
@@ -1000,6 +1507,18 @@ let legIds = [], nextLegId = 1; let updateRAF = null; let secManualState = {};
 const ordinals = ["", "PRIMER", "SEGUNDO", "TERCER", "CUARTO", "QUINTO", "SEXTO", "SÉPTIMO", "OCTAVO", "NOVENO", "DÉCIMO", "UNDÉCIMO", "DUODÉCIMO"];
 const formatDec = val => Number(val || 0).toFixed(1);
 const roundDec1 = n => Math.round((Number(n || 0) + (n >= 0 ? 1e-9 : -1e-9)) * 10) / 10;
+
+function normalizeDecimalInput(input) {
+    if (!input) return;
+    let v = input.value.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+    const parts = v.split('.');
+    if (parts.length > 2) {
+        v = parts[0] + '.' + parts.slice(1).join('');
+    }
+    if (input.value !== v) {
+        input.value = v;
+    }
+}
 
 function getLocalDateISO() {
   const now = new Date();
@@ -1032,7 +1551,7 @@ const pilotosDB = {
 "JA": { "nombre": "José Arellano G.", "rut": "8.621.855-0", "licencia": "TLA 1641" }, "SS": { "nombre": "Sebastian Saez X.", "rut": "17.090.129-0", "licencia": "PCA 3535" }, "CG": { "nombre": "Claudio González L.", "rut": "12.217.126-4", "licencia": "372" }, "JPA": { "nombre": "Juan Pablo Arévalo A. ", "rut": "11.371.016-0", "licencia": "40" }, "FC": { "nombre": "Felipe Casasempere G.", "rut": "15.781.258-0", "licencia": "TLA 2114" }, "AC": { "nombre": "Alfredo Castro C.", "rut": "7.155.617-4", "licencia": "TLA 920" },
 "RE": { "nombre": "Ricardo Espinosa U.", "rut": "6.827.727-2", "licencia": "TLA 674" }, "IF": { "nombre": "Iván Fabry R.", "rut": "6.111.339-8", "licencia": "1359" }, "FG": { "nombre": "Felipe Guínez A.", "rut": "15.771.343-4", "licencia": "TLA 2217" }, "EI": { "nombre": "Esteban Inostroza L.", "rut": "12.120.521-1", "licencia": "TLA 1256" },
 "AK": { "nombre": "Alexander Kaufmann R.", "rut": "6.926.596-0", "licencia": "PCA 4185" }, "EM": { "nombre": "Enrique Mancini A.", "rut": "19.310.398-7", "licencia": "PCA 4148" }, "NM": { "nombre": "Nicolás Mohr S.", "rut": "18239044-5", "licencia": "TLA 2064" }, "CM": { "nombre": "Claudio Muñoz P.", "rut": "7.999.795-1", "licencia": "TLA 921" },
-"FE": { "nombre": "Francisco Esquivel C.", "rut": "10.609.692-9", "licencia": "TLA 1899" }, "JO": { "nombre": "José Oyarzún M.", "rut": "16.239.897-0", "licencia": "TLA 2387" }, "FCH":{ "nombre": "Fernando Chacana X.", "rut": "15.343.206-6", "licencia": "PCA 2604" }, "MS": { "nombre": "Mauricio Solano P.", "rut": "14.322.271-3", "licencia": "TLA 1657" },
+"FE": { "nombre": "Francisco Esquivel C.", "rut": "10.609.692-9", "licencia": "TLA 1899" }, "JO": { "nombre": "José Oyarzún M.", "rut": "16.239.897-0", "licencia": "TLA 2387" }, "MS": { "nombre": "Mauricio Solano P.", "rut": "14.322.271-3", "licencia": "TLA 1657" },
 "CV": { "nombre": "Cristhian Vázquez F.", "rut": "15.549.870-6", "licencia": "PCA 3435" }, "MV": { "nombre": "Matías Vega C.", "rut": "16.510.381-5", "licencia": "TLA 2420" }, "KW": { "nombre": "Klaus Wobbe S.", "rut": "14.103.915-6", "licencia": "TLA 1741" }, "CB": { "nombre": "Cristobal Briones B.", "rut": "10.345.076-4", "licencia": "TLA 2108" }
 };
 let capitanActual = { nombre: "", rut: "", licencia: "" }; let foActual = { nombre: "" }; let fo2Actual = { nombre: "" };
@@ -1045,6 +1564,141 @@ if (pilotosDB[picIni]) { capitanActual = pilotosDB[picIni]; setTxt('ui_pic_name'
 if (pilotosDB[sicIni]) { foActual = pilotosDB[sicIni]; setTxt('ui_sic_name', `👤 ${foActual.nombre}`); } else { foActual = { nombre: "" }; setTxt('ui_sic_name', sicIni ? 'No encontrado' : '&nbsp;'); }
 if (pilotosDB[sic2Ini]) { fo2Actual = pilotosDB[sic2Ini]; setTxt('ui_sic2_name', `👤 ${fo2Actual.nombre}`); } else { fo2Actual = { nombre: "" }; setTxt('ui_sic2_name', sic2Ini ? 'No encontrado' : '&nbsp;'); }
 updateFormFooters(); triggerUpdate();
+}
+
+// ==========================================
+// MÓDULO AUTO-TAB / AVANCE INTELIGENTE DE FOCO
+// ==========================================
+const threeLetterPilots = Object.keys(pilotosDB).filter(k => k.length >= 3);
+
+function isPilotInitialComplete(rawVal, allowSlash) {
+    const clean = (rawVal || '').trim().toUpperCase();
+    if (!clean) return false;
+    if (allowSlash && val('m_sic2_ini').trim() !== '') {
+        if (clean.includes('/')) {
+            const parts = clean.split('/').map(s => s.trim());
+            const last = parts[parts.length - 1];
+            if (!last) return false;
+            if (last.length >= 3) return true;
+            if (last.length === 2 && pilotosDB[last] && !threeLetterPilots.some(k => k.startsWith(last))) return true;
+        }
+        return false;
+    }
+    if (clean.length >= 3) return true;
+    if (clean.length === 2 && pilotosDB[clean]) {
+        const couldBeThree = threeLetterPilots.some(k => k.startsWith(clean));
+        return !couldBeThree;
+    }
+    return false;
+}
+
+function getNextSmartTarget(currentEl) {
+    if (!currentEl) return null;
+    const id = currentEl.id || '';
+
+    if (id === 'duty_start') {
+        const firstId = legIds[0];
+        if (firstId) {
+            const desdeEl = el(`m_t${firstId}_desde`);
+            const destEl = el(`m_t${firstId}_dest`);
+            if (desdeEl && !desdeEl.readOnly && !desdeEl.disabled && !desdeEl.value.trim()) return desdeEl;
+            if (destEl && !destEl.readOnly && !destEl.disabled) return destEl;
+        }
+    }
+
+    const timeInMatch = id.match(/^m_t(\d+)_time_in$/);
+    if (timeInMatch) {
+        const legId = timeInMatch[1];
+        const hBot = el(`m_t${legId}_horo_bot`);
+        const hTop = el(`m_t${legId}_horo_top`);
+        if (hBot && hBot.value !== '' && hBot.dataset.manual !== 'true' && hTop && !hTop.disabled && !hTop.readOnly) {
+            return hTop;
+        }
+        if (hBot && !hBot.disabled && !hBot.readOnly) return hBot;
+    }
+
+    const container = el('mobile-ui');
+    if (!container) return null;
+    const candidates = Array.from(container.querySelectorAll('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea'))
+        .filter(item => {
+            if (item.disabled || item.readOnly) return false;
+            if (item.tabIndex < 0) return false;
+            if (item.offsetParent === null) return false;
+            const closedDetails = item.closest('details:not([open])');
+            if (closedDetails) return false;
+            return true;
+        });
+
+    const idx = candidates.indexOf(currentEl);
+    if (idx === -1 || idx + 1 >= candidates.length) return null;
+    return candidates[idx + 1];
+}
+
+function focusNextField(currentEl) {
+    if (vueloCerrado || !currentEl) return;
+    if (document.activeElement && document.activeElement !== currentEl) return;
+    updateAll();
+    const next = getNextSmartTarget(currentEl);
+    if (!next) return;
+    next.focus();
+    if (next.tagName === 'INPUT' && (next.type === 'text' || next.type === 'number') && next.value && next.dataset.manual === 'false') {
+        try { next.select(); } catch (_) {}
+    }
+}
+
+function initAutoAdvance() {
+    const container = el('mobile-ui');
+    if (!container) return;
+
+    container.addEventListener('input', (e) => {
+        if (vueloCerrado) return;
+        const target = e.target;
+        if (!target || target.tagName !== 'INPUT') return;
+        if (e.inputType && e.inputType.startsWith('delete')) return;
+
+        const id = target.id || '';
+
+        if (/^m_t\d+_(desde|dest)$/.test(id)) {
+            const cleanedIcao = target.value.split(' ')[0].replace(/[^A-Za-z0-9]/g, '').toUpperCase().substring(0, 4);
+            if (target.value !== cleanedIcao) {
+                target.value = cleanedIcao;
+            }
+            if (cleanedIcao.length === 4) {
+                focusNextField(target);
+            }
+            return;
+        }
+
+        const clean = target.value.trim().toUpperCase();
+
+        if (id === 'm_matricula_suffix' && clean.length === 3) {
+            focusNextField(target);
+        } else if ((id === 'm_pic_ini' || id === 'm_sic_ini' || id === 'm_sic2_ini') && isPilotInitialComplete(clean, false)) {
+            focusNextField(target);
+        } else if (/^m_t\d+_(pf|pm)$/.test(id) && isPilotInitialComplete(clean, true)) {
+            focusNextField(target);
+        }
+    });
+
+    container.addEventListener('change', (e) => {
+        if (vueloCerrado) return;
+        const target = e.target;
+        if (target && target.id === 'm_fecha_gen' && target.value) {
+            focusNextField(target);
+        }
+    });
+
+    container.addEventListener('keydown', (e) => {
+        if (vueloCerrado || e.key !== 'Enter') return;
+        const target = e.target;
+        if (!target || target.tagName !== 'INPUT') return;
+        if (target.type === 'checkbox' || target.type === 'radio' || target.type === 'button') return;
+        e.preventDefault();
+        if (target.classList.contains('time-input')) {
+            validateTime(target);
+        }
+        focusNextField(target);
+    });
 }
 
 function updateFormFooters() {
@@ -1156,6 +1810,9 @@ function formatTime(input) {
     if (v.length === 4) {
         input.value = v.substring(0, 2) + ':' + v.substring(2, 4);
         validateTime(input);
+        if (input.value.length === 5) {
+            focusNextField(input);
+        }
     } else {
         input.value = v;
         input.style.borderColor = '';
@@ -1217,7 +1874,11 @@ function toggleLink(id, field) {
     input.dataset.linked = String(nextLinked);
     input.readOnly = nextLinked;
     input.classList.toggle('inherited-input', nextLinked);
-    btn.textContent = nextLinked ? "🔗" : "🔓";
+    if (field === 'fecha') {
+        btn.textContent = nextLinked ? "🔗" : "🔓";
+    } else {
+        btn.textContent = nextLinked ? "🔗 Vinculado" : "🔓 Libre";
+    }
     btn.title = nextLinked ? "Desvincular" : "Restablecer herencia";
     triggerUpdate();
 }
@@ -1245,78 +1906,78 @@ return `<details class="card" id="leg_card_${id}" open>
         🛫 ${ordinals[index] || index + '°'} TRAMO (Leg #${index})
     </span>
     <div style="display:flex; align-items:center; gap:8px;" onclick="event.stopPropagation();">
-        <div style="display:flex; align-items:center; gap:5px; background:var(--overlay-bg); padding:2px 8px; border-radius:6px; border:1px solid var(--border-color);">
-            <label style="font-size:0.6rem; color:var(--text-muted); margin:0;">FECHA:</label>
-            <input type="date" id="m_t${id}_fecha" data-linked="true" readonly class="inherited-input" style="border:none !important; background:transparent !important; padding:0; width:105px; color:var(--accent) !important; font-size:0.8rem; box-shadow:none; outline:none;" onchange="triggerUpdate()">
-            <span class="link-btn" id="lbtn_fecha_${id}" onclick="toggleLink(${id}, 'fecha')" style="font-size:0.8rem; margin-left:3px;">🔗</span>
+        <div style="display:flex; align-items:center; gap:5px; background:var(--overlay-bg); padding:4px 8px; border-radius:8px; border:1px solid var(--border-color);">
+            <label style="font-size:0.7rem; color:var(--text-muted); margin:0; font-weight:700;">FECHA:</label>
+            <input type="date" id="m_t${id}_fecha" data-linked="true" readonly class="inherited-input" style="border:none !important; background:transparent !important; padding:0; min-height:32px; width:115px; color:var(--accent) !important; font-size:0.85rem; box-shadow:none; outline:none;" onchange="triggerUpdate()">
+            <span class="link-btn" id="lbtn_fecha_${id}" onclick="toggleLink(${id}, 'fecha')" style="margin-left:2px;">🔗</span>
         </div>
-        <button class="btn btn-danger btn-remove-leg" id="btn_rem_${id}" onclick="removeLeg(${id})" style="padding:4px 8px; ${index <= 1 ? 'display:none;' : ''}">Eliminar</button>
+        <button class="btn btn-danger btn-remove-leg" id="btn_rem_${id}" onclick="removeLeg(${id})" style="min-height:38px; padding:4px 12px; ${index <= 1 ? 'display:none;' : ''}">Eliminar</button>
     </div>
     <span class="arrow"></span>
 </summary>
 <div class="card-content">
 <div class="grid-4" style="margin-bottom: 8px;">
-<div class="form-group"><label>Desde <span class="link-btn" id="lbtn_desde_${id}" onclick="toggleLink(${id}, 'desde')">🔗</span></label><input type="text" id="m_t${id}_desde" data-linked="true" value="${defaultOrigin}" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
-<div class="form-group"><label>Destino</label><input type="text" id="m_t${id}_dest" oninput="triggerUpdate()" style="text-transform: uppercase;"></div>
+<div class="form-group"><label>Desde <span class="link-btn" id="lbtn_desde_${id}" onclick="toggleLink(${id}, 'desde')">🔗 Vinculado</span></label><input type="text" list="aerodromos-list" id="m_t${id}_desde" enterkeyhint="next" maxlength="4" data-linked="true" value="${defaultOrigin}" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
+<div class="form-group"><label>Destino</label><input type="text" list="aerodromos-list" id="m_t${id}_dest" enterkeyhint="next" maxlength="4" oninput="triggerUpdate()" style="text-transform: uppercase;"></div>
 <div class="form-group">
     <label>PF</label>
-    <input type="text" id="m_t${id}_pf" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: XX">
-    <div id="ui_t${id}_pf_warn" style="font-size:0.62rem; color:var(--danger); margin-top:2px; min-height:12px; font-weight:600;"></div>
+    <input type="text" id="m_t${id}_pf" enterkeyhint="next" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: XX">
+    <div id="ui_t${id}_pf_warn" style="font-size:0.74rem; color:var(--danger); margin-top:3px; min-height:14px; font-weight:700;"></div>
 </div>
 <div class="form-group">
     <label>PM</label>
-    <input type="text" id="m_t${id}_pm" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: YY">
-    <div id="ui_t${id}_pm_warn" style="font-size:0.62rem; color:var(--danger); margin-top:2px; min-height:12px; font-weight:600;"></div>
+    <input type="text" id="m_t${id}_pm" enterkeyhint="next" oninput="triggerUpdate()" style="text-transform: uppercase;" placeholder="Ej: YY">
+    <div id="ui_t${id}_pm_warn" style="font-size:0.74rem; color:var(--danger); margin-top:3px; min-height:14px; font-weight:700;"></div>
 </div>
 </div>
 <div class="time-sequence-box">
-<div style="font-size:0.72rem; color:var(--text-main); margin-bottom:8px; font-weight:bold;">SECUENCIA HORARIA (24H)</div>
+<div style="font-size:0.8rem; color:var(--text-main); margin-bottom:8px; font-weight:bold;">SECUENCIA HORARIA (24H)</div>
 <div class="time-sequence-grid">
-<div class="time-step"><label>BLOCK OUT</label><span>Salida Calzos</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_out" oninput="formatTime(this)" onblur="validateTime(this)"></div>
-<div class="time-step"><label>2. AIR OFF</label><span>Despegue</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_off" oninput="formatTime(this)" onblur="validateTime(this)"></div>
-<div class="time-step"><label>3. AIR ON</label><span>Aterrizaje</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_on" oninput="formatTime(this)" onblur="validateTime(this)"></div>
-<div class="time-step"><label>4. BLOCK IN</label><span>Llegada Calzos</span><input type="text" class="time-input" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_in" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div class="time-step"><label>BLOCK OUT</label><span>Salida Calzos</span><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_out" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div class="time-step"><label>2. AIR OFF</label><span>Despegue</span><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_off" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div class="time-step"><label>3. AIR ON</label><span>Aterrizaje</span><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_on" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div class="time-step"><label>4. BLOCK IN</label><span>Llegada Calzos</span><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_time_in" oninput="formatTime(this)" onblur="validateTime(this)"></div>
 </div>
-<div style="margin-top:8px; padding:6px; background:var(--overlay-bg); border-radius:6px; font-size:0.75rem; text-align:center; border: 1px dashed var(--border-color);"><span style="color:var(--text-muted);">BLOCK TIME:</span> <strong id="ui_t${id}_block_diff" style="color:var(--text-main);">--:--</strong> &nbsp;|&nbsp; <span style="color:var(--text-muted);">AIR TIME*:</span> <strong id="ui_t${id}_air_diff" style="color:var(--text-main);">--:--</strong></div>
+<div style="margin-top:8px; padding:8px; background:var(--overlay-bg); border-radius:6px; font-size:0.85rem; text-align:center; border: 1px dashed var(--border-color);"><span style="color:var(--text-muted);">BLOCK TIME:</span> <strong id="ui_t${id}_block_diff" style="color:var(--text-main);">--:--</strong> &nbsp;|&nbsp; <span style="color:var(--text-muted);">AIR TIME*:</span> <strong id="ui_t${id}_air_diff" style="color:var(--text-main);">--:--</strong></div>
 </div>
 <div class="grid-2">
 <div>
-<div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-<label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold; margin:0;">HORÓMETRO</label>
-<span id="ui_t${id}_horo_info" style="font-size:0.65rem; color:var(--text-muted);"></span>
+<div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; min-height:22px;">
+<label style="font-size:0.78rem; color:var(--text-muted); font-weight:bold; margin:0;">HORÓMETRO</label>
+<span id="ui_t${id}_horo_info" style="font-size:0.78rem; color:var(--text-muted);"></span>
 </div>
-<div style="display:flex; gap:5px; margin-top:4px;"><input type="number" step="0.1" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="number" step="0.1" id="m_t${id}_horo_top" placeholder="Final" oninput="this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
+<div style="display:flex; gap:6px; margin-top:4px;"><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="normalizeDecimalInput(this); this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_horo_top" placeholder="Final" oninput="normalizeDecimalInput(this); this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
 </div>
-<div><label style="font-size:0.7rem; color:var(--text-muted); font-weight:bold;"># PASAJEROS</label><div style="margin-top:4px;"><input type="number" id="m_t${id}_pax" placeholder="PAX" oninput="triggerUpdate()"></div></div>
+<div><label style="font-size:0.78rem; color:var(--text-muted); font-weight:bold;"># PASAJEROS</label><div style="margin-top:4px;"><input type="number" inputmode="numeric" enterkeyhint="next" id="m_t${id}_pax" placeholder="PAX" oninput="triggerUpdate()"></div></div>
 </div>
 <div style="margin-top:12px; padding:10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-summary);">
-<label style="font-size:0.75rem; color:var(--text-main); font-weight:bold; margin-bottom:8px; display:block;">COMBUSTIBLE</label>
+<label style="font-size:0.8rem; color:var(--text-main); font-weight:bold; margin-bottom:8px; display:block;">COMBUSTIBLE</label>
 <div class="grid-4">
-<div><label style="font-size:0.6rem; color:var(--text-muted);">1. ON (Inicial)</label><input type="number" step="0.1" id="m_t${id}_fuel_on" oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
-<div><label style="font-size:0.6rem; color:var(--text-muted);">2. OFF (Final)</label><input type="number" step="0.1" id="m_t${id}_fuel_off" oninput="triggerUpdate()"></div>
-<div><label style="font-size:0.6rem; color:var(--accent);">3. USADO</label><input type="text" id="m_t${id}_fuel_diff" readonly class="inherited-input" tabindex="-1" style="text-align:center;"></div>
-<div><label style="font-size:0.6rem; color:var(--success);">4. REFUEL</label><input type="number" step="0.1" id="m_t${id}_fuel_refuel" placeholder="Auto" oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
+<div><label style="font-size:0.72rem; color:var(--text-muted);">1. ON (Inicial)</label><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_fuel_on" oninput="normalizeDecimalInput(this); this.dataset.manual=(this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
+<div><label style="font-size:0.72rem; color:var(--text-muted);">2. OFF (Final)</label><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_fuel_off" oninput="normalizeDecimalInput(this); triggerUpdate()"></div>
+<div><label style="font-size:0.72rem; color:var(--accent);">3. USADO</label><input type="text" id="m_t${id}_fuel_diff" readonly class="inherited-input" tabindex="-1" style="text-align:center;"></div>
+<div><label style="font-size:0.72rem; color:var(--success);">4. REFUEL</label><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_fuel_refuel" placeholder="Auto" oninput="normalizeDecimalInput(this); this.dataset.manual=(this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
 </div>
 </div>
-<details class="param-section" style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px; margin-top: 15px;"><summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;"><div style="font-size: 0.8rem; font-weight: bold; flex:1;">⚙️ PARÁMETROS DE VUELO <span class="arrow"></span></div></summary>
+<details class="param-section" style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px; margin-top: 15px;"><summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;"><div style="font-size: 0.85rem; font-weight: bold; flex:1;">⚙️ PARÁMETROS DE VUELO <span class="arrow"></span></div></summary>
 <div style="padding: 0 12px 12px 12px;">
-<div class="grid-6">${['fl','mach','isa','oat','gspd','ff','n1','n2','oilt','oilp','itt','obs'].map(f => `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
+<div class="grid-6">${['fl','mach','isa','oat','gspd','ff','n1','n2','oilt','oilp','itt','obs'].map(f => `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text" enterkeyhint="next" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
 </div></details>
 <input type="hidden" id="m_t${id}_horo_diff"><input type="hidden" id="m_t${id}_block_diff"><input type="hidden" id="m_t${id}_air_diff">
 <hr class="divider">
 <div class="grid-3">
-    <div class="form-group"><label>FOLIO BIT</label><input type="text" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
-    <div class="form-group"><label>Notas</label><input type="text" id="m_t${id}_winds" oninput="triggerUpdate()"></div>
+    <div class="form-group"><label>FOLIO BIT</label><input type="text" enterkeyhint="next" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
+    <div class="form-group"><label>Notas</label><input type="text" enterkeyhint="next" id="m_t${id}_winds" oninput="triggerUpdate()"></div>
     <div class="form-group"><label>Aterrizaje / APP</label>
-        <div style="display:flex; gap:10px; margin-top:2px;">
-            <div class="radio-group" style="display:flex; gap:5px; background:var(--bg-input); padding:6px; border-radius:6px; border:1px solid var(--border-color);">
-                <label style="display:flex; align-items:center; gap:3px; font-size:0.75rem;"><input type="radio" name="dn_${id}" id="m_t${id}_dn_d" value="D" onchange="triggerUpdate()"> D</label>
-                <label style="display:flex; align-items:center; gap:3px; font-size:0.75rem;"><input type="radio" name="dn_${id}" id="m_t${id}_dn_n" value="N" onchange="triggerUpdate()"> N</label>
+        <div style="display:flex; gap:8px; margin-top:2px;">
+            <div class="segmented-group" id="seg_dn_${id}">
+                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_d" value="D" onchange="triggerUpdate()"> D</label>
+                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_n" value="N" onchange="triggerUpdate()"> N</label>
             </div>
-            <div class="radio-group" style="display:flex; gap:5px; background:var(--bg-input); padding:6px; border-radius:6px; border:1px solid var(--border-color);">
-                <label style="display:flex; align-items:center; gap:3px; font-size:0.75rem;"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_p" value="P" onchange="triggerUpdate()"> P</label>
-                <label style="display:flex; align-items:center; gap:3px; font-size:0.75rem;"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_np" value="NP" onchange="triggerUpdate()"> NP</label>
-                <label style="display:flex; align-items:center; gap:3px; font-size:0.75rem;"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_v" value="V" onchange="triggerUpdate()"> V</label>
+            <div class="segmented-group" id="seg_pnp_${id}">
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_p" value="P" onchange="triggerUpdate()"> P</label>
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_np" value="NP" onchange="triggerUpdate()"> NP</label>
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_v" value="V" onchange="triggerUpdate()"> V</label>
             </div>
         </div>
     </div>
@@ -1394,12 +2055,29 @@ if(index === 1) {
     }
 }
 triggerUpdate();
+return id;
+}
+
+function addReturnLeg() {
+    if (vueloCerrado) return;
+    const lastId = legIds[legIds.length - 1];
+    const lastDesde = lastId ? val(`m_t${lastId}_desde`).trim().toUpperCase() : '';
+    const newId = addLeg();
+    if (newId && lastDesde) {
+        setVal(`m_t${newId}_dest`, lastDesde);
+    }
+    triggerUpdate();
+    const card = el(`leg_card_${newId}`);
+    if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 }
 
 function removeLeg(id) {
 if(vueloCerrado) return;
 if (legIds.length <= 1) return;
-if (!confirm("¿Eliminar tramo? Actualizará continuidad.")) return;
+const snapshotJson = getAllData();
+const removedIndex = legIds.indexOf(id) + 1;
 legIds = legIds.filter(l => l !== id); el(`leg_card_${id}`).remove();
 legIds.forEach((lId, i) => { 
     const summarySpan = el(`leg_card_${lId}`)?.querySelector('.leg-title-span');
@@ -1411,7 +2089,9 @@ if(legIds.length > 0) {
     configureFirstLegControls(legIds[0]);
 }
 triggerUpdate();
+mostrarUndoToast(`🗑️ Tramo #${removedIndex} eliminado`, { type: 'leg_deleted', json: snapshotJson });
 }
+
 function resetSecTime(dateKey, type) {
     if(vueloCerrado) return;
     secManualState[dateKey] = secManualState[dateKey] || {};
@@ -1427,11 +2107,68 @@ function resetSecPlace(dateKey, type) {
     triggerUpdate();
 }
 
+function syncRadioButtonStyles() {
+    document.querySelectorAll('.segmented-btn').forEach(lbl => {
+        const radio = lbl.querySelector('input[type="radio"]');
+        lbl.classList.toggle('is-selected', !!(radio && radio.checked));
+    });
+}
+
+function updatePreCloseChecklist(legDetails, invalidCrewSet) {
+    const container = el('preclose-checklist-container');
+    if (!container) return;
+
+    if (vueloCerrado) {
+        container.innerHTML = `<div class="preclose-item preclose-ok" style="grid-column: 1 / -1;">🔒 Vuelo cerrado y despachado. Presiona "Reabrir Vuelo" abajo si necesitas modificar algún dato.</div>`;
+        return;
+    }
+
+    const pov = val('m_pov').trim().toUpperCase();
+    const mat = val('m_matricula').trim().toUpperCase();
+    const pic = val('m_pic_ini').trim().toUpperCase();
+    const firma = val('m_firma_data');
+
+    const incompleteLegs = [];
+    legDetails.forEach((l, idx) => {
+        if (!l.desde || !l.dest || !l.tOut || !l.tOff || !l.tOn || !l.tIn) {
+            incompleteLegs.push(idx + 1);
+        }
+    });
+
+    const items = [];
+    items.push(pov
+        ? { cls: 'preclose-ok', text: `✅ P.O.V. N° ${pov}` }
+        : { cls: 'preclose-warn', text: '⚠️ Falta ingresar P.O.V. N°' });
+
+    items.push(mat
+        ? { cls: 'preclose-ok', text: `✅ Aeronave ${mat} (${val('m_material')})` }
+        : { cls: 'preclose-warn', text: '⚠️ Falta Matrícula válida' });
+
+    items.push(pic
+        ? { cls: 'preclose-ok', text: `✅ Capitán: ${pic}${capitanActual.nombre ? ' (' + capitanActual.nombre + ')' : ''}` }
+        : { cls: 'preclose-err', text: '❌ Falta Capitán en cabecera' });
+
+    items.push(incompleteLegs.length === 0
+        ? { cls: 'preclose-ok', text: `✅ ${legDetails.length} tramo(s) con rutas y horas completas` }
+        : { cls: 'preclose-warn', text: `⚠️ Faltan datos/horas en Tramo ${incompleteLegs.join(', ')}` });
+
+    items.push(invalidCrewSet.size === 0
+        ? { cls: 'preclose-ok', text: '✅ Iniciales PF / PM verificadas' }
+        : { cls: 'preclose-err', text: `❌ Iniciales no declaradas arriba: ${Array.from(invalidCrewSet).join(', ')}` });
+
+    items.push(firma
+        ? { cls: 'preclose-ok', text: '✅ Firma del Comandante lista' }
+        : { cls: 'preclose-err', text: '❌ Falta Firma del Comandante' });
+
+    container.innerHTML = items.map(it => `<div class="preclose-item ${it.cls}">${it.text}</div>`).join('');
+}
+
 function updateAll() {
 let gDate = val('m_fecha_gen');
 let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
 let hasSic2 = sic2Ini !== '';
 const allowedCrew = [picIni, sicIni, sic2Ini].filter(Boolean);
+let invalidCrewSet = new Set();
 let legDetails = [];
 
 legIds.forEach((id, i) => {
@@ -1467,8 +2204,22 @@ legIds.forEach((id, i) => {
     setVal(`m_t${id}_horo_diff`, horoDiffVal !== null ? formatDec(horoDiffVal) : '');
 
     const realHoroStr = horoDiffVal !== null ? formatDec(horoDiffVal) : '--';
-    const refAirStr = aDiff > 0 ? formatDec(aDiff / 60) : '--';
-    setTxt(`ui_t${id}_horo_info`, (horoDiffVal !== null || aDiff > 0) ? `real: ${realHoroStr} &nbsp;&nbsp;&nbsp; (ref: ${refAirStr})` : '');
+    const refAirVal = aDiff > 0 ? roundDec1(aDiff / 60) : null;
+    const refAirStr = refAirVal !== null ? formatDec(refAirVal) : '--';
+    const hasHoroMismatch = (horoDiffVal !== null && refAirVal !== null && Math.abs(horoDiffVal - refAirVal) > 0.105);
+    const horoInfoEl = el(`ui_t${id}_horo_info`);
+    if (horoInfoEl) {
+        if (horoDiffVal !== null || aDiff > 0) {
+            horoInfoEl.innerHTML = `${hasHoroMismatch ? '⚠️ ' : ''}real: ${realHoroStr} &nbsp;&nbsp; (ref: ${refAirStr})`;
+            horoInfoEl.style.color = hasHoroMismatch ? 'var(--warning)' : 'var(--text-muted)';
+            horoInfoEl.style.fontWeight = hasHoroMismatch ? '700' : '500';
+            horoInfoEl.style.background = hasHoroMismatch ? 'rgba(217, 119, 6, 0.14)' : 'transparent';
+            horoInfoEl.style.padding = hasHoroMismatch ? '2px 6px' : '0';
+            horoInfoEl.style.borderRadius = '4px';
+        } else {
+            horoInfoEl.innerHTML = '';
+        }
+    }
 
     const airDec = horoDiffVal !== null ? horoDiffVal : (aDiff > 0 ? roundDec1(aDiff / 60) : 0);
     
@@ -1505,6 +2256,7 @@ legIds.forEach((id, i) => {
             inp.style.backgroundColor = 'rgba(217, 119, 6, 0.08)';
             warnEl.style.color = 'var(--warning)';
             warnEl.innerHTML = '⚠️ Falta tripulación arriba';
+            arr.forEach(ini => invalidCrewSet.add(ini));
             return;
         }
         const invalid = arr.filter(ini => !allowedCrew.includes(ini));
@@ -1513,6 +2265,7 @@ legIds.forEach((id, i) => {
             inp.style.backgroundColor = 'rgba(220, 38, 38, 0.08)';
             warnEl.style.color = 'var(--danger)';
             warnEl.innerHTML = `⚠️ No está arriba: ${invalid.join(', ')}`;
+            invalid.forEach(ini => invalidCrewSet.add(ini));
         } else {
             inp.style.borderColor = '';
             inp.style.backgroundColor = '';
@@ -1643,7 +2396,7 @@ folioGroups.forEach(group => {
 });
 
 let pfCols = hasSic2 ? 3 : 2;
-let folioTableHtml = `<table style="width:100%; min-width: 1000px; border-collapse:collapse; font-size:0.75rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
+let folioTableHtml = `<table style="width:100%; min-width: 1000px; border-collapse:collapse; font-size:0.8rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
 <thead>
 <tr style="background:var(--overlay-bg); border-bottom:1px solid var(--border-color);">
 <th rowspan="2" style="padding:8px; text-align:left; border-right:1px solid var(--border-color); color:var(--accent);">FECHA / HOJA</th>
@@ -1656,18 +2409,18 @@ let folioTableHtml = `<table style="width:100%; min-width: 1000px; border-collap
 <th colspan="${pfCols}" style="padding:4px; color:var(--text-muted);">PILOT FLYING</th>
 </tr>
 <tr style="background:var(--overlay-bg); opacity:0.9; border-bottom:1px solid var(--border-color);">
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">INICIAL</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">CONSUMO</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">REMANENTE</th>
-<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.65rem; color:var(--text-muted);">RECARGA</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">INICIAL</th>
-<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.65rem; color:var(--text-muted);">FINAL</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">INICIO</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">FIN</th>
-<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.65rem; color:var(--text-muted);">TOTAL</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">CAP</th>
-<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.65rem; color:var(--text-muted);">FO</th>
-${hasSic2 ? `<th style="padding:4px; font-size:0.65rem; color:var(--text-muted);">FO2</th>` : ''}
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">INICIAL</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">CONSUMO</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">REMANENTE</th>
+<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.72rem; color:var(--text-muted);">RECARGA</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">INICIAL</th>
+<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.72rem; color:var(--text-muted);">FINAL</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">INICIO</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">FIN</th>
+<th style="padding:4px; border-right:1px solid var(--border-color); font-size:0.72rem; color:var(--text-muted);">TOTAL</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">CAP</th>
+<th style="padding:4px; border-right:1px solid var(--overlay-border); font-size:0.72rem; color:var(--text-muted);">FO</th>
+${hasSic2 ? `<th style="padding:4px; font-size:0.72rem; color:var(--text-muted);">FO2</th>` : ''}
 </tr></thead><tbody>`;
 
 let gDuty = 0; Object.values(dailyStats).forEach(ds => gDuty += ds.duration);
@@ -1686,7 +2439,7 @@ folioGroups.forEach(group => {
         let p3Str = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p3.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p3.pf_block/60).replace('.',',')}` : '--';
 
         folioTableHtml += `<tr>
-        <td style="padding:6px 8px; text-align:left; ${bBottom} border-right:1px solid var(--border-color); font-weight:bold;">HOJA ${group.folioNum}<br><span style="font-size:0.65rem; color:var(--text-muted); font-weight:normal;">${ds.date}</span></td>
+        <td style="padding:6px 8px; text-align:left; ${bBottom} border-right:1px solid var(--border-color); font-weight:bold;">HOJA ${group.folioNum}<br><span style="font-size:0.72rem; color:var(--text-muted); font-weight:normal;">${ds.date}</span></td>
         <td style="padding:6px 8px; ${bBottom} border-right:1px solid var(--border-color);">${ds.paxStr}</td>
         <td style="padding:6px 8px; ${bBottom} border-right:1px solid var(--border-color); color:var(--accent); font-weight:bold;">${aStr}</td>
         <td style="padding:6px 8px; ${bBottom} border-right:1px solid var(--overlay-border);">${Math.round(ds.fuelInit)}</td>
@@ -1715,7 +2468,7 @@ folioTableHtml += `<tr style="background:var(--overlay-bg); font-weight:bold; bo
 </tr></tbody></table>`;
 if(el('ui_resumen_diario')) el('ui_resumen_diario').innerHTML = folioTableHtml;
 
-let bitacoraHtml = `<table style="width:100%; border-collapse:collapse; font-size:0.75rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
+let bitacoraHtml = `<table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
 <thead><tr style="background:var(--overlay-bg); border-bottom:1px solid var(--border-color);"><th style="padding:6px; text-align:left; color:var(--text-muted); border-right:1px solid var(--border-color);">PARÁMETRO</th>`;
 legDetails.forEach((_, i) => { bitacoraHtml += `<th style="padding:6px; color:var(--accent); border-right:1px solid var(--border-color);">TRAMO ${i+1}</th>`; });
 bitacoraHtml += `</tr></thead><tbody>`;
@@ -1757,14 +2510,16 @@ el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]
     let pmT = minsToTime(d.pm_time), pmTd = formatDec(d.pm_time/60).replace('.',',');
     let pmA = minsToTime(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
 
-    return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:6px 10px; border-radius:6px; flex:1; min-width:160px; text-align:center;">
-    <span style="display:block; font-size:0.75rem; font-weight:bold; color:var(--text-main); border-bottom:1px solid var(--border-color); padding-bottom:3px; margin-bottom:4px;">${p}</span>
-    <div style="display:flex; justify-content:space-between; font-size:0.65rem;">
-    <span style="color:var(--text-muted); text-align:left;">PF: ${pfT} (${pfTd})<br><span style="color:var(--accent); font-size:0.6rem;">(Air: ${pfA} (${pfAd}))</span></span>
-    <span style="color:var(--text-muted); text-align:right;">PM: ${pmT} (${pmTd})<br><span style="color:var(--accent); font-size:0.6rem;">(Air: ${pmA} (${pmAd}))</span></span>
+    return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:8px 12px; border-radius:8px; flex:1; min-width:170px; text-align:center;">
+    <span style="display:block; font-size:0.85rem; font-weight:bold; color:var(--text-main); border-bottom:1px solid var(--border-color); padding-bottom:4px; margin-bottom:5px;">${p}</span>
+    <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
+    <span style="color:var(--text-muted); text-align:left;">PF: ${pfT} (${pfTd})<br><span style="color:var(--accent); font-size:0.7rem;">(Air: ${pfA} (${pfAd}))</span></span>
+    <span style="color:var(--text-muted); text-align:right;">PM: ${pmT} (${pmTd})<br><span style="color:var(--accent); font-size:0.7rem;">(Air: ${pmA} (${pmAd}))</span></span>
     </div></div>`
-}).join('') || "<span style='color:var(--text-muted); font-size:0.8rem;'>Sin horas registradas</span>";
+}).join('') || "<span style='color:var(--text-muted); font-size:0.85rem;'>Sin horas registradas</span>";
 
+syncRadioButtonStyles();
+updatePreCloseChecklist(legDetails, invalidCrewSet);
 syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini); 
 
 aplicarEstadoCierre();
@@ -1805,7 +2560,7 @@ let currentAlerta = st.alerta !== undefined ? st.alerta : '';
 
 if (needsRebuild) {
     const isOpenAttr = openStates[dateKey] ? 'open' : '';
-    webHtml += `<details class="card" data-sec-date="${dateKey}" ${isOpenAttr} style="border-color: var(--accent);"><summary style="display:flex; justify-content:space-between; align-items:center;"><span style="flex:1;">🔎 INSPECCIÓN DE SEGURIDAD (${dateKey})</span><div style="display:flex; align-items:center; gap:12px; padding-left:10px; border-left:1px solid var(--border-color);" onclick="event.stopPropagation();"><label style="font-size:0.75rem; color:var(--accent); display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;"><input type="checkbox" id="m_sec_sin_obs_${dateKey}" ${st.sinObs ? 'checked' : ''} onchange="toggleSecSinObs('${dateKey}')"> <span>Sin obs</span></label><span class="arrow"></span></div></summary><div class="card-content"><div style="margin-bottom: 12px; padding:10px; background:var(--overlay-bg); border-radius:6px;"><div class="grid-3"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Origen</span><span style="cursor:pointer; color:var(--success); font-size:0.65rem;" onclick="resetSecPlace('${dateKey}', 'origen')">🔄 Auto</span></label><input type="text" id="m_sec_origen_${dateKey}" value="${currentOrigen}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].origenManual=true; secManualState['${dateKey}'].customOrigen=this.value; triggerUpdate()"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Destino</span><span style="cursor:pointer; color:var(--success); font-size:0.65rem;" onclick="resetSecPlace('${dateKey}', 'destino')">🔄 Auto</span></label><input type="text" id="m_sec_destino_${dateKey}" value="${currentDestino}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].destinoManual=true; secManualState['${dateKey}'].customDestino=this.value; triggerUpdate()"></div><div class="form-group"><label>Estacionamiento</label><input type="text" id="m_sec_est_${dateKey}" value="${currentEst}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].estacionamiento=this.value; triggerUpdate()"></div></div><div class="grid-3" style="margin-top:5px;"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Inicio (Out)</span><span style="cursor:pointer; color:var(--success); font-size:0.65rem;" onclick="resetSecTime('${dateKey}', 'hinicio')">🔄 Auto</span></label><input type="text" class="time-input" id="m_sec_hinicio_${dateKey}" value="${currentHInicio}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hinicioManual=true; secManualState['${dateKey}'].customHInicio=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Término (In)</span><span style="cursor:pointer; color:var(--success); font-size:0.65rem;" onclick="resetSecTime('${dateKey}', 'htermino')">🔄 Auto</span></label><input type="text" class="time-input" id="m_sec_htermino_${dateKey}" value="${currentHTermino}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hterminoManual=true; secManualState['${dateKey}'].customHTermino=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label>Alerta</label><input type="text" id="m_sec_alerta_${dateKey}" value="${currentAlerta}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].alerta=this.value; triggerUpdate()"></div></div></div><div id="sec_form_container_${dateKey}">`;
+    webHtml += `<details class="card" data-sec-date="${dateKey}" ${isOpenAttr} style="border-color: var(--accent);"><summary style="display:flex; justify-content:space-between; align-items:center;"><span style="flex:1;">🔎 INSPECCIÓN DE SEGURIDAD (${dateKey})</span><div style="display:flex; align-items:center; gap:12px; padding-left:10px; border-left:1px solid var(--border-color);" onclick="event.stopPropagation();"><label style="font-size:0.82rem; color:var(--accent); display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; min-height:36px;"><input type="checkbox" id="m_sec_sin_obs_${dateKey}" ${st.sinObs ? 'checked' : ''} onchange="toggleSecSinObs('${dateKey}')" style="width:20px; height:20px;"> <span>Sin obs</span></label><span class="arrow"></span></div></summary><div class="card-content"><div style="margin-bottom: 12px; padding:10px; background:var(--overlay-bg); border-radius:8px;"><div class="grid-3"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Origen</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'origen')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_origen_${dateKey}" value="${currentOrigen}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].origenManual=true; secManualState['${dateKey}'].customOrigen=this.value; triggerUpdate()"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Destino</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'destino')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_destino_${dateKey}" value="${currentDestino}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].destinoManual=true; secManualState['${dateKey}'].customDestino=this.value; triggerUpdate()"></div><div class="form-group"><label>Estacionamiento</label><input type="text" enterkeyhint="next" id="m_sec_est_${dateKey}" value="${currentEst}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].estacionamiento=this.value; triggerUpdate()"></div></div><div class="grid-3" style="margin-top:5px;"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Inicio (Out)</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'hinicio')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_hinicio_${dateKey}" value="${currentHInicio}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hinicioManual=true; secManualState['${dateKey}'].customHInicio=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Término (In)</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'htermino')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_htermino_${dateKey}" value="${currentHTermino}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hterminoManual=true; secManualState['${dateKey}'].customHTermino=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label>Alerta</label><input type="text" enterkeyhint="next" id="m_sec_alerta_${dateKey}" value="${currentAlerta}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].alerta=this.value; triggerUpdate()"></div></div></div><div id="sec_form_container_${dateKey}">`;
     secData.forEach(item => { let isChecked = st[item.id] !== undefined ? st[item.id] : st.sinObs; webHtml += `<label class="checkbox-item"><input type="checkbox" id="m_sec_${dateKey}_${item.id}" ${isChecked ? 'checked' : ''} ${st.sinObs ? 'disabled' : ''} onchange="handleSecCheckboxChange('${dateKey}', '${item.id}')"> <span><b>${item.id}.</b> ${item.text}</span></label>`; });
     webHtml += `</div><div class="signature-block"><div>III. COMANDANTE DE LA AERONAVE:</div><div class="grid-3" style="margin-top:8px;"><div>Nombre: <strong id="sec_ui_nombre_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>RUT: <strong id="sec_ui_rut_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>Licencia: <strong id="sec_ui_licencia_${dateKey}" style="color:var(--accent);">______________________</strong></div></div></div></div></details>`;
 } else {
@@ -2108,15 +2863,22 @@ if (element) {
             element.readOnly = false;
             element.classList.remove('inherited-input');
         } else {
+            const fieldSuffix = targetId.split('_').pop();
             element.dataset.linked = savedLeg[inputId].linked; 
             if(savedLeg[inputId].linked === "false") { 
                 element.readOnly = false; element.classList.remove('inherited-input'); 
-                let btn = el(`lbtn_${targetId.split('_').pop()}_${currentId}`); 
-                if(btn) { btn.textContent = "🔓"; btn.title = "Restablecer herencia"; } 
+                let btn = el(`lbtn_${fieldSuffix}_${currentId}`); 
+                if(btn) {
+                    btn.textContent = fieldSuffix === 'fecha' ? "🔓" : "🔓 Libre";
+                    btn.title = "Restablecer herencia";
+                } 
             } else { 
                 element.readOnly = true; element.classList.add('inherited-input'); 
-                let btn = el(`lbtn_${targetId.split('_').pop()}_${currentId}`); 
-                if(btn) { btn.textContent = "🔗"; btn.title = "Desvincular"; } 
+                let btn = el(`lbtn_${fieldSuffix}_${currentId}`); 
+                if(btn) {
+                    btn.textContent = fieldSuffix === 'fecha' ? "🔗" : "🔗 Vinculado";
+                    btn.title = "Desvincular";
+                } 
             }
         }
     }
