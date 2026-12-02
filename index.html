@@ -285,7 +285,7 @@ details.card[open] summary .arrow::after, details.param-section[open] summary .a
   .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } 
 }
 .form-group { margin-bottom: 0.85rem; min-width: 0; width: 100%; }
-.form-group label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+.form-group > label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
 input[type="text"], input[type="number"], input[type="date"], select, textarea {
 width: 100%; box-sizing: border-box; padding: 11px 12px; min-height: 46px; font-size: 1.05rem; color: var(--text-main);
 border: 1.5px solid var(--border-color); border-radius: 8px; background-color: var(--bg-input);
@@ -325,27 +325,86 @@ textarea { resize: vertical; min-height: 70px; font-family: inherit; }
   cursor: pointer; user-select: none;
 }
 
-/* Botones segmentados táctiles (>=44px) para D/N y P/NP/V */
+/* =======================================================
+OPCIÓN 1: SWITCH SEGMENTADO ESTILO EFB / iOS (PÍLDORAS AGRUPADAS)
+======================================================= */
+.segmented-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
 .segmented-group {
-  display: flex; gap: 6px; flex: 1;
+  display: flex;
+  align-items: center;
+  background: var(--bg-box);
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  padding: 3px;
+  min-height: 46px;
+  gap: 2px;
+}
+.segmented-group-dn {
+  flex: 2;
+}
+.segmented-group-pnp {
+  flex: 3;
 }
 .segmented-btn {
-  flex: 1; min-height: 46px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 8px; border: 1.5px solid var(--border-color);
-  background: var(--bg-input); color: var(--text-main);
-  font-size: 0.95rem; font-weight: 800;
-  cursor: pointer; user-select: none; transition: 0.15s;
+  flex: 1;
+  height: 38px;
+  min-height: 38px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--brand-navy);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
   margin: 0 !important;
+  padding: 0 6px;
+  position: relative;
+}
+.segmented-btn + .segmented-btn::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background-color: var(--border-color);
+  transition: opacity 0.15s ease;
+}
+.segmented-btn.is-selected::before,
+.segmented-btn.is-selected + .segmented-btn::before {
+  opacity: 0;
+}
+.segmented-btn:active {
+  transform: scale(0.96);
 }
 .segmented-btn input[type="radio"] {
-  position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 .segmented-btn.is-selected {
+  background: var(--brand-navy);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(14, 21, 58, 0.25);
+}
+[data-theme="dark"] .segmented-btn.is-selected {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .time-sequence-box { background: var(--bg-box); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem; margin: 0.5rem 0 1rem 0; }
@@ -488,12 +547,12 @@ Volver a la app
 
 <!-- LISTA DE AERÓDROMOS FRECUENTES -->
 <datalist id="aerodromos-list">
-  <option value="SCEL">Santiago</option>
-  <option value="SCNK">Los Pelambres</option>
-  <option value="SCIR">Robinson Crusoe</option>
-  <option value="SCSE">La Serena</option>
-  <option value="SCKP">Coposa</option>
-  <option value="SCFA">Antofagasta</option>
+  <option value="SCEL">Santiago - Arturo Merino Benítez</option>
+  <option value="SCNK">Los Pelambres / Salamanca</option>
+  <option value="SCFA">Antofagasta - Andrés Sabella</option>
+  <option value="SCTE">Puerto Montt - El Tepual</option>
+  <option value="SCSE">La Serena - La Florida</option>
+  <option value="SCCF">Calama - El Loa</option>
   <option value="SCDA">Iquique - Diego Aracena</option>
   <option value="SCAR">Arica - Chacalluta</option>
   <option value="SCAT">Copiapó - Desierto de Atacama</option>
@@ -502,8 +561,8 @@ Volver a la app
   <option value="SCBA">Balmaceda</option>
   <option value="SCCI">Punta Arenas - Carlos Ibáñez</option>
   <option value="SCVM">Viña del Mar - Torquemada</option>
-  <option value="SCKD">El Cardal</option>
-  <option value="SCPD">Peldehue</option>
+  <option value="SCRD">Rodelillo</option>
+  <option value="SCSN">Santo Domingo</option>
 </datalist>
 
 <!-- TOAST DESHACER (UNDO 5 SEGUNDOS) -->
@@ -1969,15 +2028,15 @@ return `<details class="card" id="leg_card_${id}" open>
     <div class="form-group"><label>FOLIO BIT</label><input type="text" enterkeyhint="next" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
     <div class="form-group"><label>Notas</label><input type="text" enterkeyhint="next" id="m_t${id}_winds" oninput="triggerUpdate()"></div>
     <div class="form-group"><label>Aterrizaje / APP</label>
-        <div style="display:flex; gap:8px; margin-top:2px;">
-            <div class="segmented-group" id="seg_dn_${id}">
-                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_d" value="D" onchange="triggerUpdate()"> D</label>
-                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_n" value="N" onchange="triggerUpdate()"> N</label>
+        <div class="segmented-row">
+            <div class="segmented-group segmented-group-dn" id="seg_dn_${id}" role="group" aria-label="Aterrizaje">
+                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_d" value="D" onchange="triggerUpdate()"><span>D</span></label>
+                <label class="segmented-btn"><input type="radio" name="dn_${id}" id="m_t${id}_dn_n" value="N" onchange="triggerUpdate()"><span>N</span></label>
             </div>
-            <div class="segmented-group" id="seg_pnp_${id}">
-                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_p" value="P" onchange="triggerUpdate()"> P</label>
-                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_np" value="NP" onchange="triggerUpdate()"> NP</label>
-                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_v" value="V" onchange="triggerUpdate()"> V</label>
+            <div class="segmented-group segmented-group-pnp" id="seg_pnp_${id}" role="group" aria-label="APP IFR">
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_p" value="P" onchange="triggerUpdate()"><span>P</span></label>
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_np" value="NP" onchange="triggerUpdate()"><span>NP</span></label>
+                <label class="segmented-btn"><input type="radio" name="pnp_${id}" id="m_t${id}_pnp_v" value="V" onchange="triggerUpdate()"><span>V</span></label>
             </div>
         </div>
     </div>
