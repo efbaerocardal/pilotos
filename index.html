@@ -1108,7 +1108,7 @@ async function enviarDespachos(pov, driveLink, pdfs) {
     });
     const bodyText = `Link respaldo consolidado Drive: ${driveLink}`;
     const envios = [
-        { k: 'plan', pdf: pdfs.plan, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM, operaciones@aerocardal.com',
+        { k: 'plan', pdf: pdfs.plan, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
           subj: `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, file: `POV_${pov}_PLAN.pdf` },
         { k: 'sms', pdf: pdfs.sms, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
           subj: smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`, file: `POV_${pov}_SMS.pdf` },
