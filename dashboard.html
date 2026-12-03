@@ -1,8 +1,9 @@
-<dashboard>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B1324" />
   <title>AEROCARDAL — Control Operacional Tripulaciones (DAN 135 / Ley 20.321)</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -32,9 +33,8 @@
     .topbar-left h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0.4px; color: #FFF; }
     .topbar-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .live-clock { font-size: 12.5px; font-weight: 700; color: #CBD5E1; letter-spacing: 0.5px; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-    .brand-logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 17px; color: #FFF; }
-    .brand-triangle { width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 20px solid #E11D48; position: relative; }
-    .brand-triangle::after { content: ""; position: absolute; left: -6px; top: 7px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid #0B1324; }
+    .brand-logo { display: flex; align-items: center; }
+    .brand-logo img { height: 26px; width: auto; display: block; filter: brightness(1.45); }
     .toolbar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 7px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; text-decoration: none; }
     .btn:hover { background: var(--bg-card-hover); border-color: var(--accent-cyan); }
@@ -112,6 +112,7 @@
     .st-leave { background: var(--status-leave-bg); color: #C084FC; border-color: rgba(192, 132, 252, 0.45); }
     .st-alert { background: var(--status-alert-bg); color: #F87171; border-color: rgba(248, 113, 113, 0.5); }
     .st-warn { background: rgba(245, 158, 11, 0.22); color: #FCD34D; border-color: rgba(251, 191, 36, 0.55); }
+    .st-na { background: rgba(100, 116, 139, 0.18); color: #94A3B8; border-color: rgba(148, 163, 184, 0.38); }
     .avail-main { font-weight: 700; color: #F8FAFC; font-size: 12.5px; white-space: nowrap; }
     .avail-sub { font-size: 11px; color: var(--text-muted); }
     .mini-bar-wrap { min-width: 130px; }
@@ -149,6 +150,105 @@
     .modal-card { background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 12px; width: 100%; max-width: 960px; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: 0 12px 35px rgba(0,0,0,0.65); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
     .modal-head h3 { margin: 0; font-size: 15px; color: #FFF; }
+
+    /* =======================================================
+       M14 · PANTALLAS ANGOSTAS
+       El dashboard es sobre todo de escritorio (gerencia de Ops), pero tiene
+       que ser usable desde el teléfono. Las tablas conservan su ancho y se
+       desplazan en horizontal, con la primera columna fija.
+       ======================================================= */
+    /* Los items de grid y flex traen min-width:auto, asi que el contenido ancho
+       (pildoras, KPIs, tablas) empujaba la pagina entera y aparecia scroll
+       horizontal de documento en pantallas angostas. */
+    .workspace > div, .top-control-row > *, .topbar-right, .toolbar-actions,
+    .filter-kpi-box, .ops-sim-card, .table-panel, .sidebar-panel,
+    .table-header-bar, .kpi-card { min-width: 0; }
+    .material-pills, .module-tabs, .sort-bar { max-width: 100%; }
+    .kpi-title, .kpi-sub { overflow-wrap: anywhere; }
+
+    @media (max-width: 900px) {
+      .table-scroll table th:first-child,
+      .table-scroll table td:first-child {
+        position: sticky; left: 0; z-index: 2; background: var(--bg-panel);
+      }
+      tr:hover td:first-child { background: #1E2F54; }
+    }
+    @media (max-width: 640px) {
+      body { font-size: 12.5px; }
+      .topbar { padding: 10px 12px; gap: 9px; }
+      .topbar-left h1 { font-size: 12.5px; line-height: 1.35; }
+      .topbar-right { width: 100%; gap: 9px; justify-content: space-between; }
+      .toolbar-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .toolbar-actions::-webkit-scrollbar { height: 3px; }
+      .toolbar-actions .btn { flex: 0 0 auto; }
+      .live-clock { font-size: 11px; }
+      .brand-logo img { height: 22px; }
+      .workspace { padding: 12px; gap: 12px; }
+      .top-control-row { gap: 10px; margin-bottom: 10px; }
+      .filter-kpi-box, .ops-sim-card, .table-panel, .sidebar-body { padding: 10px; }
+      .kpi-num { font-size: 20px; }
+      .kpi-title { font-size: 9.5px; }
+      .table-header-bar { gap: 8px; }
+      .table-header-bar h2 { font-size: 12.5px; }
+      .table-header-bar > div { width: 100%; }
+      #searchPilotInput, #filter90dStatus, #search90dPilot, #qualPilotSelect, #valPilot, #valMaterial { width: 100% !important; }
+      .qual-grid { grid-template-columns: 1fr; }
+      .modal-backdrop { padding: 8px; }
+      .modal-card { padding: 12px; max-height: 94vh; }
+      .modal-card [style*="grid-template-columns:1fr 1fr"],
+      .modal-card [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+      .ops-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+    }
+    @media (max-width: 420px) {
+      .topbar-left h1 { font-size: 11.5px; }
+      .mat-pill { padding: 6px 11px; font-size: 11.5px; }
+      .mod-tab { padding: 8px 11px; font-size: 11.5px; }
+    }
+
+    /* Aviso flotante de resultado de guardado */
+    .ops-toast { position: fixed; right: 16px; bottom: 16px; z-index: 300; max-width: 380px;
+      padding: 11px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600; line-height: 1.4;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; transform: translateY(12px);
+      pointer-events: none; transition: opacity .2s, transform .2s;
+      background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-main); }
+    .ops-toast.show { opacity: 1; transform: translateY(0); }
+    .ops-toast.ok { border-color: #22C55E; color: #86EFAC; }
+    .ops-toast.warn { border-color: #F59E0B; color: #FDE68A; }
+    .ops-toast.error { border-color: #EF4444; color: #FCA5A5; }
+
+    /* =======================================================
+       IMPRESION: solo el modal abierto (informe 96 h DGAC)
+       ======================================================= */
+    @media print {
+      @page { size: letter portrait; margin: 14mm; }
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      .topbar, .workspace, .ops-toast { display: none !important; }
+      .modal-backdrop { display: none !important; }
+      .modal-backdrop.open { display: block !important; position: static !important; background: none !important; padding: 0 !important; }
+      .modal-backdrop.open .modal-card { display: block !important; position: static !important;
+        width: 100% !important; max-width: none !important; max-height: none !important;
+        overflow: visible !important; box-shadow: none !important; border: none !important;
+        background: #FFFFFF !important; padding: 0 !important; }
+      .modal-card, .modal-card * { color: #000000 !important;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .modal-card .btn { display: none !important; }
+      .modal-head { border-bottom: 2px solid #000 !important; }
+      .modal-card input, .modal-card select, .modal-card textarea {
+        background: #FFFFFF !important; border: none !important; border-bottom: 1px solid #000 !important;
+        border-radius: 0 !important; padding: 2px 0 !important; -webkit-appearance: none; appearance: none; }
+      .modal-card textarea { min-height: 90px !important; }
+      .modal-card .form-field label { color: #000 !important; font-weight: 700 !important; }
+      .modal-card table, .modal-card th, .modal-card td { border-color: #000 !important; }
+      .modal-card .status-pill, .modal-card .c-chip, .modal-card .mat-tag { border: 1px solid #000 !important; background: none !important; }
+      .solo-impresion { display: block !important; }
+      .print-cabecera { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
+      .print-cabecera img { height: 34px; width: auto; }
+      .print-empresa { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; }
+      .print-area { font-size: 10px; }
+      .print-firmas { width: 100%; border-collapse: collapse; margin-top: 46px; }
+      .print-firmas td { border-top: 1px solid #000; padding: 5px 8px 0; font-size: 9.5px; text-align: center; vertical-align: top; width: 33.33%; }
+    }
+    .solo-impresion { display: none; }
   </style>
 </head>
 <body>
@@ -169,10 +269,7 @@
         <button class="btn" onclick="openModal('modalExcess96')">⚠️ Informe 96h</button>
       </div>
       <div class="live-clock" id="liveClockDisplay">--/--/---- --:-- CLT</div>
-      <div class="brand-logo">
-        <div class="brand-triangle"></div>
-        <span>Aerocardal</span>
-      </div>
+      <div class="brand-logo"><img src="data:image/png;base64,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" alt="Aerocardal"></div>
     </div>
   </header>
 
@@ -259,7 +356,7 @@
         <div class="table-header-bar">
           <h2 id="tableMainTitle">TABLA PRINCIPAL DE TRIPULACIONES — TODOS LOS MATERIALES</h2>
           <div style="display:flex; gap:8px; align-items:center;">
-            <input type="text" id="searchPilotInput" placeholder="Buscar apellido, nombre o ini..." style="width:210px; padding:5px 10px;" oninput="renderDashboard()" />
+            <input type="text" id="searchPilotInput" placeholder="Buscar apellido, nombre o ini..." style="width:210px; padding:5px 10px;" oninput="debouncedRender()" />
             <button class="btn btn-sm" id="btnClearStatusFilter" style="display:none;" onclick="toggleStatusFilter('ALL')">Ver Todos</button>
           </div>
         </div>
@@ -330,10 +427,11 @@
         </div>
         <div class="info-banner">
           <div>
-            <strong>Control independiente por tipo de aeronave:</strong> Calculado automáticamente desde los registros de vuelo.
-            <span style="color:#4ADE80; font-weight:700;">Verde:</span> &le; 75 días ·
-            <span style="color:#FBBF24; font-weight:700;">Amarillo:</span> 76–90 días (restan &le;15d) ·
-            <span style="color:#F87171; font-weight:700;">Rojo:</span> &gt; 90 días (bloquea asignación en ese material).
+            <strong>Experiencia reciente: 3 despegues y 3 aterrizajes en los últimos 90 días, por tipo de aeronave.</strong>
+            Se acreditan al piloto que figura como PF del tramo. <strong>Los 3 más nuevos marcan la vigencia; el más antiguo de ellos marca el vencimiento</strong>, al salir de la ventana de 90 días.
+            <span style="color:#4ADE80; font-weight:700;">Verde:</span> cumple, con más de 15 días de margen ·
+            <span style="color:#FBBF24; font-weight:700;">Amarillo:</span> cumple, pero caduca en &le;15 días ·
+            <span style="color:#F87171; font-weight:700;">Rojo:</span> no alcanza los 3+3 (bloquea asignación en ese material).
           </div>
           <button class="btn btn-sm" onclick="openBaseline90dModal()">📝 Registrar Fecha Base Histórica</button>
         </div>
@@ -343,10 +441,11 @@
               <tr>
                 <th>PILOTO</th>
                 <th>MATERIAL</th>
+                <th>DESPEGUES (90d)</th>
+                <th>ATERRIZAJES (90d)</th>
                 <th>ÚLTIMO DESPEGUE</th>
-                <th>DÍAS DESDE DESP.</th>
                 <th>ÚLTIMO ATERRIZAJE</th>
-                <th>DÍAS DESDE ATERR.</th>
+                <th title="Los 3 despegues y aterrizajes más nuevos marcan la vigencia; el más antiguo de ellos marca el vencimiento, al salir de la ventana de 90 días">VIGENTE HASTA</th>
                 <th>ESTADO 90 DÍAS</th>
                 <th>IMPACTO OPERACIONAL</th>
               </tr>
@@ -459,6 +558,12 @@
             <option value="Vuelo Externo (DAN 135.605 b)">Vuelo Externo / No Comercial (135.605 b)</option>
           </select>
         </div>
+        <div class="form-field" id="partTimeWrap" style="display:none;">
+          <label style="display:flex; align-items:center; gap:7px; text-transform:none; letter-spacing:0; font-size:11.5px; color:#CBD5E1; cursor:pointer; margin:0;">
+            <input type="checkbox" id="actPartTime" style="width:auto; margin:0;" />
+            Tiempo parcial (no interrumpe un descanso obligatorio)
+          </label>
+        </div>
         <div class="form-field" id="extHoursWrap" style="display:none;">
           <label for="actExtHours">HORAS DE VUELO EXTERNAS (HH:MM)</label>
           <input type="time" id="actExtHours" value="01:30" />
@@ -492,6 +597,8 @@
       </div>
     </aside>
   </div>
+
+  <div id="opsToast" class="ops-toast" role="status" aria-live="polite"></div>
 
   <!-- MODAL: DETALLE INTEGRAL 360° DEL PILOTO -->
   <div class="modal-backdrop" id="modalPilotDetail">
@@ -599,7 +706,7 @@
         <button class="btn btn-sm" onclick="closeModal('modalBaseline90d')">✕</button>
       </div>
       <p style="font-size:11.5px; color:var(--text-muted); margin-top:0;">
-        Si un piloto realizó despegues o aterrizajes anteriores a los <code>Progreso.json</code> cargados en Drive, registre aquí esa fecha. Todo vuelo posterior en Drive actualizará el contador automáticamente.
+        Registre aquí la última fecha en que el piloto <strong>ya cumplía</strong> los 3 despegues y 3 aterrizajes en ese material, según registros anteriores a los <code>Progreso.json</code> cargados en Drive. El sistema la toma como los 3 eventos de partida; todo vuelo posterior en Drive se suma automáticamente.
       </p>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div class="form-field">
@@ -644,6 +751,15 @@
         <h3>⚠️ Informe Obligatorio de Extensión de PSV (Plazo 96h DGAC — DAN 135.605 a 5)</h3>
         <button class="btn btn-sm" onclick="closeModal('modalExcess96')">✕</button>
       </div>
+      <div class="solo-impresion">
+        <div class="print-cabecera">
+          <img src="data:image/png;base64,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" alt="Aerocardal">
+          <div>
+            <div class="print-empresa">AEROCARDAL</div>
+            <div class="print-area">Gerencia de Operaciones · Control Operacional de Tripulaciones</div>
+          </div>
+        </div>
+      </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
         <div class="form-field"><label>P.O.V. N°</label><input type="text" id="excPov" placeholder="Ej. 9002" /></div>
         <div class="form-field"><label>Fecha Vuelo</label><input type="date" id="excDate" /></div>
@@ -663,6 +779,15 @@
       <div class="form-field" style="margin-bottom:12px;">
         <label>Justificación Técnica y Medidas de Mitigación</label>
         <textarea id="excNotes" rows="3" placeholder="Detalle las circunstancias que impidieron el relevo de tripulación..."></textarea>
+      </div>
+      <div class="solo-impresion">
+        <table class="print-firmas">
+          <tr>
+            <td>Nombre y firma · Gerente de Operaciones</td>
+            <td>Nombre y firma · Piloto al Mando</td>
+            <td>Fecha de emisión</td>
+          </tr>
+        </table>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn" onclick="closeModal('modalExcess96')">Cerrar</button>
@@ -701,39 +826,47 @@
        ========================================================================= */
     const DEFAULT_GOOGLE_CLIENT_ID = "564615812844-qm031dmrbmki9f3dc1kp6sc6m38ecfgh.apps.googleusercontent.com";
 
-    const AIRPLANE_SIC_LIST = ["JO", "MV", "SS", "EM", "CV"];
-
+    // Matriculas y material. En caso de discrepancia prevalece el EFB, que es la
+    // fuente de verdad de la flota. Las marcadas (EFB) vienen de su aeronavesDB;
+    // el resto no figura alli y se conserva como respaldo.
+    // El EFB no distingue A109S de A109SP: sus helicopteros entran como A109S.
     const FLEET_REG_TO_MAT = {
-      "CC-DPA": "L-410", "CC-DPB": "L-410", "CC-DPC": "L-410",
+      "CC-DLI": "L-410", "CC-DPA": "L-410", "CC-DPB": "L-410",   // (EFB)
+      "CC-DPC": "L-410",
+      "CC-DRS": "PC-24",                                          // (EFB)
       "CC-CWV": "PC-24", "CC-DGC": "PC-24",
+      "CC-AOA": "G-150", "CC-CWK": "G-150",                       // (EFB)
       "CC-CRG": "G-150", "CC-DFF": "G-150",
-      "CC-CWC": "D-228", "CC-CWD": "D-228", "CC-CWE": "D-228",
+      "CC-CWC": "D-228", "CC-CWX": "D-228",                       // (EFB)
+      "CC-CWD": "D-228", "CC-CWE": "D-228",
+      "CC-ANY": "PC-12",                                          // (EFB)
       "CC-DFG": "PC-12", "CC-DFH": "PC-12",
+      "CC-AHY": "A109S", "CC-ANZ": "A109S", "CC-DBA": "A109S", "CC-ACK": "A109S",   // (EFB)
       "CC-AHC": "A109S", "CC-AHD": "A109SP"
     };
 
     const PILOTOS_DB = [
       { ini: "JA", apellido: "Arellano", nombrePila: "José", displayName: "Arellano, José", full: "Arellano G., José", rut: "8.621.855-0", lic: "TLA 1641", hab: ["D-228", "PC-12", "A109S", "A109SP"] },
       { ini: "JPA", apellido: "Arevalo", nombrePila: "Juan Pablo", displayName: "Arevalo, Juan Pablo", full: "Arevalo, Juan Pablo", rut: "11.371.016-0", lic: "40", hab: ["A109S", "A109SP"] },
-      { ini: "CB", apellido: "Briones", nombrePila: "Cristobal", displayName: "Briones, Cristobal", full: "Briones B., Cristobal", rut: "10.345.076-4", lic: "TLA 2740", hab: ["PC-24"] },
+      { ini: "CB", apellido: "Briones", nombrePila: "Cristobal", displayName: "Briones, Cristobal", full: "Briones B., Cristobal", rut: "10.345.076-4", lic: "TLA 2108", hab: ["PC-24"] },
       { ini: "FC", apellido: "Casasempere", nombrePila: "Felipe", displayName: "Casasempere, Felipe", full: "Casasempere G., Felipe", rut: "15.781.258-0", lic: "TLA 2114", hab: ["D-228", "L-410", "PC-12"] },
       { ini: "AC", apellido: "Castro", nombrePila: "Alfredo", displayName: "Castro, Alfredo", full: "Castro C., Alfredo", rut: "7.155.617-4", lic: "TLA 920", hab: ["D-228", "G-150"] },
       { ini: "FCh", apellido: "Chacana", nombrePila: "Fernando", displayName: "Chacana, Fernando", full: "Chacana X., Fernando", rut: "15.343.206-6", lic: "PCA 2604", hab: ["PC-12"] },
       { ini: "RE", apellido: "Espinosa", nombrePila: "Ricardo", displayName: "Espinosa, Ricardo", full: "Espinosa U., Ricardo", rut: "6.827.727-2", lic: "TLA 674", hab: ["D-228", "G-150"] },
       { ini: "FE", apellido: "Esquivel", nombrePila: "Francisco", displayName: "Esquivel, Francisco", full: "Esquivel C., Francisco", rut: "10.609.692-9", lic: "TLA 1899", hab: ["PC-24"] },
-      { ini: "IF", apellido: "Fabry", nombrePila: "Iván", displayName: "Fabry, Iván", full: "Fabry R., Iván", rut: "6.111.339-8", lic: "TLA 1359", hab: ["D-228", "G-150", "L-410"] },
+      { ini: "IF", apellido: "Fabry", nombrePila: "Iván", displayName: "Fabry, Iván", full: "Fabry R., Iván", rut: "6.111.339-8", lic: "1359", hab: ["D-228", "G-150", "L-410"] },
       { ini: "CG", apellido: "Gonzalez", nombrePila: "Claudio", displayName: "Gonzalez, Claudio", full: "Gonzalez, Claudio", rut: "12.217.126-4", lic: "372", hab: ["A109S", "A109SP"] },
       { ini: "FG", apellido: "Guiñez", nombrePila: "Felipe", displayName: "Guiñez, Felipe", full: "Guiñez A., Felipe", rut: "15.771.343-4", lic: "TLA 2217", hab: ["D-228", "G-150", "L-410"] },
       { ini: "EI", apellido: "Inostroza", nombrePila: "Esteban", displayName: "Inostroza, Esteban", full: "Inostroza L., Esteban", rut: "12.120.521-1", lic: "TLA 1256", hab: ["D-228", "G-150", "L-410"] },
       { ini: "AK", apellido: "Kaufmann", nombrePila: "Alexander", displayName: "Kaufmann, Alexander", full: "Kaufmann R., Alexander", rut: "6.926.596-0", lic: "PCA 4185", hab: ["G-150", "PC-12"] },
-      { ini: "EM", apellido: "Mancini", nombrePila: "Enrique", displayName: "Mancini, Enrique", full: "Mancini A., Enrique", rut: "19.310.398-7", lic: "PCA 4148", hab: ["D-228", "L-410", "PC-12"] },
+      { ini: "EM", apellido: "Mancini", nombrePila: "Enrique", displayName: "Mancini, Enrique", full: "Mancini A., Enrique", rut: "19.310.398-7", lic: "PCA 4148", sicAvion: true, hab: ["D-228", "L-410", "PC-12"] },
       { ini: "NM", apellido: "Mohr", nombrePila: "Nicolás", displayName: "Mohr, Nicolás", full: "Mohr S., Nicolás", rut: "18.239.044-5", lic: "TLA 2064", hab: ["D-228", "G-150", "PC-12", "PC-24"] },
       { ini: "CM", apellido: "Muñoz", nombrePila: "Claudio", displayName: "Muñoz, Claudio", full: "Muñoz P., Claudio", rut: "7.999.795-1", lic: "TLA 921", hab: ["D-228", "PC-12", "L-410"] },
-      { ini: "JO", apellido: "Oyarzún", nombrePila: "José", displayName: "Oyarzún, José", full: "Oyarzún M., José", rut: "16.239.897-0", lic: "TLA 2387", hab: ["PC-24", "L-410"] },
-      { ini: "SS", apellido: "Saez", nombrePila: "Sebastian", displayName: "Saez, Sebastian", full: "Saez X., Sebastian", rut: "17.090.129-0", lic: "PCA 3535", hab: ["L-410"] },
+      { ini: "JO", apellido: "Oyarzún", nombrePila: "José", displayName: "Oyarzún, José", full: "Oyarzún M., José", rut: "16.239.897-0", lic: "TLA 2387", sicAvion: true, hab: ["PC-24", "L-410"] },
+      { ini: "SS", apellido: "Saez", nombrePila: "Sebastian", displayName: "Saez, Sebastian", full: "Saez X., Sebastian", rut: "17.090.129-0", lic: "PCA 3535", sicAvion: true, hab: ["L-410"] },
       { ini: "MS", apellido: "Solano", nombrePila: "Mauricio", displayName: "Solano, Mauricio", full: "Solano P., Mauricio", rut: "14.322.271-3", lic: "TLA 1657", hab: ["D-228", "G-150", "L-410"] },
-      { ini: "CV", apellido: "Vásquez", nombrePila: "Cristhian", displayName: "Vásquez, Cristhian", full: "Vásquez F., Cristhian", rut: "15.549.870-6", lic: "PCA 3435", hab: ["D-228", "L-410", "A109S", "A109SP"] },
-      { ini: "MV", apellido: "Vega", nombrePila: "Matías", displayName: "Vega, Matías", full: "Vega C., Matías", rut: "16.510.381-5", lic: "TLA 2420", hab: ["L-410", "G-150"] },
+      { ini: "CV", apellido: "Vásquez", nombrePila: "Cristhian", displayName: "Vásquez, Cristhian", full: "Vásquez F., Cristhian", rut: "15.549.870-6", lic: "PCA 3435", sicAvion: true, hab: ["D-228", "L-410", "A109S", "A109SP"] },
+      { ini: "MV", apellido: "Vega", nombrePila: "Matías", displayName: "Vega, Matías", full: "Vega C., Matías", rut: "16.510.381-5", lic: "TLA 2420", sicAvion: true, hab: ["L-410", "G-150"] },
       { ini: "KW", apellido: "Wobbe", nombrePila: "Klaus", displayName: "Wobbe, Klaus", full: "Wobbe S., Klaus", rut: "14.103.915-6", lic: "TLA 1741", hab: ["D-228", "G-150", "L-410", "PC-24"] }
     ];
 
@@ -747,6 +880,7 @@
       TRASLADO_DESDE_DESCANSO_MIN: 30,
       PRESENTACION_A_DESPEGUE_MIN: 60,
       RECENT_EXP_LIMIT_DAYS: 90,
+      RECENT_EXP_MIN_EVENTS: 3,   // 3 despegues y 3 aterrizajes en los ultimos 90 dias
       RECENT_EXP_WARN_REM_DAYS: 15,
       REST_TABLE: { 7:10, 8:12, 9:13, 10:14, 11:15, 12:15, 13:16, 14:17, 15:17, 16:18, 17:19, 18:20 }
     };
@@ -790,6 +924,85 @@
     const DIAS_ES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
     const MESES_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
+    /* =========================================================================
+       ZONA HORARIA FIJA: todo el dashboard razona en hora de Chile continental
+       sin depender de como este configurado el equipo. Evita el desfase de una
+       hora cuando el PC usa un offset fijo UTC-3 en vez de la zona
+       America/Santiago, que en horario de verano queda corrido.
+       ========================================================================= */
+    const CLT_TZ = "America/Santiago";
+    const _cltFmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: CLT_TZ, hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const _pad2 = (n) => String(n).padStart(2, "0");
+
+    // Partes de un instante, expresadas en hora de Chile
+    function cltParts(ms) {
+      const p = {};
+      for (const part of _cltFmt.formatToParts(ms)) {
+        if (part.type !== "literal") p[part.type] = part.value;
+      }
+      return {
+        year: +p.year, month: +p.month, day: +p.day,
+        hour: (+p.hour) % 24, minute: +p.minute, second: +p.second
+      };
+    }
+
+    // Desfase vigente de Chile en ese instante, en minutos (-180 o -240)
+    function cltOffsetMin(ms) {
+      const p = cltParts(ms);
+      const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+      return (asUtc - Math.floor(ms / 1000) * 1000) / 60000;
+    }
+
+    // Hora de pared chilena -> instante. Dos pasadas porque el desfase
+    // depende del propio instante que se esta resolviendo.
+    function cltToMs(isoDate, hhmm) {
+      const [y, mo, d] = String(isoDate || "").split("-").map(Number);
+      const [h, mi] = String(hhmm || "00:00").split(":").map(Number);
+      if (!y || !mo || !d) return NaN;
+      const wall = Date.UTC(y, mo - 1, d, h || 0, mi || 0, 0);
+      let ms = wall;
+      for (let i = 0; i < 2; i++) {
+        const next = wall - cltOffsetMin(ms) * 60000;
+        if (next === ms) break;
+        ms = next;
+      }
+      return ms;
+    }
+
+    function cltISODate(ms) { const p = cltParts(ms); return `${p.year}-${_pad2(p.month)}-${_pad2(p.day)}`; }
+    function cltDayOfWeek(ms) { const p = cltParts(ms); return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); }
+    function cltTodayISO() { return cltISODate(Date.now()); }
+
+    /* =========================================================================
+       ESCAPE DE DATOS EXTERNOS
+       Los JSON de Drive los escriben varias personas y el EFB genera campos
+       libres (POV, notas, observaciones). Nada de eso entra crudo en el HTML.
+       ========================================================================= */
+    function esc(v) {
+      if (v === null || v === undefined) return "";
+      return String(v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    // Para atributos href: solo se admiten http y https.
+    function escUrl(u) {
+      const v = String(u || "").trim();
+      return /^https?:\/\//i.test(v) ? esc(v) : "";
+    }
+    // Para argumentos de onclick entre comillas simples.
+    function escJs(v) {
+      return String(v === null || v === undefined ? "" : v)
+        .replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;")
+        .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/\r?\n/g, " ");
+    }
+
     function normalizeStr(s) {
       return (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
     }
@@ -804,7 +1017,7 @@
       if (m === "A109SP") return "A109SP";
       if (m === "A109S") return "A109S";
       if (m.startsWith("A109")) return "A109S";
-      const reg = normalizeStr(aircraftReg);
+      const reg = normalizeStr(aircraftReg).replace(/\s+/g, "");
       if (FLEET_REG_TO_MAT[reg]) return FLEET_REG_TO_MAT[reg];
       return rawMat ? rawMat.toString().trim().toUpperCase() : "";
     }
@@ -840,10 +1053,10 @@
       const isHeli = pilot.hab.some(h => h.startsWith("A109"));
       const isPlane = pilot.hab.some(h => !h.startsWith("A109"));
       if (mat === "A109" || mat === "A109S" || mat === "A109SP") return "PIC";
-      if (mat !== "TODOS") return AIRPLANE_SIC_LIST.includes(pilot.ini) ? "SIC" : "PIC";
+      if (mat !== "TODOS") return pilot.sicAvion ? "SIC" : "PIC";
       if (isHeli && !isPlane) return "PIC";
-      if (isHeli && isPlane) return AIRPLANE_SIC_LIST.includes(pilot.ini) ? "SIC Avión / PIC Heli" : "PIC";
-      return AIRPLANE_SIC_LIST.includes(pilot.ini) ? "SIC" : "PIC";
+      if (isHeli && isPlane) return pilot.sicAvion ? "SIC Avión / PIC Heli" : "PIC";
+      return pilot.sicAvion ? "SIC" : "PIC";
     }
 
     function getEvalTimestampMs() {
@@ -851,60 +1064,56 @@
     }
 
     function msToLocalISODate(ms) {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return cltISODate(ms);
     }
 
     function addDaysToISODate(isoDate, deltaDays) {
       const [y, m, d] = isoDate.split("-").map(Number);
-      const dt = new Date(y, m - 1, d + deltaDays, 0, 0, 0, 0);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return `${dt.getUTCFullYear()}-${_pad2(dt.getUTCMonth() + 1)}-${_pad2(dt.getUTCDate())}`;
     }
 
     function isoDateStartMs(isoDate) {
-      const [y, m, d] = isoDate.split("-").map(Number);
-      return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+      return cltToMs(isoDate, "00:00");
     }
 
     function normalizeDateToISO(dateStr) {
-      if (!dateStr || typeof dateStr !== "string") return new Date().toISOString().slice(0, 10);
+      if (!dateStr || typeof dateStr !== "string") return cltTodayISO();
       const s = dateStr.trim();
       const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
       const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
       if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
-      return new Date().toISOString().slice(0, 10);
+      return cltTodayISO();
     }
 
     function updateClockTick() {
-      const now = new Date();
-      const dia = DIAS_ES[now.getDay()].toUpperCase();
-      const dd = String(now.getDate()).padStart(2, "0");
-      const mes = MESES_ES[now.getMonth()].toUpperCase();
-      const yyyy = now.getFullYear();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
+      const nowMs = Date.now();
+      const p = cltParts(nowMs);
+      const dia = DIAS_ES[cltDayOfWeek(nowMs)].toUpperCase();
+      const dd = _pad2(p.day);
+      const mes = MESES_ES[p.month - 1].toUpperCase();
+      const yyyy = p.year;
+      const hh = _pad2(p.hour);
+      const mm = _pad2(p.minute);
       document.getElementById("liveClockDisplay").textContent = `${dia} ${dd} DE ${mes} DE ${yyyy}, ${hh}:${mm} CLT`;
       if (useLiveClock) {
-        document.getElementById("evalDate").value = `${yyyy}-${String(now.getMonth() + 1).padStart(2, "0")}-${dd}`;
-        document.getElementById("evalTime").value = `${hh}:${mm}`;
+        const ed = document.getElementById("evalDate"), et = document.getElementById("evalTime");
+        if (ed && document.activeElement !== ed) ed.value = `${yyyy}-${_pad2(p.month)}-${dd}`;
+        if (et && document.activeElement !== et) et.value = `${hh}:${mm}`;
       }
     }
 
     function formatCltDateTime(ms) {
       if (!ms || isNaN(ms)) return "Fecha inválida";
-      const d = new Date(ms);
-      const dia = DIAS_ES[d.getDay()];
-      const dd = String(d.getDate()).padStart(2, "0");
-      const mo = String(d.getMonth() + 1).padStart(2, "0");
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      return `${dia} ${dd}/${mo} - ${hh}:${mm} CLT`;
+      const p = cltParts(ms);
+      const dia = DIAS_ES[cltDayOfWeek(ms)];
+      return `${dia} ${_pad2(p.day)}/${_pad2(p.month)} - ${_pad2(p.hour)}:${_pad2(p.minute)} CLT`;
     }
 
     function formatCltShortTime(ms) {
-      const d = new Date(ms);
-      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const p = cltParts(ms);
+      return `${_pad2(p.hour)}:${_pad2(p.minute)}`;
     }
 
     function formatHHMM(totalMin) {
@@ -930,6 +1139,9 @@
     /* =========================================================================
        REQUERIMIENTO 1: CÁLCULO DE DESCANSO + 60 MIN (30m HACIA + 30m DESDE)
        ========================================================================= */
+    // NOTA: la tabla de descanso DAN 135 se aplica igual en base y en posta.
+    // baseType no altera el cálculo; se conserva en el vuelo y se muestra al
+    // despachador, pero no hay regla diferenciada implementada.
     function calcRequiredRestBreakdown(psvMin, baseType = "BASE") {
       const hCeil = Math.max(7, Math.min(18, Math.ceil(psvMin / 60)));
       const tableH = DAN135.REST_TABLE[hCeil] || 10;
@@ -950,45 +1162,54 @@
     /* =========================================================================
        2. ALMACENAMIENTO LOCAL Y PARSER DE Progreso.json (CON DESPEGUES/ATERR.)
        ========================================================================= */
-    function getFlights() {
-      try { return JSON.parse(localStorage.getItem(KEYS.FLIGHTS)) || []; } catch { return []; }
+    /* Lectura cacheada: renderDashboard evalúa 22 pilotos y cada evaluación
+       volvía a parsear los mismos JSON del almacenamiento local. La caché se
+       invalida en cada escritura, así que nunca sirve datos viejos. */
+    const storeCache = {};
+    function cachedParse(key, fallback) {
+      if (!(key in storeCache)) {
+        try {
+          const raw = JSON.parse(localStorage.getItem(key));
+          storeCache[key] = (raw === null || raw === undefined) ? fallback : raw;
+        } catch { storeCache[key] = fallback; }
+      }
+      return storeCache[key];
     }
-    function saveFlights(list) { localStorage.setItem(KEYS.FLIGHTS, JSON.stringify(list)); }
+    function invalidateStore(key) {
+      if (key) delete storeCache[key];
+      else Object.keys(storeCache).forEach(k => delete storeCache[k]);
+    }
+    function persist(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+      storeCache[key] = value;
+    }
 
-    function getActivities() {
-      try { return JSON.parse(localStorage.getItem(KEYS.ACTIVITIES)) || []; } catch { return []; }
-    }
-    function saveActivities(list) { localStorage.setItem(KEYS.ACTIVITIES, JSON.stringify(list)); }
+    function getFlights() { return cachedParse(KEYS.FLIGHTS, []); }
+    function saveFlights(list) { persist(KEYS.FLIGHTS, list); }
+
+    function getActivities() { return cachedParse(KEYS.ACTIVITIES, []); }
+    function saveActivities(list) { persist(KEYS.ACTIVITIES, list); }
 
     function getOpsSettings() {
-      try {
-        return { qualAlertDays: 30, ...(JSON.parse(localStorage.getItem(KEYS.OPS_SETTINGS)) || {}) };
-      } catch {
-        return { qualAlertDays: 30 };
-      }
+      const base = cachedParse(KEYS.OPS_SETTINGS, {});
+      return { qualAlertDays: 30, ...(base && typeof base === "object" ? base : {}) };
     }
-    function saveOpsSettings(obj) { localStorage.setItem(KEYS.OPS_SETTINGS, JSON.stringify(obj)); }
+    function saveOpsSettings(obj) { persist(KEYS.OPS_SETTINGS, obj); }
 
-    function getBaseline90d() {
-      try { return JSON.parse(localStorage.getItem(KEYS.BASELINE_90D)) || {}; } catch { return {}; }
-    }
-    function saveBaseline90dStore(obj) { localStorage.setItem(KEYS.BASELINE_90D, JSON.stringify(obj)); }
+    function getBaseline90d() { return cachedParse(KEYS.BASELINE_90D, {}); }
+    function saveBaseline90dStore(obj) { persist(KEYS.BASELINE_90D, obj); }
 
-    function getConsecAuthList() {
-      try { return JSON.parse(localStorage.getItem(KEYS.CONSEC_AUTH)) || []; } catch { return []; }
-    }
-    function saveConsecAuthList(list) { localStorage.setItem(KEYS.CONSEC_AUTH, JSON.stringify(list)); }
+    function getConsecAuthList() { return cachedParse(KEYS.CONSEC_AUTH, []); }
+    function saveConsecAuthList(list) { persist(KEYS.CONSEC_AUTH, list); }
 
     function buildDefaultQualsForPilot(pilot) {
-      const today = new Date();
-      const addMonthsISO = (m) => {
-        const d = new Date(today.getFullYear(), today.getMonth() + m, today.getDate());
-        return d.toISOString().slice(0, 10);
+      const today = cltParts(Date.now());
+      const shiftMonthsISO = (m) => {
+        const d = new Date(Date.UTC(today.year, today.month - 1 + m, today.day));
+        return `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}-${_pad2(d.getUTCDate())}`;
       };
-      const subMonthsISO = (m) => {
-        const d = new Date(today.getFullYear(), today.getMonth() - m, today.getDate());
-        return d.toISOString().slice(0, 10);
-      };
+      const addMonthsISO = (m) => shiftMonthsISO(m);
+      const subMonthsISO = (m) => shiftMonthsISO(-m);
       const items = [
         { key: "MEDICO", label: "Examen Médico", category: "A", applies: true, examDate: subMonthsISO(4), expiryDate: addMonthsISO(8), notes: "Certificación Médica DGAC Clase 1" },
         { key: "IFR", label: "IFR", category: "A", applies: true, examDate: subMonthsISO(5), expiryDate: addMonthsISO(7), notes: "Habilitación Vuelo por Instrumentos" },
@@ -1013,31 +1234,39 @@
     }
 
     function getQualificationsStore() {
+      if (storeCache[KEYS.QUALIFICATIONS]) return storeCache[KEYS.QUALIFICATIONS];
+
       let store = {};
       try { store = JSON.parse(localStorage.getItem(KEYS.QUALIFICATIONS)) || {}; } catch { store = {}; }
       let changed = false;
+
       PILOTOS_DB.forEach(p => {
         if (!Array.isArray(store[p.ini]) || store[p.ini].length === 0) {
           store[p.ini] = buildDefaultQualsForPilot(p);
           changed = true;
-        } else {
-          // Ensure every enabled material has a Type Rating entry
-          p.hab.forEach(mat => {
-            const trKey = `TR_${mat}`;
-            if (!store[p.ini].some(q => q.key === trKey)) {
-              const def = buildDefaultQualsForPilot(p).find(q => q.key === trKey);
-              if (def) { store[p.ini].push(def); changed = true; }
-            }
-          });
+          return;
         }
+        // Falta un Type Rating de un material habilitado: se agrega.
+        p.hab.forEach(mat => {
+          const trKey = `TR_${mat}`;
+          if (!store[p.ini].some(q => q.key === trKey)) {
+            const def = buildDefaultQualsForPilot(p).find(q => q.key === trKey);
+            if (def) { store[p.ini].push(def); changed = true; }
+          }
+        });
+        // Sobra un Type Rating de un material que el piloto ya no vuela: se retira,
+        // porque si no seguia contando para el bloqueo por habilitación vencida.
+        const antes = store[p.ini].length;
+        store[p.ini] = store[p.ini].filter(q => !q.key || !q.key.startsWith("TR_") || p.hab.includes(q.material || q.key.slice(3)));
+        if (store[p.ini].length !== antes) changed = true;
       });
+
       if (changed) localStorage.setItem(KEYS.QUALIFICATIONS, JSON.stringify(store));
+      storeCache[KEYS.QUALIFICATIONS] = store;
       return store;
     }
 
-    function saveQualificationsStore(store) {
-      localStorage.setItem(KEYS.QUALIFICATIONS, JSON.stringify(store));
-    }
+    function saveQualificationsStore(store) { persist(KEYS.QUALIFICATIONS, store); }
 
     function unwrapVal(v) {
       if (v === null || v === undefined) return "";
@@ -1070,7 +1299,7 @@
         const vals = orderedKeys.map(k => raw.legData[k]).filter(v => v && typeof v === "object");
         if (vals.length > 0) return vals;
       }
-      if (Array.isArray(raw.legs) && raw.length > 0 && typeof raw.legs[0] === "object") return raw.legs;
+      if (Array.isArray(raw.legs) && raw.legs.length > 0 && typeof raw.legs[0] === "object") return raw.legs;
       if (raw.legs && typeof raw.legs === "object" && !Array.isArray(raw.legs)) {
         const vals = Object.values(raw.legs).filter(v => v && typeof v === "object");
         if (vals.length > 0) return vals;
@@ -1126,7 +1355,7 @@
         const bIn = parseHHMMToMin(pickField(t, ["blockIn", "in"], /time_in|block.*in|^in$|calzos.*lleg|eta/i) || pTramo.eta_utc);
         const origen = pickField(t, ["origen", "from", "dep"], /_desde$|origen|^from$|^dep$/i) || pTramo.origen || "SCEL";
         const destino = pickField(t, ["destino", "to", "arr"], /_dest$|dest|^to$|^arr$/i) || pTramo.destino || "SCEL";
-        const pfRaw = pickField(t, ["pf", "pilotFlying", "desp_ini"], /^pf$|pilotflying/i);
+        const pfRaw = pickField(t, ["pf", "pilotFlying", "desp_ini"], /_pf$|^pf$|pilotflying/i);
 
         const blockMin = (bOut !== null && bIn !== null) ? (bIn - bOut + 1440) % 1440 : 0;
         const hasTakeoff = aOff !== null || (explicitClosed && bOut !== null && blockMin > 0);
@@ -1153,10 +1382,10 @@
         let startMin = idx === 0 ? parseHHMMToMin(dutyIniRaw) : null;
         if (startMin === null && legs[0]?.bOut !== null && legs[0]?.bOut !== undefined) startMin = (legs[0].bOut - 45 + 1440) % 1440;
         if (startMin === null && legs[0]?.aOff !== null && legs[0]?.aOff !== undefined) startMin = (legs[0].aOff - 60 + 1440) % 1440;
-        if (startMin === null) {
-          const nowUtc = new Date();
-          startMin = nowUtc.getUTCHours() * 60 + nowUtc.getUTCMinutes();
-        }
+        // Sin jornada declarada y sin ningun horario en los tramos no hay nada que
+        // registrar. Antes se fabricaba un PSV de 6 h desde la hora de sincronizacion,
+        // que bloqueaba a la tripulacion por un vuelo que no ocurrio.
+        if (startMin === null) return null;
 
         const lastLeg = legs[legs.length - 1];
         const parsedDutyEnd = idx === 0 ? parseHHMMToMin(dutyFinRaw) : null;
@@ -1283,6 +1512,10 @@
         lbl.textContent = "Conectando con Google Drive...";
         const tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: clientId,
+          // NO bajar a drive.file: ese scope da acceso por archivo y solo a los que
+          // ESTE usuario creo o abrio con la app. Los Progreso.json los crean las
+          // cuentas de los pilotos desde el EFB, y _OPS_CONFIG lo editan varios
+          // despachadores, asi que con drive.file la sincronizacion vuelve vacia.
           scope: "https://www.googleapis.com/auth/drive",
           callback: async (resp) => {
             if (resp.error) {
@@ -1307,94 +1540,234 @@
       }
     }
 
+    /* =========================================================================
+       ESTADO DE SINCRONIZACION COMPARTIDA
+       Los JSON de _OPS_CONFIG son estado comun entre puestos de despacho: sus
+       fallos de escritura tienen que verse, y dos personas editando a la vez
+       no deben pisarse en silencio.
+       ========================================================================= */
+    const opsSync = {
+      folderIds: {},   // ids de carpeta cacheados por sesion
+      fileIds: {},     // id de cada JSON compartido
+      revisions: {},   // headRevisionId leido, para detectar ediciones ajenas
+      queue: {},       // ultimo payload pendiente por archivo
+      timers: {},      // debounce por archivo
+      enVuelo: 0
+    };
+
+    function setSyncBanner(texto, tipo) {
+      const lbl = document.getElementById("syncStatusLabel");
+      if (!lbl) return;
+      lbl.style.color = tipo === "error" ? "#F87171"
+        : tipo === "warn" ? "#FBBF24"
+        : tipo === "busy" ? "#CBD5E1"
+        : "var(--accent-cyan)";
+      lbl.textContent = texto;
+      lbl.title = texto;
+    }
+
+    let _toastTimer = null;
+    function mostrarToast(msg, tipo) {
+      const el = document.getElementById("opsToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "ops-toast show " + (tipo || "ok");
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => { el.className = "ops-toast"; }, tipo === "error" ? 9000 : 3500);
+    }
+
+    function hayEscriturasPendientes() {
+      return Object.keys(opsSync.timers).length > 0 || opsSync.enVuelo > 0;
+    }
+
     async function readOpsConfigJson(headers, opsConfigFolderId, fileName) {
       try {
         const q = encodeURIComponent(`'${opsConfigFolderId}' in parents and name = '${fileName}' and trashed = false`);
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers });
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,headRevisionId)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data.files && data.files.length > 0) {
-          const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${data.files[0].id}?alt=media`, { headers });
-          if (fRes.ok) return await fRes.json();
+          const meta = data.files[0];
+          const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${meta.id}?alt=media&supportsAllDrives=true`, { headers });
+          if (!fRes.ok) throw new Error(`HTTP ${fRes.status}`);
+          const contenido = await fRes.json();
+          opsSync.fileIds[fileName] = meta.id;
+          opsSync.revisions[fileName] = meta.headRevisionId || null;
+          return contenido;
         }
-      } catch {}
-      return null;
+        opsSync.revisions[fileName] = null;
+        return null;
+      } catch (e) {
+        mostrarToast(`No se pudo leer ${fileName} desde Drive: ${e.message}`, "error");
+        console.warn("Drive · lectura", fileName, e);
+        return null;
+      }
     }
 
-    async function writeOpsConfigJson(fileName, payloadObj) {
+    // Busca (y crea si hace falta) _OPS_CONFIG una sola vez por sesion.
+    async function _carpetaOpsConfig(headers) {
+      if (opsSync.folderIds._OPS_CONFIG) return opsSync.folderIds._OPS_CONFIG;
+
+      let rootId = opsSync.folderIds._00_POV;
+      if (!rootId) {
+        const qRoot = encodeURIComponent("name = '00_POV' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+        const resRoot = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qRoot}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+        if (!resRoot.ok) throw new Error(`HTTP ${resRoot.status} buscando 00_POV`);
+        rootId = (await resRoot.json()).files?.[0]?.id;
+        if (!rootId) throw new Error("no se encontró la carpeta 00_POV en Drive");
+        opsSync.folderIds._00_POV = rootId;
+      }
+
+      const qCfg = encodeURIComponent(`'${rootId}' in parents and name = '_OPS_CONFIG' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      const resCfg = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qCfg}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!resCfg.ok) throw new Error(`HTTP ${resCfg.status} buscando _OPS_CONFIG`);
+      let cfgId = (await resCfg.json()).files?.[0]?.id;
+
+      if (!cfgId) {
+        const cRes = await fetch("https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "_OPS_CONFIG", mimeType: "application/vnd.google-apps.folder", parents: [rootId] })
+        });
+        if (!cRes.ok) throw new Error(`HTTP ${cRes.status} creando _OPS_CONFIG`);
+        cfgId = (await cRes.json()).id;
+      }
+      opsSync.folderIds._OPS_CONFIG = cfgId;
+      return cfgId;
+    }
+
+    // Agrupa las escrituras de un mismo archivo: editar diez campos seguidos ya no
+    // son diez reescrituras completas del JSON contra la API.
+    function writeOpsConfigJson(fileName, payloadObj) {
+      opsSync.queue[fileName] = payloadObj;
+      if (opsSync.timers[fileName]) clearTimeout(opsSync.timers[fileName]);
+      setSyncBanner("Guardando en Drive…", "busy");
+      opsSync.timers[fileName] = setTimeout(() => {
+        delete opsSync.timers[fileName];
+        const payload = opsSync.queue[fileName];
+        delete opsSync.queue[fileName];
+        _subirOpsConfig(fileName, payload);
+      }, 1200);
+      return Promise.resolve();
+    }
+
+    async function _subirOpsConfig(fileName, payloadObj) {
       const token = getCachedDriveToken();
-      if (!token) return;
+      if (!token) {
+        setSyncBanner("Sin conexión a Drive · cambios solo en este equipo", "warn");
+        mostrarToast("Cambios guardados solo en este equipo: no hay sesión de Drive. Pulsa «Sincronizar Drive» para compartirlos.", "warn");
+        return;
+      }
+
+      opsSync.enVuelo++;
       try {
         const headers = { Authorization: `Bearer ${token}` };
-        const qRoot = encodeURIComponent("name = '00_POV' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
-        const resRoot = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qRoot}&fields=files(id)`, { headers });
-        const rootData = await resRoot.json();
-        const rootId = rootData.files?.[0]?.id;
-        if (!rootId) return;
+        const cfgId = await _carpetaOpsConfig(headers);
 
-        const qCfg = encodeURIComponent(`'${rootId}' in parents and name = '_OPS_CONFIG' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
-        const resCfg = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qCfg}&fields=files(id)`, { headers });
-        const cfgData = await resCfg.json();
-        let cfgId = cfgData.files?.[0]?.id;
-        if (!cfgId) {
-          const cRes = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ name: "_OPS_CONFIG", mimeType: "application/vnd.google-apps.folder", parents: [rootId] })
-          });
-          cfgId = (await cRes.json()).id;
-        }
-
+        // Control de concurrencia: si el archivo cambió en Drive desde que lo
+        // leímos, otro puesto lo editó y sobrescribir borraría su trabajo.
         const qFile = encodeURIComponent(`'${cfgId}' in parents and name = '${fileName}' and trashed = false`);
-        const resFile = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qFile}&fields=files(id)`, { headers });
-        const fileData = await resFile.json();
-        const existingId = fileData.files?.[0]?.id || null;
+        const resFile = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qFile}&fields=files(id,headRevisionId)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+        if (!resFile.ok) throw new Error(`HTTP ${resFile.status} localizando el archivo`);
+        const meta = (await resFile.json()).files?.[0] || null;
+        const existingId = meta?.id || null;
+        const revRemota = meta?.headRevisionId || null;
+        const revConocida = opsSync.revisions[fileName];
+
+        if (existingId && revConocida && revRemota && revRemota !== revConocida) {
+          const seguir = confirm(
+            `"${fileName}" cambió en Drive desde que lo cargaste: otro puesto lo editó.\n\n` +
+            `Aceptar sobrescribe con tus cambios y se pierden los del otro puesto.\n` +
+            `Cancelar deja tus cambios solo en este equipo; vuelve a sincronizar para traer su versión.`
+          );
+          if (!seguir) {
+            setSyncBanner("Conflicto sin resolver · cambios solo locales", "warn");
+            mostrarToast(`No se sobrescribió ${fileName}. Sincroniza para traer la versión del otro puesto.`, "warn");
+            return;
+          }
+        }
 
         const boundary = "aerocardal_ops_boundary_" + Date.now();
         const metadata = existingId ? { name: fileName } : { name: fileName, parents: [cfgId], mimeType: "application/json" };
         const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payloadObj, null, 2)}\r\n--${boundary}--`;
         const url = existingId
-          ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
-          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart&supportsAllDrives=true&fields=id,headRevisionId`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,headRevisionId`;
 
-        await fetch(url, {
+        const up = await fetch(url, {
           method: existingId ? "PATCH" : "POST",
           headers: { ...headers, "Content-Type": `multipart/related; boundary=${boundary}` },
           body
         });
-      } catch {}
+        if (!up.ok) throw new Error(`HTTP ${up.status} al subir`);
+
+        const nuevo = await up.json().catch(() => ({}));
+        if (nuevo.id) opsSync.fileIds[fileName] = nuevo.id;
+        opsSync.revisions[fileName] = nuevo.headRevisionId || null;
+
+        if (!hayEscriturasPendientes()) {
+          setSyncBanner(`Guardado en Drive · ${formatCltShortTime(Date.now())} CLT`, "ok");
+          mostrarToast("Guardado y compartido en Drive", "ok");
+        }
+      } catch (e) {
+        setSyncBanner("⚠ Error al guardar en Drive", "error");
+        mostrarToast(`No se pudo guardar ${fileName} en Drive: ${e.message}. Tus cambios siguen en este equipo.`, "error");
+        console.warn("Drive · escritura", fileName, e);
+      } finally {
+        opsSync.enVuelo--;
+      }
+    }
+
+    // Recorre TODAS las paginas de un listado de Drive: sin tope de archivos.
+    async function driveListAll(headers, queryEnc, fieldsFiles) {
+      const out = [];
+      let pageToken = "";
+      let guard = 0;
+      do {
+        const url = `https://www.googleapis.com/drive/v3/files?q=${queryEnc}`
+          + `&fields=nextPageToken,files(${fieldsFiles})&pageSize=1000`
+          + `&supportsAllDrives=true&includeItemsFromAllDrives=true`
+          + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
+        const res = await fetch(url, { headers });
+        if (res.status === 401) { const e = new Error("401"); e.status = 401; throw e; }
+        if (!res.ok) throw new Error(`HTTP ${res.status} al consultar Google Drive`);
+        const data = await res.json();
+        out.push(...(data.files || []));
+        pageToken = data.nextPageToken || "";
+        guard++;
+      } while (pageToken && guard < 500);
+      return out;
     }
 
     async function fetchDriveProgresoFiles(token, fromCache) {
-      const lbl = document.getElementById("syncStatusLabel");
       const headers = { Authorization: `Bearer ${token}` };
-      lbl.textContent = "Buscando carpeta 00_POV en Drive...";
+      setSyncBanner("Buscando carpeta 00_POV en Drive…", "busy");
 
       try {
         const qRoot = encodeURIComponent("name = '00_POV' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
-        const resRoot = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qRoot}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
-
-        if (resRoot.status === 401 && fromCache) {
-          clearCachedDriveToken();
-          await syncFromGoogleDrive(true);
-          return;
+        let rootFiles;
+        try {
+          rootFiles = await driveListAll(headers, qRoot, "id,name");
+        } catch (e) {
+          if (e.status === 401 && fromCache) { clearCachedDriveToken(); await syncFromGoogleDrive(true); return; }
+          throw e;
         }
-        if (!resRoot.ok) throw new Error(`HTTP ${resRoot.status} al consultar Google Drive`);
 
-        const rootData = await resRoot.json();
-        const povRootFolder = (rootData.files || [])[0];
+        const povRootFolder = rootFiles[0];
         const povFolderMap = new Map();
         const povFolderLinkMap = new Map();
         let targetFiles = [];
         let opsConfigFolderId = null;
 
         if (povRootFolder) {
-          lbl.textContent = "Escaneando subcarpetas POV_* y _OPS_CONFIG...";
+          opsSync.folderIds._00_POV = povRootFolder.id;
+          setSyncBanner("Escaneando subcarpetas POV…", "busy");
           const qSubs = encodeURIComponent(`'${povRootFolder.id}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
-          const resSubs = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qSubs}&fields=files(id,name,webViewLink)&pageSize=500&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
-          const subData = await resSubs.json();
-          (subData.files || []).forEach(sf => {
+          const subs = await driveListAll(headers, qSubs, "id,name,webViewLink");
+          subs.forEach(sf => {
             if (sf.name === "_OPS_CONFIG") {
               opsConfigFolderId = sf.id;
+              opsSync.folderIds._OPS_CONFIG = sf.id;
             } else {
               const m = sf.name.match(/POV[_\-\s]*([A-Za-z0-9]+)/i);
               povFolderMap.set(sf.id, m ? m[1] : sf.name);
@@ -1403,44 +1776,55 @@
           });
 
           const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
-          const resProg = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qProg}&fields=files(id,name,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=300&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
-          const progData = await resProg.json();
-          const allProg = progData.files || [];
+          const allProg = await driveListAll(headers, qProg, "id,name,parents,modifiedTime");
           const inside00Pov = allProg.filter(f => Array.isArray(f.parents) && f.parents.some(pid => povFolderMap.has(pid)));
           targetFiles = inside00Pov.length > 0 ? inside00Pov : allProg;
         } else {
           const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
-          const resProg = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qProg}&fields=files(id,name,parents,modifiedTime)&orderBy=modifiedTime desc&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
-          const progData = await resProg.json();
-          targetFiles = progData.files || [];
+          targetFiles = await driveListAll(headers, qProg, "id,name,parents,modifiedTime");
         }
 
         const orderedFiles = [...targetFiles].reverse();
         const collectedEntries = [];
+        let fallidos = 0;
 
-        for (const f of orderedFiles) {
-          let folderPovHint = "";
-          let folderUrl = "";
-          if (Array.isArray(f.parents)) {
-            for (const pid of f.parents) {
-              if (povFolderMap.has(pid)) {
-                folderPovHint = povFolderMap.get(pid);
-                folderUrl = povFolderLinkMap.get(pid) || "";
-                break;
+        // Descarga por lotes en paralelo: antes eran cientos de peticiones encadenadas.
+        const LOTE = 10;
+        for (let i = 0; i < orderedFiles.length; i += LOTE) {
+          const lote = orderedFiles.slice(i, i + LOTE);
+          setSyncBanner(`Leyendo POV ${Math.min(i + LOTE, orderedFiles.length)} de ${orderedFiles.length}…`, "busy");
+          const resultados = await Promise.all(lote.map(async (f) => {
+            try {
+              const r = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&supportsAllDrives=true`, { headers });
+              if (!r.ok) return { ok: false, f };
+              return { ok: true, f, json: await r.json() };
+            } catch { return { ok: false, f }; }
+          }));
+          resultados.forEach(({ ok, f, json }) => {
+            if (!ok) { fallidos++; return; }
+            let folderPovHint = "", folderUrl = "";
+            if (Array.isArray(f.parents)) {
+              for (const pid of f.parents) {
+                if (povFolderMap.has(pid)) {
+                  folderPovHint = povFolderMap.get(pid);
+                  folderUrl = povFolderLinkMap.get(pid) || "";
+                  break;
+                }
               }
             }
-          }
-          const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, { headers });
-          if (fRes.ok) {
-            const rawJson = await fRes.json();
-            const parsed = parseEfbProgressJson(rawJson, folderPovHint, folderUrl);
-            if (parsed.length > 0) collectedEntries.push(...parsed);
-          }
+            try {
+              const parsed = parseEfbProgressJson(json, folderPovHint, folderUrl);
+              if (parsed.length > 0) collectedEntries.push(...parsed);
+            } catch { fallidos++; }
+          });
         }
 
-        upsertFlights(collectedEntries, true);
+        // Solo se reemplaza el conjunto completo si se leyo todo: una sincronizacion
+        // parcialmente fallida ya no hace desaparecer vuelos en silencio.
+        upsertFlights(collectedEntries, fallidos === 0);
 
         if (opsConfigFolderId) {
+          setSyncBanner("Leyendo configuración compartida…", "busy");
           const sharedActs = await readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json");
           if (Array.isArray(sharedActs)) saveActivities(sharedActs);
 
@@ -1454,13 +1838,19 @@
           if (sharedBase90 && typeof sharedBase90 === "object") saveBaseline90dStore(sharedBase90);
         }
 
-        const nowClt = new Date().toTimeString().slice(0, 5);
+        const nowClt = formatCltShortTime(Date.now());
         const uniquePovCount = new Set(collectedEntries.map(e => e.pov)).size;
-        lbl.textContent = `Drive OK · 00_POV (${uniquePovCount} POV · ${nowClt} CLT)`;
+        if (fallidos > 0) {
+          setSyncBanner(`Drive incompleto · ${uniquePovCount} POV · ${fallidos} sin leer`, "warn");
+          mostrarToast(`${fallidos} archivo(s) no se pudieron leer. Se conservaron los vuelos ya cargados; vuelve a sincronizar.`, "warn");
+        } else {
+          setSyncBanner(`Drive OK · ${uniquePovCount} POV · ${nowClt} CLT`, "ok");
+        }
         renderDashboard();
       } catch (err) {
-        lbl.textContent = "Error al leer Drive";
-        alert("Error leyendo Google Drive: " + err.message);
+        setSyncBanner("⚠ Error al leer Drive", "error");
+        mostrarToast("Error leyendo Google Drive: " + err.message, "error");
+        console.warn("Drive · sincronización", err);
       }
     }
 
@@ -1472,7 +1862,16 @@
         r.onload = (e) => {
           try {
             const obj = JSON.parse(e.target.result);
-            const entries = Array.isArray(obj) ? obj : parseEfbProgressJson(obj);
+            // Un arreglo importado a mano tiene que parecer una lista de vuelos:
+            // antes se aceptaba cualquier cosa y fallaba mas adelante al renderizar.
+            const esVueloValido = (v) => v && typeof v === "object"
+              && typeof v.startMs === "number" && !isNaN(v.startMs)
+              && typeof v.endMs === "number" && !isNaN(v.endMs)
+              && Array.isArray(v.crew);
+            const entries = Array.isArray(obj) ? obj.filter(esVueloValido) : parseEfbProgressJson(obj);
+            if (Array.isArray(obj) && entries.length !== obj.length) {
+              console.warn(`Importación: ${obj.length - entries.length} registro(s) descartados por formato.`);
+            }
             if (entries.length > 0) {
               entries.forEach(x => x.source = "MANUAL");
               upsertFlights(entries, false);
@@ -1496,15 +1895,26 @@
     function evaluateRecentExperience90d(pilot, evalMs, allFlights) {
       const pilotIniUpper = pilot.ini.toUpperCase();
       const baselines = getBaseline90d()[pilot.ini] || {};
+      const need = DAN135.RECENT_EXP_MIN_EVENTS;
+      const windowStartMs = evalMs - DAN135.RECENT_EXP_LIMIT_DAYS * 86400000;
       const perMaterial = {};
 
       pilot.hab.forEach(mat => {
         const normMat = normalizeMaterialCode(mat);
         const base = baselines[normMat] || {};
-        let lastTakeoffMs = base.takeoffDate ? new Date(`${base.takeoffDate}T12:00:00Z`).getTime() : null;
-        let lastLandingMs = base.landingDate ? new Date(`${base.landingDate}T12:00:00Z`).getTime() : null;
-        let takeoffSource = base.takeoffDate ? "Base Histórica" : "";
-        let landingSource = base.landingDate ? "Base Histórica" : "";
+        const takeoffs = [];
+        const landings = [];
+
+        // La fecha base historica representa a un piloto que en ese dia YA cumplia
+        // la experiencia reciente, asi que aporta los 3 eventos de una vez.
+        if (base.takeoffDate) {
+          const bMs = cltToMs(base.takeoffDate, "12:00");
+          for (let i = 0; i < need; i++) takeoffs.push({ ms: bMs, source: "Base Histórica" });
+        }
+        if (base.landingDate) {
+          const bMs = cltToMs(base.landingDate, "12:00");
+          for (let i = 0; i < need; i++) landings.push({ ms: bMs, source: "Base Histórica" });
+        }
 
         allFlights.forEach(f => {
           const fMat = normalizeMaterialCode(f.material, f.aircraft);
@@ -1513,69 +1923,71 @@
 
           if (Array.isArray(f.legEvents) && f.legEvents.length > 0) {
             f.legEvents.forEach(ev => {
-              const credited = !ev.pfIni || ev.pfIni.toUpperCase() === pilotIniUpper || f.picIni.toUpperCase() === pilotIniUpper || f.sicIni.toUpperCase() === pilotIniUpper;
+              // El credito del tramo va a quien figura como PF. Si el tramo no trae
+              // PF registrado (datos antiguos) se le atribuye al comandante.
+              const pfTramo = (ev.pfIni || "").toUpperCase();
+              const credited = pfTramo
+                ? pfTramo === pilotIniUpper
+                : (f.picIni || "").toUpperCase() === pilotIniUpper;
               if (!credited) return;
-              if (ev.hasTakeoff && ev.takeoffMs && ev.takeoffMs <= evalMs) {
-                if (!lastTakeoffMs || ev.takeoffMs > lastTakeoffMs) {
-                  lastTakeoffMs = ev.takeoffMs;
-                  takeoffSource = `POV ${f.pov}`;
-                }
-              }
-              if (ev.hasLanding && ev.landingMs && ev.landingMs <= evalMs) {
-                if (!lastLandingMs || ev.landingMs > lastLandingMs) {
-                  lastLandingMs = ev.landingMs;
-                  landingSource = `POV ${f.pov}`;
-                }
-              }
+              if (ev.hasTakeoff && ev.takeoffMs && ev.takeoffMs <= evalMs) takeoffs.push({ ms: ev.takeoffMs, source: `POV ${f.pov}` });
+              if (ev.hasLanding && ev.landingMs && ev.landingMs <= evalMs) landings.push({ ms: ev.landingMs, source: `POV ${f.pov}` });
             });
-          } else if (f.startMs <= evalMs) {
-            if (!lastTakeoffMs || f.startMs > lastTakeoffMs) {
-              lastTakeoffMs = f.startMs;
-              takeoffSource = `POV ${f.pov}`;
-            }
-            if (f.endMs <= evalMs && (!lastLandingMs || f.endMs > lastLandingMs)) {
-              lastLandingMs = f.endMs;
-              landingSource = `POV ${f.pov}`;
-            }
+          } else if (f.startMs <= evalMs && (f.picIni || "").toUpperCase() === pilotIniUpper) {
+            takeoffs.push({ ms: f.startMs, source: `POV ${f.pov}` });
+            if (f.endMs <= evalMs) landings.push({ ms: f.endMs, source: `POV ${f.pov}` });
           }
         });
 
+        const desc = (arr) => arr.slice().sort((x, y) => y.ms - x.ms);
+        const toAll = desc(takeoffs), ldAll = desc(landings);
+        const toWin = toAll.filter(e => e.ms > windowStartMs);
+        const ldWin = ldAll.filter(e => e.ms > windowStartMs);
+
+        const lastTakeoffMs = toAll.length ? toAll[0].ms : null;
+        const lastLandingMs = ldAll.length ? ldAll[0].ms : null;
+        const takeoffSource = toAll.length ? toAll[0].source : "";
+        const landingSource = ldAll.length ? ldAll[0].source : "";
         const daysSinceTakeoff = lastTakeoffMs ? Math.max(0, Math.floor((evalMs - lastTakeoffMs) / 86400000)) : null;
         const daysSinceLanding = lastLandingMs ? Math.max(0, Math.floor((evalMs - lastLandingMs) / 86400000)) : null;
 
-        let status = "RED"; // GREEN, YELLOW, RED
-        let statusLabel = "DESENTRENADO (>90d)";
-        let isValid = false;
+        let status, statusLabel, isValid, expiryMs = null, daysToExpiry = null;
 
-        if (daysSinceTakeoff !== null && daysSinceLanding !== null) {
-          const worstDays = Math.max(daysSinceTakeoff, daysSinceLanding);
-          if (worstDays <= DAN135.RECENT_EXP_LIMIT_DAYS - DAN135.RECENT_EXP_WARN_REM_DAYS) {
+        if (toWin.length >= need && ldWin.length >= need) {
+          // Los 3 eventos mas nuevos marcan la vigencia; el mas antiguo de esos tres
+          // marca el vencimiento, al salir de la ventana de 90 dias. Se toma el que
+          // venza primero entre despegues y aterrizajes.
+          expiryMs = Math.min(toWin[need - 1].ms, ldWin[need - 1].ms) + DAN135.RECENT_EXP_LIMIT_DAYS * 86400000;
+          daysToExpiry = Math.floor((expiryMs - evalMs) / 86400000);
+          isValid = true;
+          if (daysToExpiry > DAN135.RECENT_EXP_WARN_REM_DAYS) {
             status = "GREEN";
-            statusLabel = "VIGENTE";
-            isValid = true;
-          } else if (worstDays <= DAN135.RECENT_EXP_LIMIT_DAYS) {
-            status = "YELLOW";
-            statusLabel = `PRÓX. VENCER (${DAN135.RECENT_EXP_LIMIT_DAYS - worstDays}d)`;
-            isValid = true;
+            statusLabel = `VIGENTE (${daysToExpiry}d)`;
           } else {
-            status = "RED";
-            statusLabel = `DESENTRENADO (${worstDays}d)`;
-            isValid = false;
+            status = "YELLOW";
+            statusLabel = `PRÓX. VENCER (${Math.max(0, daysToExpiry)}d)`;
           }
         } else {
           status = "RED";
-          statusLabel = "SIN REGISTRO (>90d)";
           isValid = false;
+          statusLabel = (toWin.length === 0 && ldWin.length === 0)
+            ? "SIN REGISTRO (90d)"
+            : `INCOMPLETO (${toWin.length}/${need} desp · ${ldWin.length}/${need} aterr)`;
         }
 
         perMaterial[mat] = {
           material: mat,
+          takeoffCount: toWin.length,
+          landingCount: ldWin.length,
+          needed: need,
           lastTakeoffMs,
           lastLandingMs,
           takeoffSource,
           landingSource,
           daysSinceTakeoff,
           daysSinceLanding,
+          expiryMs,
+          daysToExpiry,
           status,
           statusLabel,
           isValid
@@ -1669,8 +2081,11 @@
       const evalDateISO = msToLocalISODate(evalMs);
       const pilotIniUpper = pilot.ini.toUpperCase();
       const serviceDatesSet = new Set();
+      // Dias de servicio completo: un dia marcado SOLO por actividades a tiempo
+      // parcial no entra aqui, y por eso no interrumpe un descanso obligatorio.
+      const fullServiceDatesSet = new Set();
 
-      // 1. Días con vuelo / PSV (Art. 152 ter A c)
+      // 1. Días con vuelo / PSV (Art. 152 ter A c) — un vuelo nunca es parcial
       allFlights.forEach(f => {
         if (!Array.isArray(f.crew) || !f.crew.some(c => c.toUpperCase() === pilotIniUpper)) return;
         const startISO = msToLocalISODate(f.startMs);
@@ -1679,6 +2094,7 @@
         let guard = 0;
         while (cur <= endISO && guard < 20) {
           serviceDatesSet.add(cur);
+          fullServiceDatesSet.add(cur);
           cur = addDaysToISODate(cur, 1);
           guard++;
         }
@@ -1694,6 +2110,7 @@
         let guard = 0;
         while (cur <= endISO && guard < 20) {
           serviceDatesSet.add(cur);
+          if (!a.partTime) fullServiceDatesSet.add(cur);
           cur = addDaysToISODate(cur, 1);
           guard++;
         }
@@ -1710,11 +2127,25 @@
       let restRequiredDays = 0;
       let restStartDate = null;
       let restDaysCompleted = 0;
+      let restFromStreak = 0;   // cuantos dias de servicio gatillaron el descanso
 
       while (cursor <= evalDateISO) {
         const workedToday = serviceDatesSet.has(cursor);
+        const partTimeToday = workedToday && !fullServiceDatesSet.has(cursor);
 
-        if (workedToday) {
+        if (workedToday && partTimeToday && restBlockType !== null) {
+          // Actividad a tiempo parcial durante un descanso obligatorio: el piloto
+          // puede elegir tomarla, asi que no reinicia el contador ni interrumpe el
+          // descanso. El dia sigue sumando como dia de descanso cumplido.
+          restDaysCompleted += 1;
+          if (restDaysCompleted > restRequiredDays) {
+            restBlockType = null;
+            restRequiredDays = 0;
+            restStartDate = null;
+            restDaysCompleted = 0;
+            seqStartDate = null;
+          }
+        } else if (workedToday) {
           if (activeStreak === 0) {
             seqStartDate = cursor;
           }
@@ -1728,17 +2159,32 @@
           // Día sin actividad de servicio
           if (activeStreak > 0) {
             // Se acaba de interrumpir/finalizar la racha en este día
-            restStartDate = cursor;
-            restDaysCompleted = 1;
             if (activeStreak >= 10) {
+              restStartDate = cursor;
+              restDaysCompleted = 1;
+              restFromStreak = activeStreak;
               restBlockType = "REST_10D";
               restRequiredDays = 4; // 4 días consecutivos tras 10 días (Art. 152 ter H)
             } else if (activeStreak >= 6 && activeStreak <= 9) {
+              restStartDate = cursor;
+              restDaysCompleted = 1;
+              restFromStreak = activeStreak;
               restBlockType = "REST_INT_6_9";
               restRequiredDays = 3; // 3 días consecutivos por interrupción entre días 6 y 9
-            } else {
+            } else if (activeStreak === 5) {
+              restStartDate = cursor;
+              restDaysCompleted = 1;
+              restFromStreak = activeStreak;
               restBlockType = "REST_5X2";
-              restRequiredDays = 2; // 2 días consecutivos bajo esquema 5x2
+              restRequiredDays = 2; // 2 días consecutivos al completar el ciclo 5x2
+            } else {
+              // Racha de 1 a 4 días: no completó el ciclo 5x2, así que no genera
+              // descanso obligatorio. El contador simplemente se reinicia.
+              restBlockType = null;
+              restRequiredDays = 0;
+              restStartDate = null;
+              restDaysCompleted = 0;
+              seqStartDate = null;
             }
             activeStreak = 0;
           } else if (restBlockType !== null) {
@@ -1844,6 +2290,7 @@
 
       return {
         activeStreak,
+        restFromStreak,
         seqStartDate,
         lastServiceDate,
         state,
@@ -1890,9 +2337,9 @@
       const consec = evaluateConsecutiveDuty(pilot, evalMs, allFlightsRaw, allActsRaw);
 
       // Acumulados DAN 135 (5d, 10d, Mes, 90d)
-      const evalDateObj = new Date(evalMs);
-      const evalYear = evalDateObj.getFullYear();
-      const evalMonth = evalDateObj.getMonth();
+      const evalCltParts = cltParts(evalMs);
+      const evalYear = evalCltParts.year;
+      const evalMonth = evalCltParts.month;
 
       let min5d = 0, min10d = 0, minMonth = 0, min90d = 0;
       const ms5dAgo = evalMs - 5 * 86400000;
@@ -1904,8 +2351,8 @@
           if (f.endMs >= ms5dAgo) min5d += f.blockMin;
           if (f.endMs >= ms10dAgo) min10d += f.blockMin;
           if (f.endMs >= ms90dAgo) min90d += f.blockMin;
-          const d = new Date(f.startMs);
-          if (d.getFullYear() === evalYear && d.getMonth() === evalMonth) minMonth += f.blockMin;
+          const dp = cltParts(f.startMs);
+          if (dp.year === evalYear && dp.month === evalMonth) minMonth += f.blockMin;
         }
       });
 
@@ -1913,8 +2360,8 @@
         if (a.endMs >= ms5dAgo) min5d += a.extFlightMin;
         if (a.endMs >= ms10dAgo) min10d += a.extFlightMin;
         if (a.endMs >= ms90dAgo) min90d += a.extFlightMin;
-        const d = new Date(a.startMs);
-        if (d.getFullYear() === evalYear && d.getMonth() === evalMonth) minMonth += a.extFlightMin;
+        const dp = cltParts(a.startMs);
+        if (dp.year === evalYear && dp.month === evalMonth) minMonth += a.extFlightMin;
       });
 
       const rem5d = Math.max(0, DAN135.MAX_5D_MIN - min5d);
@@ -1956,7 +2403,11 @@
       const activeBlock = allActs.find(a => evalMs >= a.startMs && evalMs < a.endMs);
       const activeFlight = allFlights.find(f => isFlightActiveAt(f, evalMs));
       const pastFlights = allFlights.filter(f => !isFlightActiveAt(f, evalMs) && f.endMs <= evalMs);
-      const lastFlight = pastFlights[pastFlights.length - 1];
+      // El que terminó último, no el que empezó último: con vuelos solapados o de
+      // varios días el descanso se calculaba desde el vuelo equivocado.
+      const lastFlight = pastFlights.length
+        ? pastFlights.reduce((a, b) => (b.endMs > a.endMs ? b : a))
+        : undefined;
       const nextScheduledFlight = allFlights.find(f => f.startMs > evalMs);
 
       // Verificar descanso de 11h tras Período de Servicio en tierra (Art. 152 ter D Ley 20.321)
@@ -1986,11 +2437,13 @@
         const restInfo = calcRequiredRestBreakdown(Math.max(activeFlight.psvMin, elapsedMin), activeFlight.baseType);
         const estEndMs = Math.max(activeFlight.endMs, evalMs + 30 * 60000);
         presentacionMs = estEndMs + restInfo.totalUnavailableMin * 60000;
-        badgeText = "EN PSV";
-        badgeClass = "st-psv";
+        badgeText = elapsedMin > DAN135.PSV_NOMINAL_MIN ? "PSV > 12h" : "EN PSV";
+        badgeClass = elapsedMin > DAN135.PSV_NOMINAL_MIN ? "st-warn" : "st-psv";
         takeoffSub = `Pres: ${formatCltDateTime(presentacionMs)} (${restInfo.tableH}h desc + 60m trasl)`;
         clockMain = `PSV Activo (${activeFlight.aircraft} · POV ${activeFlight.pov})`;
-        clockSub = `Transc: ${formatHHMM(elapsedMin)}h · Rem 12h: ${formatHHMM(remPsvMin)}h`;
+        clockSub = elapsedMin > DAN135.PSV_NOMINAL_MIN
+          ? `Transc: ${formatHHMM(elapsedMin)}h · excede 12h nominales en ${formatHHMM(elapsedMin - DAN135.PSV_NOMINAL_MIN)}h · requiere informe 96h DGAC`
+          : `Transc: ${formatHHMM(elapsedMin)}h · Rem 12h: ${formatHHMM(remPsvMin)}h`;
       } else if (lastFlight) {
         const restInfo = calcRequiredRestBreakdown(lastFlight.psvMin, lastFlight.baseType);
         const releaseMs = lastFlight.endMs + restInfo.totalUnavailableMin * 60000;
@@ -2004,7 +2457,7 @@
           const remTotalMin = Math.ceil((releaseMs - evalMs) / 60000);
           takeoffSub = `Pres: ${formatCltDateTime(releaseMs)} (${restInfo.tableH}h + 30m/30m trasl)`;
           clockMain = `Pres. ${formatCltShortTime(releaseMs)} (faltan ${formatHHMM(remTotalMin)}h)`;
-          clockSub = `Descanso ${restInfo.tableH}h + 60m traslado (${lastFlight.aircraft} · POV ${lastFlight.pov})`;
+          clockSub = `Descanso ${restInfo.tableH}h + 60m traslado · ${lastFlight.baseType === "POSTA" ? "en posta" : "en base"} (${esc(lastFlight.aircraft)} · POV ${esc(lastFlight.pov)})`;
         } else if (evalMs < groundReleaseMs) {
           category = "EN DESCANSO";
           statusRank = 3;
@@ -2068,9 +2521,13 @@
       }
 
       // Verificar bloqueos por Entrenamiento Reciente 90 días en el material filtrado
+      // Un piloto que no vuela el material filtrado no tiene habilitaciones en esa
+      // lista: sin el chequeo de largo, [].every() devuelve true y lo marcaba
+      // desentrenado en un material que ni siquiera opera.
+      const habsEnFiltro = pilot.hab.filter(m => materialMatchesFilter(m, matFilter));
       const relevant90dExpired = matFilter === "TODOS"
         ? recent90d.allMaterialsExpired
-        : pilot.hab.filter(m => materialMatchesFilter(m, matFilter)).every(m => recent90d.redMaterials.includes(m));
+        : (habsEnFiltro.length > 0 && habsEnFiltro.every(m => recent90d.redMaterials.includes(m)));
 
       if (relevant90dExpired && category !== "BLOQUEADO") {
         category = "BLOQUEADO";
@@ -2078,16 +2535,19 @@
         isImmediate = false;
         const matsAffected = matFilter === "TODOS"
           ? recent90d.redMaterials.join(", ")
-          : pilot.hab.filter(m => materialMatchesFilter(m, matFilter)).join(", ");
-        badgeText = "DESENTRENADO 90d";
+          : habsEnFiltro.join(", ");
+        badgeText = "EXP. RECIENTE";
         badgeClass = "st-alert";
-        takeoffSub = "Requiere reentrenamiento desp./aterr.";
-        clockMain = `Sin actividad >90d (${matsAffected})`;
-        clockSub = "Excede límite de 90 días en material";
+        takeoffSub = `Requiere ${DAN135.RECENT_EXP_MIN_EVENTS} desp. y ${DAN135.RECENT_EXP_MIN_EVENTS} aterr. en 90 días`;
+        clockMain = `Experiencia reciente incompleta (${matsAffected})`;
+        clockSub = recent90d.entries
+          .filter(x => x.status === "RED" && (matFilter === "TODOS" || materialMatchesFilter(x.material, matFilter)))
+          .map(x => `${x.material}: ${x.takeoffCount}/${x.needed} desp · ${x.landingCount}/${x.needed} aterr`)
+          .join(" · ");
       }
 
       // Verificar topes de horas DAN 135 (5d, 10d, Mes, 36h/7d)
-      const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || maxRest7dHours < 36;
+      const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || min90d >= DAN135.MAX_90D_MIN || maxRest7dHours < 36;
       if (limitExceeded && category === "DISPONIBLE") {
         category = "BLOQUEADO";
         statusRank = 6;
@@ -2096,7 +2556,11 @@
         badgeClass = "st-alert";
         takeoffSub = "No Disponible (Tope Normativo)";
         clockMain = "Bloqueo Horas / Descanso 7d";
-        clockSub = maxRest7dHours < 36 ? `Descanso máx 7d: ${maxRest7dHours}h (< 36h)` : "Excede límite horas de vuelo 5d/10d/Mes";
+        clockSub = maxRest7dHours < 36
+          ? `Descanso máx 7d: ${maxRest7dHours}h (< 36h)`
+          : (min90d >= DAN135.MAX_90D_MIN
+            ? `Excede 270h en 90 días (${formatHoursDecimal(min90d)})`
+            : "Excede límite horas de vuelo 5d/10d/Mes");
       }
 
       // Si está DISPONIBLE pero tiene restricciones funcionales Clase B, Day 5 warning, o algún material vencido en vista TODOS
@@ -2113,22 +2577,39 @@
         clockSub = notes.join(" · ");
       }
 
+      // Piloto sin habilitación de tipo en el material filtrado: no corresponde
+      // mostrarlo ni como disponible ni como bloqueado, sino fuera de esa flota.
+      const noHabilitado = matFilter !== "TODOS" && !pilotMatchesMaterial(pilot, matFilter);
+      if (noHabilitado) {
+        category = "NO HABILITADO";
+        statusRank = 9;
+        isImmediate = false;
+        badgeText = "NO HABILITADO";
+        badgeClass = "st-na";
+        takeoffSub = `Sin habilitación de tipo en ${matFilter === "A109" ? "A109S/SP" : matFilter}`;
+        clockMain = "Fuera de esta flota";
+        clockSub = `Habilitado en: ${pilot.hab.join(" / ") || "—"}`;
+      }
+
       // Cálculo final de Próximo Despegue = Hora de Presentación Disponible + 60 min
       const nextTakeoffMs = presentacionMs + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
-      const takeoffTimestamp = (category === "BLOQUEADO" && (quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired || limitExceeded))
+      const takeoffTimestamp = (noHabilitado || (category === "BLOQUEADO" && (quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired || limitExceeded)))
         ? Number.MAX_SAFE_INTEGER
         : (isImmediate ? 0 : nextTakeoffMs);
 
-      const takeoffMain = takeoffTimestamp === Number.MAX_SAFE_INTEGER
-        ? "No Disponible"
-        : (isImmediate
-          ? `Inmediato +1h (${formatCltShortTime(nextTakeoffMs)} CLT)`
-          : formatCltDateTime(nextTakeoffMs));
+      const takeoffMain = noHabilitado
+        ? "—"
+        : (takeoffTimestamp === Number.MAX_SAFE_INTEGER
+          ? "No Disponible"
+          : (isImmediate
+            ? `Inmediato +1h (${formatCltShortTime(nextTakeoffMs)} CLT)`
+            : formatCltDateTime(nextTakeoffMs)));
 
       return {
         pilot,
         effectiveRole,
         category,
+        noHabilitado,
         statusRank,
         presentacionMs,
         nextTakeoffMs,
@@ -2256,6 +2737,12 @@
     /* =========================================================================
        9. RENDERIZADO PRINCIPAL DEL DASHBOARD Y SUB-VISTAS
        ========================================================================= */
+    let _renderTimer = null;
+    function debouncedRender() {
+      clearTimeout(_renderTimer);
+      _renderTimer = setTimeout(renderDashboard, 220);
+    }
+
     function renderDashboard() {
       const evalMs = getEvalTimestampMs();
       const query = document.getElementById("searchPilotInput").value.trim().toLowerCase();
@@ -2304,6 +2791,9 @@
         })
       );
 
+      // La tabla lista solo a los tripulantes habilitados en el material filtrado.
+      // El estado NO HABILITADO sigue existiendo para el validador de asignación
+      // y la ficha del piloto, pero no ocupa filas aquí.
       const tbody = document.getElementById("crewTableBody");
       if (filteredRows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No hay tripulantes en esta categoría para el material seleccionado.</td></tr>`;
@@ -2319,7 +2809,7 @@
           const r90Red = e.recent90d.redMaterials.length;
           const r90Yel = e.recent90d.yellowMaterials.length;
           const chip90 = r90Red > 0
-            ? `<span class="c-chip c-chip-err">90d: ${e.recent90d.redMaterials.join("/")} VENC</span>`
+            ? `<span class="c-chip c-chip-err">90d: ${e.recent90d.redMaterials.join("/")} INCOMPL.</span>`
             : (r90Yel > 0
               ? `<span class="c-chip c-chip-warn">90d: ${e.recent90d.yellowMaterials.join("/")} Próx</span>`
               : `<span class="c-chip c-chip-ok">90d: OK</span>`);
@@ -2336,7 +2826,7 @@
                 : `<span class="c-chip c-chip-ok">Hab: Vigentes</span>`));
 
           const chipConsec = e.consec.isBlocked
-            ? `<span class="c-chip c-chip-err">Jorn: ${e.consec.badgeText}</span>`
+            ? `<span class="c-chip c-chip-err">Jorn: ${esc(e.consec.badgeText)}</span>`
             : (e.consec.state === "YELLOW_DAY5" && !e.consec.authRecord
               ? `<span class="c-chip c-chip-warn">Jorn: Día 5/5 (Alerta 6°)</span>`
               : `<span class="c-chip c-chip-ok">Jorn: ${e.consec.activeStreak}d consec.</span>`);
@@ -2358,14 +2848,14 @@
                 </div>
               </td>
               <td><div class="mat-tags">${matTagsHtml}</div></td>
-              <td><span class="status-pill ${e.badgeClass}">${e.badgeText}</span></td>
+              <td><span class="status-pill ${e.badgeClass}">${esc(e.badgeText)}</span></td>
               <td>
-                <div class="avail-main">${e.takeoffMain}</div>
-                <div class="avail-sub">${e.takeoffSub}</div>
+                <div class="avail-main">${esc(e.takeoffMain)}</div>
+                <div class="avail-sub">${esc(e.takeoffSub)}</div>
               </td>
               <td>
-                <div class="avail-main">${e.clockMain}</div>
-                <div class="avail-sub">${e.clockSub}</div>
+                <div class="avail-main">${esc(e.clockMain)}</div>
+                <div class="avail-sub">${esc(e.clockSub)}</div>
               </td>
               <td>
                 <div class="compliance-badges">
@@ -2446,29 +2936,36 @@
 
       const tbody = document.getElementById("recent90dTableBody");
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">No hay registros para los filtros seleccionados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">No hay registros para los filtros seleccionados.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map(({ pilot, item }) => {
         const badgeCls = item.status === "GREEN" ? "st-ok" : (item.status === "YELLOW" ? "st-warn" : "st-alert");
-        const toDateStr = item.lastTakeoffMs ? `${msToLocalISODate(item.lastTakeoffMs)} <span style="color:var(--text-muted); font-size:10.5px;">(${item.takeoffSource})</span>` : `<span style="color:#F87171;">Sin registro</span>`;
-        const ldDateStr = item.lastLandingMs ? `${msToLocalISODate(item.lastLandingMs)} <span style="color:var(--text-muted); font-size:10.5px;">(${item.landingSource})</span>` : `<span style="color:#F87171;">Sin registro</span>`;
+        const need = item.needed || 3;
+        const cuenta = (n) => `<strong style="font-size:13px; color:${n >= need ? "#4ADE80" : "#F87171"};">${n}</strong><span style="color:var(--text-muted);"> / ${need}</span>`;
+        const toDateStr = item.lastTakeoffMs ? `${msToLocalISODate(item.lastTakeoffMs)} <span style="color:var(--text-muted); font-size:10.5px;">(${item.daysSinceTakeoff}d · ${esc(item.takeoffSource)})</span>` : `<span style="color:#F87171;">Sin registro</span>`;
+        const ldDateStr = item.lastLandingMs ? `${msToLocalISODate(item.lastLandingMs)} <span style="color:var(--text-muted); font-size:10.5px;">(${item.daysSinceLanding}d · ${esc(item.landingSource)})</span>` : `<span style="color:#F87171;">Sin registro</span>`;
+        const vigStr = item.expiryMs
+          ? `${msToLocalISODate(item.expiryMs)} <span style="color:var(--text-muted); font-size:10.5px;">(${item.daysToExpiry}d)</span>`
+          : `<span style="color:var(--text-muted);">—</span>`;
+        const faltan = `${Math.max(0, need - item.takeoffCount)} desp · ${Math.max(0, need - item.landingCount)} aterr`;
         const impact = item.status === "RED"
-          ? `<span style="color:#F87171; font-weight:700;">Bloqueado en ${item.material} (no afecta otros materiales)</span>`
+          ? `<span style="color:#F87171; font-weight:700;">Bloqueado en ${item.material} · faltan ${faltan}</span>`
           : (item.status === "YELLOW"
-            ? `<span style="color:#FBBF24; font-weight:700;">Habilitado · Programar vuelo antes de 90d</span>`
+            ? `<span style="color:#FBBF24; font-weight:700;">Habilitado · programar antes del vencimiento</span>`
             : `<span style="color:#4ADE80;">Habilitado para operar ${item.material}</span>`);
 
         return `
           <tr>
             <td><strong>${pilot.displayName}</strong> <span style="color:var(--text-muted);">(${pilot.ini})</span></td>
-            <td><span class="mat-tag">${item.material}</span></td>
+            <td><span class="mat-tag">${esc(item.material)}</span></td>
+            <td class="text-center">${cuenta(item.takeoffCount)}</td>
+            <td class="text-center">${cuenta(item.landingCount)}</td>
             <td>${toDateStr}</td>
-            <td><strong>${item.daysSinceTakeoff !== null ? item.daysSinceTakeoff + " días" : "-"}</strong></td>
             <td>${ldDateStr}</td>
-            <td><strong>${item.daysSinceLanding !== null ? item.daysSinceLanding + " días" : "-"}</strong></td>
-            <td><span class="status-pill ${badgeCls}">${item.statusLabel}</span></td>
+            <td>${vigStr}</td>
+            <td><span class="status-pill ${badgeCls}">${esc(item.statusLabel)}</span></td>
             <td>${impact}</td>
           </tr>
         `;
@@ -2501,6 +2998,7 @@
       saveBaseline90dStore(store);
       closeModal("modalBaseline90d");
       renderDashboard();
+      mostrarToast("Fecha base registrada", "ok");
       await writeOpsConfigJson("entrenamiento_90d_base.json", store);
     }
 
@@ -2514,6 +3012,10 @@
     }
 
     function renderQualificationsTab() {
+      // El refresco automático reconstruía la grilla entera y borraba lo que el
+      // despachador estaba tecleando. Si hay foco dentro, se pospone.
+      const gridEl = document.getElementById("qualCardsGrid");
+      if (gridEl && document.activeElement && gridEl.contains(document.activeElement)) return;
       const evalMs = getEvalTimestampMs();
       const pilotIni = document.getElementById("qualPilotSelect").value || PILOTOS_DB[0].ini;
       const pilot = PILOTOS_DB.find(p => p.ini === pilotIni) || PILOTOS_DB[0];
@@ -2551,28 +3053,28 @@
           <div class="qual-card ${cardCls}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <div>
-                <div style="font-weight:800; font-size:13px; color:#FFF;">${item.label}</div>
+                <div style="font-weight:800; font-size:13px; color:#FFF;">${esc(item.label)}</div>
                 ${catTag}
               </div>
-              <span class="status-pill ${pillCls}">${item.stateLabel}</span>
+              <span class="status-pill ${pillCls}">${esc(item.stateLabel)}</span>
             </div>
             <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#CBD5E1; cursor:pointer;">
-              <input type="checkbox" style="width:auto;" ${item.applies ? "checked" : ""} onchange="toggleQualApplies('${pilot.ini}', ${idx}, this.checked)" />
+              <input type="checkbox" style="width:auto;" ${item.applies ? "checked" : ""} onchange="toggleQualApplies('${escJs(pilot.ini)}', ${idx}, this.checked)" />
               Habilitación aplicable / activa en perfil
             </label>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; ${!item.applies ? "opacity:0.45; pointer-events:none;" : ""}">
               <div class="form-field">
                 <label>Último Examen / Eval.</label>
-                <input type="date" value="${item.examDate || ""}" onchange="updateQualField('${pilot.ini}', ${idx}, 'examDate', this.value)" />
+                <input type="date" value="${esc(item.examDate || "")}" onchange="updateQualField('${escJs(pilot.ini)}', ${idx}, 'examDate', this.value)" />
               </div>
               <div class="form-field">
                 <label>Fecha Vencimiento</label>
-                <input type="date" value="${item.expiryDate || ""}" onchange="updateQualField('${pilot.ini}', ${idx}, 'expiryDate', this.value)" />
+                <input type="date" value="${esc(item.expiryDate || "")}" onchange="updateQualField('${escJs(pilot.ini)}', ${idx}, 'expiryDate', this.value)" />
               </div>
             </div>
             <div class="form-field" style="${!item.applies ? "opacity:0.45; pointer-events:none;" : ""}">
               <label>Observaciones</label>
-              <input type="text" value="${item.notes || ""}" placeholder="Observaciones..." onchange="updateQualField('${pilot.ini}', ${idx}, 'notes', this.value)" />
+              <input type="text" value="${esc(item.notes || "")}" placeholder="Observaciones..." onchange="updateQualField('${escJs(pilot.ini)}', ${idx}, 'notes', this.value)" />
             </div>
           </div>
         `;
@@ -2584,9 +3086,8 @@
       if (store[pilotIni] && store[pilotIni][idx]) {
         store[pilotIni][idx].applies = checked;
         if (checked && !store[pilotIni][idx].expiryDate) {
-          const d = new Date();
-          d.setFullYear(d.getFullYear() + 1);
-          store[pilotIni][idx].expiryDate = d.toISOString().slice(0, 10);
+          const t = cltParts(Date.now());
+          store[pilotIni][idx].expiryDate = `${t.year + 1}-${_pad2(t.month)}-${_pad2(t.day)}`;
         }
         saveQualificationsStore(store);
         renderDashboard();
@@ -2612,11 +3113,11 @@
         const fmt = (item) => {
           if (!item || !item.applies) return `<span style="color:var(--text-muted);">N/A</span>`;
           const cls = item.state === "EXPIRED" ? "st-alert" : (item.state === "WARN" ? "st-warn" : "st-ok");
-          return `<span class="status-pill ${cls}">${item.expiryDate || "-"}</span>`;
+          return `<span class="status-pill ${cls}">${esc(item.expiryDate) || "-"}</span>`;
         };
         const trSummary = q.items.filter(x => x.key.startsWith("TR_")).map(tr => {
           const cls = tr.state === "EXPIRED" ? "c-chip-err" : (tr.state === "WARN" ? "c-chip-warn" : "c-chip-ok");
-          return `<span class="c-chip ${cls}">${tr.material}: ${tr.expiryDate || "-"}</span>`;
+          return `<span class="c-chip ${cls}">${esc(tr.material)}: ${esc(tr.expiryDate) || "-"}</span>`;
         }).join(" ");
 
         return `
@@ -2670,7 +3171,7 @@
         return `
           <tr>
             <td><strong>${e.pilot.displayName}</strong> <span style="color:var(--text-muted);">(${e.pilot.ini})</span></td>
-            <td><strong style="font-size:14px;">${c.activeStreak}</strong> días</td>
+            <td><strong style="font-size:14px;">${c.activeStreak}</strong> días${c.isBlocked && c.restFromStreak ? ` <span style="color:var(--text-muted); font-size:10.5px;">(tras ${c.restFromStreak})</span>` : ""}</td>
             <td>${c.seqStartDate || "-"}</td>
             <td>${c.regimeLabel}</td>
             <td><span class="status-pill ${c.badgeClass}">${c.badgeText}</span></td>
@@ -2691,11 +3192,11 @@
           const p = PILOTOS_DB.find(x => x.ini === a.pilotIni);
           return `
             <tr>
-              <td>${a.authorizedAt}</td>
+              <td>${esc(a.authorizedAt)}</td>
               <td><strong>${p ? p.displayName : a.pilotIni}</strong></td>
-              <td>${a.seqStartDate}</td>
+              <td>${esc(a.seqStartDate)}</td>
               <td><span class="status-pill st-warn">Régimen 6–10d Autorizado</span></td>
-              <td>${a.note || "Autorización operacional"}</td>
+              <td>${esc(a.note) || "Autorización operacional"}</td>
               <td><button class="btn btn-sm" onclick="revokeConsecAuth(${idx})" title="Revocar autorización">✕</button></td>
             </tr>
           `;
@@ -2714,7 +3215,7 @@
         list.unshift({
           pilotIni,
           seqStartDate,
-          authorizedAt: new Date().toISOString().replace("T", " ").slice(0, 16) + " CLT",
+          authorizedAt: `${cltTodayISO()} ${formatCltShortTime(Date.now())} CLT`,
           authorizedBy: "Despacho / Ops",
           note: reason
         });
@@ -2751,7 +3252,7 @@
       const funcReq = document.getElementById("valFuncReq").value;
       const pilot = PILOTOS_DB.find(p => p.ini === pilotIni) || PILOTOS_DB[0];
 
-      const takeoffTargetMs = new Date(`${dateISO}T${timeStr}:00`).getTime();
+      const takeoffTargetMs = cltToMs(dateISO, timeStr);
       const presentationTargetMs = takeoffTargetMs - 60 * 60000;
       const st = computePilotStatus(pilot, presentationTargetMs, mat);
 
@@ -2776,8 +3277,8 @@
 
       // 4. Entrenamiento reciente 90 días
       const r90 = st.recent90d.perMaterial[mat];
-      if (r90 && r90.status === "RED") errors.push(`Desentrenado >90 días en ${mat} (${r90.statusLabel}).`);
-      if (r90 && r90.status === "YELLOW") warnings.push(`Actividad reciente en ${mat} próxima a vencer (${r90.statusLabel}).`);
+      if (r90 && r90.status === "RED") errors.push(`Experiencia reciente insuficiente en ${mat}: ${r90.takeoffCount}/${r90.needed} despegues y ${r90.landingCount}/${r90.needed} aterrizajes en 90 días.`);
+      if (r90 && r90.status === "YELLOW") warnings.push(`Experiencia reciente en ${mat} próxima a caducar (${r90.statusLabel}).`);
 
       // 5. Descanso y Próximo Despegue
       if (st.category === "EN PSV" || st.category === "EN DESCANSO") {
@@ -2797,13 +3298,13 @@
       if (errors.length > 0) {
         box.innerHTML = `
           <div style="color:#F87171; font-weight:800; font-size:13px; margin-bottom:6px;">⛔ ASIGNACIÓN BLOQUEADA (${pilot.displayName} — ${mat})</div>
-          <ul style="margin:0; padding-left:18px; color:#FCA5A5;">${errors.map(x => `<li>${x}</li>`).join("")}</ul>
-          ${warnings.length > 0 ? `<div style="margin-top:8px; color:#FBBF24; font-size:11.5px;">Advertencias: ${warnings.join(" · ")}</div>` : ""}
+          <ul style="margin:0; padding-left:18px; color:#FCA5A5;">${errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          ${warnings.length > 0 ? `<div style="margin-top:8px; color:#FBBF24; font-size:11.5px;">Advertencias: ${esc(warnings.join(" · "))}</div>` : ""}
         `;
       } else if (warnings.length > 0) {
         box.innerHTML = `
           <div style="color:#FBBF24; font-weight:800; font-size:13px; margin-bottom:6px;">⚠️ ASIGNACIÓN SUJETA A CONFIRMACIÓN / ADVERTENCIA</div>
-          <ul style="margin:0; padding-left:18px; color:#FDE68A;">${warnings.map(x => `<li>${x}</li>`).join("")}</ul>
+          <ul style="margin:0; padding-left:18px; color:#FDE68A;">${warnings.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           ${st.consec.activeStreak === 5 && !st.consec.authRecord ? `<div style="margin-top:10px;"><button class="btn btn-sm btn-amber" onclick="authorizeSixthDayPrompt('${pilot.ini}', '${st.consec.seqStartDate}').then(()=>runAssignmentValidationPreview())">Autorizar 6° Día Consecutivo</button></div>` : ""}
         `;
       } else {
@@ -2831,19 +3332,20 @@
           <div class="qual-card">
             <div class="section-label">ESTADO Y PRÓXIMO DESPEGUE</div>
             <div><span class="status-pill ${st.badgeClass}">${st.badgeText}</span></div>
-            <div style="font-weight:800; font-size:13px; margin-top:4px;">${st.takeoffMain}</div>
-            <div style="font-size:11px; color:var(--text-muted);">${st.takeoffSub}</div>
+            <div style="font-weight:800; font-size:13px; margin-top:4px;">${esc(st.takeoffMain)}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${esc(st.takeoffSub)}</div>
           </div>
           <div class="qual-card">
             <div class="section-label">JORNADAS CONSECUTIVAS (LEY 20.321)</div>
-            <div><span class="status-pill ${st.consec.badgeClass}">${st.consec.badgeText}</span></div>
+            <div><span class="status-pill ${st.consec.badgeClass}">${esc(st.consec.badgeText)}</span></div>
             <div style="font-size:11.5px; margin-top:4px;"><strong>${st.consec.activeStreak}</strong> días acumulados · Inicio: ${st.consec.seqStartDate || "-"}</div>
-            <div style="font-size:11px; color:var(--text-muted);">${st.consec.nextRestRequiredText}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${esc(st.consec.nextRestRequiredText)}</div>
           </div>
           <div class="qual-card">
             <div class="section-label">SALDOS DAN 135</div>
             <div style="font-size:11.5px;">5d: <strong>${formatHoursDecimal(st.rem5d)}</strong> disp. · 10d: <strong>${formatHoursDecimal(st.rem10d)}</strong> disp.</div>
             <div style="font-size:11.5px;">Mes: <strong>${formatHoursDecimal(st.remMonth)}</strong> disp. (100h)</div>
+            <div style="font-size:11.5px;">90d: <strong>${formatHoursDecimal(st.rem90d)}</strong> disp. (270h)</div>
             <div style="font-size:11.5px;">Descanso máx 7d: <strong>${st.maxRest7dHours}h</strong></div>
           </div>
         </div>
@@ -2851,13 +3353,15 @@
         <div class="section-label">ENTRENAMIENTO RECIENTE 90 DÍAS POR MATERIAL</div>
         <div class="table-scroll" style="margin-bottom:14px;">
           <table>
-            <thead><tr><th>Material</th><th>Últ. Despegue</th><th>Últ. Aterrizaje</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Material</th><th>Desp. / Aterr. (90d)</th><th>Últ. Despegue</th><th>Últ. Aterrizaje</th><th>Vigente hasta</th><th>Estado</th></tr></thead>
             <tbody>
               ${st.recent90d.entries.map(r => `
                 <tr>
-                  <td><strong>${r.material}</strong></td>
+                  <td><strong>${esc(r.material)}</strong></td>
+                  <td><strong style="color:${r.takeoffCount >= r.needed && r.landingCount >= r.needed ? "#4ADE80" : "#F87171"};">${r.takeoffCount} / ${r.landingCount}</strong> <span style="color:var(--text-muted);">(mín. ${r.needed})</span></td>
                   <td>${r.lastTakeoffMs ? msToLocalISODate(r.lastTakeoffMs) + ` (${r.daysSinceTakeoff}d)` : "Sin registro"}</td>
                   <td>${r.lastLandingMs ? msToLocalISODate(r.lastLandingMs) + ` (${r.daysSinceLanding}d)` : "Sin registro"}</td>
+                  <td>${r.expiryMs ? msToLocalISODate(r.expiryMs) : "—"}</td>
                   <td><span class="status-pill ${r.status === "GREEN" ? "st-ok" : (r.status === "YELLOW" ? "st-warn" : "st-alert")}">${r.statusLabel}</span></td>
                 </tr>
               `).join("")}
@@ -2872,10 +3376,10 @@
             <tbody>
               ${st.quals.items.filter(q => q.applies).map(q => `
                 <tr>
-                  <td><strong>${q.label}</strong></td>
+                  <td><strong>${esc(q.label)}</strong></td>
                   <td>${q.category === "A" ? "Clase A (Bloqueo)" : "Clase B (Func.)"}</td>
-                  <td>${q.examDate || "-"}</td>
-                  <td>${q.expiryDate || "-"}</td>
+                  <td>${esc(q.examDate) || "-"}</td>
+                  <td>${esc(q.expiryDate) || "-"}</td>
                   <td><span class="status-pill ${q.state === "EXPIRED" ? "st-alert" : (q.state === "WARN" ? "st-warn" : "st-ok")}">${q.stateLabel}</span></td>
                 </tr>
               `).join("")}
@@ -2892,6 +3396,12 @@
     function toggleExternalHoursField() {
       const val = document.getElementById("actType").value;
       document.getElementById("extHoursWrap").style.display = val.includes("Externo") ? "block" : "none";
+      const ptWrap = document.getElementById("partTimeWrap");
+      if (ptWrap) {
+        const aplica = isServiceActivityType(val);
+        ptWrap.style.display = aplica ? "block" : "none";
+        if (!aplica) { const cb = document.getElementById("actPartTime"); if (cb) cb.checked = false; }
+      }
     }
 
     async function saveCrewActivity() {
@@ -2905,9 +3415,15 @@
       const extHoursStr = document.getElementById("actExtHours").value;
 
       if (!sDate || !sTime || !eDate || !eTime) { alert("Complete fecha y hora de inicio y término."); return; }
-      const startMs = new Date(`${sDate}T${sTime}:00`).getTime();
-      const endMs = new Date(`${eDate}T${eTime}:00`).getTime();
+      const startMs = cltToMs(sDate, sTime);
+      const endMs = cltToMs(eDate, eTime);
       if (endMs <= startMs) { alert("La fecha/hora de término debe ser posterior al inicio."); return; }
+      const DIAS_MAX_ACTIVIDAD = 60;
+      const duracionDias = (endMs - startMs) / 86400000;
+      if (duracionDias > DIAS_MAX_ACTIVIDAD) {
+        alert(`La actividad duraría ${Math.round(duracionDias)} días. Revisa las fechas: el máximo admitido es ${DIAS_MAX_ACTIVIDAD} días.`);
+        return;
+      }
 
       const pilot = PILOTOS_DB.find(p => p.ini === pilotIni);
 
@@ -2928,11 +3444,15 @@
       }
 
       const extFlightMin = type.includes("Externo") ? (parseHHMMToMin(extHoursStr) || 0) : 0;
+      const ptCb = document.getElementById("actPartTime");
+      const partTime = !!(ptCb && ptCb.checked && isServiceActivityType(type));
       const list = getActivities();
-      list.unshift({ id: "ACT_" + Date.now(), pilotIni, type, startMs, endMs, note, extFlightMin });
+      list.unshift({ id: "ACT_" + Date.now(), pilotIni, type, startMs, endMs, note, extFlightMin, partTime });
       saveActivities(list);
       document.getElementById("actNote").value = "";
+      if (ptCb) ptCb.checked = false;
       renderDashboard();
+      mostrarToast(`Actividad registrada para ${esc(pilot ? pilot.displayName : pilotIni)}`, "ok");
       await writeOpsConfigJson("tripulacion_eventos.json", list);
     }
 
@@ -2959,10 +3479,10 @@
         return `
           <div class="block-item">
             <div>
-              <strong>${p ? p.displayName : a.pilotIni}</strong> — ${a.type}<br>
-              <span style="color:var(--text-muted); font-size:10.5px;">Hasta ${endStr}${a.note ? " · " + a.note : ""}</span>
+              <strong>${esc(p ? p.displayName : a.pilotIni)}</strong> — ${esc(a.type)}${a.partTime ? ' <span class="c-chip c-chip-ok">parcial</span>' : ''}<br>
+              <span style="color:var(--text-muted); font-size:10.5px;">Hasta ${endStr}${a.note ? " · " + esc(a.note) : ""}</span>
             </div>
-            <button class="btn btn-sm" onclick="deleteActivity('${a.id}')" title="Eliminar bloqueo">✕</button>
+            <button class="btn btn-sm" onclick="deleteActivity('${escJs(a.id)}')" title="Eliminar bloqueo">✕</button>
           </div>
         `;
       }).join("");
@@ -2979,24 +3499,24 @@
       } else {
         tbody.innerHTML = list.map(f => {
           const crewLabel = [
-            f.picIni ? `PIC: ${f.picIni}` : "",
-            f.sicIni ? `SIC: ${f.sicIni}` : "",
-            f.refIni ? `Ref: ${f.refIni}` : ""
-          ].filter(Boolean).join(" · ") || (f.crew || []).join(" / ");
+            f.picIni ? `PIC: ${esc(f.picIni)}` : "",
+            f.sicIni ? `SIC: ${esc(f.sicIni)}` : "",
+            f.refIni ? `Ref: ${esc(f.refIni)}` : ""
+          ].filter(Boolean).join(" · ") || (f.crew || []).map(esc).join(" / ");
 
           const stateLabel = f.isClosed ? "COMPLETADO" : (f.planState || "ABIERTO");
           const stateClass = f.isClosed ? "st-ok" : "st-psv";
           const folderBtn = f.driveFolderUrl
-            ? `<a href="${f.driveFolderUrl}" target="_blank" class="btn btn-sm btn-blue">📂 Drive</a>`
-            : `<button class="btn btn-sm" onclick="deleteSingleFlight('${f.id}')">✕</button>`;
+            ? `<a href="${escUrl(f.driveFolderUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-blue">📂 Drive</a>`
+            : `<button class="btn btn-sm" onclick="deleteSingleFlight('${escJs(f.id)}')">✕</button>`;
 
           return `
             <tr>
-              <td><strong>${f.pov}</strong></td>
-              <td>${f.material ? `${f.material} · ` : ""}${f.aircraft}</td>
-              <td>${f.route || "-"}</td>
+              <td><strong>${esc(f.pov)}</strong></td>
+              <td>${f.material ? `${esc(f.material)} · ` : ""}${esc(f.aircraft)}</td>
+              <td>${esc(f.route) || "-"}</td>
               <td>${crewLabel}</td>
-              <td><span class="status-pill ${stateClass}">${stateLabel}</span></td>
+              <td><span class="status-pill ${stateClass}">${esc(stateLabel)}</span></td>
               <td>${formatCltDateTime(f.startMs)}</td>
               <td>${f.isClosed ? formatCltDateTime(f.endMs) : `Est. ${formatCltDateTime(f.endMs)}`}</td>
               <td>${folderBtn}</td>
@@ -3015,8 +3535,8 @@
 
     function exportSigoCSV() {
       const evalMs = getEvalTimestampMs();
-      const d = new Date(evalMs);
-      const monthLabel = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const dp = cltParts(evalMs);
+      const monthLabel = `${dp.year}-${_pad2(dp.month)}`;
 
       const headers = [
         "Mes", "Iniciales", "Apellido_Nombre", "Funcion", "RUT", "Licencia", "Materiales",
@@ -3047,7 +3567,7 @@
       const t = document.getElementById("evalTime").value;
       if (d && t) {
         useLiveClock = false;
-        customEvalMs = new Date(`${d}T${t}:00`).getTime();
+        customEvalMs = cltToMs(d, t);
         renderDashboard();
       }
     }
@@ -3065,17 +3585,18 @@
     function saveClientIdConfig() {
       localStorage.setItem(KEYS.CLIENT_ID, document.getElementById("clientIdInput").value.trim());
       closeModal("modalConfig");
+      mostrarToast("Client ID guardado", "ok");
     }
 
     function clearAllLocalData() {
-      if (confirm("¿Eliminar todos los vuelos, bloqueos y configuraciones locales en caché?")) {
-        localStorage.removeItem(KEYS.FLIGHTS);
-        localStorage.removeItem(KEYS.ACTIVITIES);
-        localStorage.removeItem(KEYS.CONSEC_AUTH);
-        closeModal("modalConfig");
-        closeModal("modalPovs");
-        renderDashboard();
-      }
+      if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
+      [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS].forEach(k => localStorage.removeItem(k));
+      invalidateStore();
+      closeModal("modalConfig");
+      closeModal("modalPovs");
+      renderDashboard();
+      mostrarToast("Caché local vaciado. Sincroniza con Drive para recargar.", "ok");
     }
 
     /* =========================================================================
@@ -3096,24 +3617,54 @@
       document.getElementById("excPic").value = "FE";
       document.getElementById("excFo").value = "JO";
 
-      const now = new Date();
-      const todayISO = now.toISOString().slice(0, 10);
-      const tomorrowISO = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+      const todayISO = cltTodayISO();
+      const tomorrowISO = addDaysToISODate(todayISO, 1);
       document.getElementById("actStartDate").value = todayISO;
       document.getElementById("actEndDate").value = tomorrowISO;
       document.getElementById("excDate").value = todayISO;
+      toggleExternalHoursField();
 
       const savedCid = localStorage.getItem(KEYS.CLIENT_ID);
       if (savedCid) document.getElementById("clientIdInput").value = savedCid;
 
       saveFlights(getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs)));
 
+      // Cerrar modales con Escape o pulsando fuera de la tarjeta.
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape") return;
+        const abierto = document.querySelector(".modal-backdrop.open");
+        if (abierto) abierto.classList.remove("open");
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(bd => {
+        bd.addEventListener("mousedown", (ev) => { if (ev.target === bd) bd.classList.remove("open"); });
+      });
+
+      // Avisar si quedan cambios sin subir a Drive al cerrar la pestaña.
+      window.addEventListener("beforeunload", (ev) => {
+        if (!hayEscriturasPendientes()) return;
+        ev.preventDefault();
+        ev.returnValue = "";
+      });
+
+      // El dashboard trabaja solo en línea: avisar cuando se cae la conexión.
+      const avisarRed = () => {
+        if (navigator.onLine) {
+          setSyncBanner("Conexión restablecida · sincroniza para actualizar", "warn");
+        } else {
+          setSyncBanner("⚠ Sin conexión · los datos en pantalla pueden estar desactualizados", "error");
+          mostrarToast("Sin conexión a internet. El dashboard necesita red para leer y escribir en Drive.", "error");
+        }
+      };
+      window.addEventListener("online", avisarRed);
+      window.addEventListener("offline", avisarRed);
+      if (!navigator.onLine) avisarRed();
+
       updateClockTick();
       updateSortIndicators();
-      setInterval(() => {
-        updateClockTick();
-        if (useLiveClock) renderDashboard();
-      }, 30000);
+      // Reloj y recálculo en intervalos distintos: el reloj muestra minutos y
+      // antes se atrasaba hasta 30 s esperando al render pesado.
+      setInterval(updateClockTick, 10000);
+      setInterval(() => { if (useLiveClock) renderDashboard(); }, 30000);
 
       renderDashboard();
     });
