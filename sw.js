@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerocardal-pwa-v3';
+const CACHE_NAME = 'aerocardal-pwa-v4';
 
 // Imprescindible: si falla, la instalación falla (así no queda una app "offline" rota)
 const CRITICAL = ['./index.html'];
@@ -19,8 +19,10 @@ self.addEventListener('install', (event) => {
     results.forEach((r, i) => {
       if (r.status === 'rejected') console.warn('No se pudo cachear:', OPTIONAL[i]);
     });
+    // skipWaiting despues de poblar la cache: si se activa antes, el activate
+    // borra las caches viejas mientras la nueva todavia esta a medias.
+    await self.skipWaiting();
   })());
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -38,13 +40,23 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   if (req.url.includes('googleapis.com') || req.url.includes('accounts.google.com')) return;
 
+  // El dashboard de Control Operacional y Planificacion trabajan SOLO EN LINEA:
+  // se dejan pasar directo a la red para que nunca se sirva una version cacheada
+  // ni el fallback a index.html del EFB cuando no hay conexion.
+  const SOLO_ONLINE = ['dashboard.html', 'planificacion.html'];
+  if (SOLO_ONLINE.some((n) => req.url.includes(n))) return;
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(req, { ignoreSearch: true });
 
     const network = fetch(req)
       .then((res) => {
-        if (res && res.ok) cache.put(req, res.clone());
+        // cache.put rechaza las respuestas 206 (contenido parcial), que pasan el
+        // filtro res.ok: sin el catch quedaba una promesa sin manejar en consola.
+        if (res && res.ok && res.status !== 206) {
+          cache.put(req, res.clone()).catch(() => {});
+        }
         return res;
       })
       .catch(() => null);
