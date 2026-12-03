@@ -809,6 +809,7 @@ window.addEventListener('DOMContentLoaded', () => {
     updateFontScaleBtn(localStorage.getItem('aerocardal_font_scale') || '100');
     initAutoAdvance();
     initModalSignaturePad();
+    initGuardaPov();
 });
 
 // ==========================================
@@ -1108,7 +1109,7 @@ async function enviarDespachos(pov, driveLink, pdfs) {
     });
     const bodyText = `Link respaldo consolidado Drive: ${driveLink}`;
     const envios = [
-        { k: 'plan', pdf: pdfs.plan, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
+        { k: 'plan', pdf: pdfs.plan, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM, operaciones@aerocardal.com',
           subj: `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, file: `POV_${pov}_PLAN.pdf` },
         { k: 'sms', pdf: pdfs.sms, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
           subj: smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`, file: `POV_${pov}_SMS.pdf` },
@@ -1780,6 +1781,45 @@ function focusNextField(currentEl) {
     if (next.tagName === 'INPUT' && (next.type === 'text' || next.type === 'number') && next.value && next.dataset.manual === 'false') {
         try { next.select(); } catch (_) {}
     }
+}
+
+// ==========================================
+// GUARDA AL CAMBIAR DE P.O.V. SIN HABER SUBIDO EL ANTERIOR
+// El iPad guarda un solo vuelo: empezar otro encima pisa el que no se subio.
+// ==========================================
+const CAMPOS_CON_CONTENIDO = ['dest','time_out','time_off','time_on','time_in','horo_bot','horo_top','fuel_on','fuel_off','pax','folio'];
+
+function vueloTieneDatos() {
+    if (val('m_firma_data')) return true;
+    // 'desde' del primer tramo queda fuera a proposito: viene con SCEL por defecto
+    // en un vuelo recien empezado y no significa que haya contenido real.
+    return legIds.some(id => CAMPOS_CON_CONTENIDO.some(f => val(`m_t${id}_${f}`).trim() !== ''));
+}
+
+function initGuardaPov() {
+    const inp = el('m_pov');
+    if (!inp) return;
+    let previo = inp.value;
+    inp.addEventListener('focus', () => { previo = inp.value; });
+    inp.addEventListener('change', () => {
+        const anterior = (previo || '').trim().toUpperCase();
+        const nuevo = inp.value.trim().toUpperCase();
+        if (!anterior || anterior === nuevo || vueloCerrado || haSidoGuardado || !vueloTieneDatos()) {
+            previo = inp.value;
+            return;
+        }
+        const seguir = confirm(
+            `⚠️ El P.O.V. ${anterior} todavía no se ha guardado en Google Drive.\n\n` +
+            `Este iPad guarda un solo vuelo: si empiezas otro, el anterior se pierde y no se puede recuperar.\n\n` +
+            `Presiona Cancelar para volver al P.O.V. ${anterior} y guardarlo con 💾 Guardar.\n\n` +
+            `¿Deseas continuar de todos modos?`);
+        if (!seguir) {
+            inp.value = previo;
+            triggerUpdate();
+            return;
+        }
+        previo = inp.value;
+    });
 }
 
 function initAutoAdvance() {
