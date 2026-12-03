@@ -92,7 +92,7 @@ VARIABLES Y ESTILOS MODO DÍA (DEFAULT) Y MODO NOCHE
   --pov-shadow: 0 0 5px rgba(96,165,250,0.4);
 }
 
-- { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 body { margin: 0; padding: 0; background-color: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; transition: background-color 0.3s, color 0.3s;}
 
 /* =======================================================
@@ -839,7 +839,9 @@ function ejecutarDeshacer() {
     const toast = el('undo-toast');
     if (toast) toast.style.display = 'none';
 
-    if (snap.type === 'leg_deleted' || snap.type === 'recovery_cancelled') {
+    if (snap.type === 'leg_deleted') {
+        loadDataIntoApp(JSON.parse(snap.json));
+    } else if (snap.type === 'flight_discarded') {
         loadDataIntoApp(JSON.parse(snap.json));
     } else if (snap.type === 'signature_cleared') {
         setVal('m_firma_data', snap.firmaData);
@@ -1084,6 +1086,93 @@ async function sendGmailEmail(to, subject, body, pdfBlob, filename) {
 }
 
 // ==========================================
+// REGISTRO DE DESPACHO POR DESTINATARIO
+// ==========================================
+let despachoEstado = null;
+const DESPACHO_ROTULOS = { plan: 'Operaciones', sms: 'SMS', seg: 'Seguridad' };
+
+function despachosPendientes() {
+    if (!despachoEstado) return [];
+    return ['plan','sms','seg'].filter(k => !despachoEstado[k] || despachoEstado[k].enviado !== true);
+}
+
+// Envia solo los que no estan marcados como enviados. Graba el resultado de cada
+// uno y guarda despues de cada envio, para que un cierre forzado no borre el registro.
+async function enviarDespachos(pov, driveLink, pdfs) {
+    if (!despachoEstado) despachoEstado = {};
+    const smsSinObs = el('m_sms_sin_obs')?.checked;
+    let secSinObs = true;
+    Object.values(secManualState).forEach(st => {
+        const allItemsChecked = ['A','B','C','D','E','F','G','H','I','J','K'].every(k => st[k] === true);
+        if (!st.sinObs && !allItemsChecked) secSinObs = false;
+    });
+    const bodyText = `Link respaldo consolidado Drive: ${driveLink}`;
+    const envios = [
+        { k: 'plan', pdf: pdfs.plan, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM, operaciones@aerocardal.com',
+          subj: `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, file: `POV_${pov}_PLAN.pdf` },
+        { k: 'sms', pdf: pdfs.sms, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
+          subj: smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`, file: `POV_${pov}_SMS.pdf` },
+        { k: 'seg', pdf: pdfs.seg, to: 'jose.oyarzun@aerocardal.com, 516JOM@GMAIL.COM',
+          subj: secSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SEGURIDAD CON OBSERVACIONES)`, file: `POV_${pov}_SEG.pdf` }
+    ];
+    for (const e of envios) {
+        if (despachoEstado[e.k] && despachoEstado[e.k].enviado === true) continue;
+        if (!e.pdf) { despachoEstado[e.k] = { enviado: false, error: 'No se generó el PDF (sin páginas)' }; autoSave(); continue; }
+        mostrarCargando(`Enviando correo ${DESPACHO_ROTULOS[e.k]}...`);
+        try {
+            await sendGmailEmail(e.to, e.subj, bodyText, e.pdf, e.file);
+            despachoEstado[e.k] = { enviado: true, ts: new Date().toISOString(), error: null };
+        } catch (err) {
+            despachoEstado[e.k] = { enviado: false, error: (err && err.message) ? err.message : String(err) };
+        }
+        autoSave();
+    }
+    return despachosPendientes();
+}
+
+function mostrarModalDespachoParcial(link, pendientes) {
+    el('loading-spinner').style.display = 'none';
+    el('loading-text').innerText = "⚠️ Vuelo cerrado, pero quedaron correos sin enviar:\n"
+        + pendientes.map(k => "• " + DESPACHO_ROTULOS[k]).join("\n")
+        + "\n\nAbre el CHECKLIST PRE-CIERRE para reintentar solo los pendientes.";
+    const btn = el('btn-open-pdf');
+    if (link) { btn.style.display = 'block'; btn.onclick = () => window.open(link, '_blank'); }
+    el('btn-close-overlay').style.display = 'block';
+}
+
+async function reintentarDespachosPendientes() {
+    const pend = despachosPendientes();
+    if (pend.length === 0) { alert("✅ No quedan correos pendientes."); return; }
+    let uiPrepared = false;
+    try {
+        let pov = val('m_pov').trim().toUpperCase() || "SIN_POV";
+        mostrarCargando("Regenerando los PDF de los correos pendientes...");
+        prepareUiForPdf();
+        uiPrepared = true;
+        await new Promise(r => setTimeout(r, 800));
+        const pdfs = {
+            plan: pend.includes('plan') ? await generarPdfSilencioso('#print-folios-wrapper .pdf-page') : null,
+            sms:  pend.includes('sms')  ? await generarPdfSilencioso('#print-sms-wrapper .pdf-page')     : null,
+            seg:  pend.includes('seg')  ? await generarPdfSilencioso('#print-sec-forms-wrapper .pdf-page') : null
+        };
+        restoreUiAfterPdf();
+        uiPrepared = false;
+        const quedan = await enviarDespachos(pov, (despachoEstado && despachoEstado.driveLink) || '', pdfs);
+        autoSave();
+        triggerUpdate();
+        if (quedan.length === 0) { ocultarCargando(); alert("✅ Todos los correos pendientes fueron enviados."); }
+        else { mostrarModalDespachoParcial((despachoEstado && despachoEstado.driveLink) || '', quedan); }
+    } catch (e) {
+        if (uiPrepared) restoreUiAfterPdf();
+        console.error(e);
+        if (e.message === "SESIÓN_EXPIRADA") alert("⚠️ La sesión de Google ha caducado por seguridad. Presiona de nuevo para reactivar.");
+        else alert("❌ No se pudo reintentar el despacho:\n\n" + e.message);
+        ocultarCargando();
+        triggerUpdate();
+    }
+}
+
+// ==========================================
 // FUNCIÓN CIERRE Y DESPACHO AUTOMATIZADO
 // ==========================================
 function toggleCerrarVuelo() {
@@ -1127,6 +1216,7 @@ function toggleCerrarVuelo() {
         if (pwd === PASSWORD_REAPERTURA) {
             vueloCerrado = false;
             haSidoGuardado = false; 
+            despachoEstado = null;
             aplicarEstadoCierre();
             autoSave();
             alert("✅ Vuelo reabierto exitosamente. Recuerda que deberás guardarlo nuevamente antes de cerrarlo.");
@@ -1168,29 +1258,16 @@ async function despacharVueloCerrado() {
         let driveData = await finalRes.json();
         let driveLink = driveData.webViewLink;
 
-        let smsSinObs = el('m_sms_sin_obs')?.checked;
-        let secSinObs = true;
-        Object.values(secManualState).forEach(st => {
-            const allItemsChecked = ['A','B','C','D','E','F','G','H','I','J','K'].every(k => st[k] === true);
-            if (!st.sinObs && !allItemsChecked) secSinObs = false;
-        });
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.driveLink = driveLink;
 
-        let bodyText = `Link respaldo consolidado Drive: ${driveLink}`;
-
-        mostrarCargando("Enviando correo Operaciones...");
-        if(pdfPlan) await sendGmailEmail('CORREO1, CORREO2', `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, bodyText, pdfPlan, `POV_${pov}_PLAN.pdf`);
-
-        mostrarCargando("Enviando correo SMS...");
-        let subjSms = smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`;
-        if(pdfSms) await sendGmailEmail('CORREO3, CORREO4', subjSms, bodyText, pdfSms, `POV_${pov}_SMS.pdf`);
-
-        mostrarCargando("Enviando correo Seguridad...");
-        let subjSec = secSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SEGURIDAD CON OBSERVACIONES)`;
-        if(pdfSec) await sendGmailEmail('CORREO5, CORREO6', subjSec, bodyText, pdfSec, `POV_${pov}_SEG.pdf`);
+        const pendientes = await enviarDespachos(pov, driveLink, { plan: pdfPlan, sms: pdfSms, seg: pdfSec });
 
         haSidoGuardado = true;
         autoSave();
-        mostrarModalPDF(driveLink);
+        triggerUpdate();
+        if (pendientes.length === 0) mostrarModalPDF(driveLink);
+        else mostrarModalDespachoParcial(driveLink, pendientes);
 
     } catch(e) {
         if (uiPrepared) restoreUiAfterPdf();
@@ -1209,7 +1286,7 @@ function aplicarEstadoCierre() {
 
     const actionButtons = uiContainer.querySelectorAll('button:not(.btn-print)');
     actionButtons.forEach(btn => { 
-        if (btn.id !== 'btn_cerrar_vuelo' && btn.id !== 'theme-toggle' && btn.id !== 'font-scale-toggle') { btn.disabled = vueloCerrado; } 
+        if (btn.id !== 'btn_cerrar_vuelo' && btn.id !== 'theme-toggle' && btn.id !== 'font-scale-toggle' && btn.id !== 'btn_reintentar_despacho') { btn.disabled = vueloCerrado; } 
     });
 
     const linkBtns = uiContainer.querySelectorAll('.link-btn, .auto-pill-btn');
@@ -1921,7 +1998,9 @@ function validateTime(input) {
 
 const timeToMins = t => { if (!t || !t.includes(':')) return null; const [h, m] = t.split(':').map(Number); return (isNaN(h) || isNaN(m)) ? null : h * 60 + m; };
 const minsToTime = m => { if (m === null || isNaN(m)) return "--:--"; m = (m % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-const minsToDuration = m => { if (m === null || isNaN(m)) return "--:--"; const total = Math.max(0, Math.round(m)); return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; };
+// BUG 3: duracion acumulada del POV. Sin modulo 24 h, para que 25 h se muestren
+// como 25:00 y no como 01:00. minsToTime se mantiene para las horas de reloj.
+const minsToTotal = m => { if (m === null || isNaN(m)) return "--:--"; const neg = m < 0; m = Math.abs(Math.round(m)); return `${neg ? '-' : ''}${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const timeDiffMins = (start, end) => { const s = timeToMins(start), e = timeToMins(end); if (s === null || e === null) return 0; return e - s < 0 ? (e - s) + 1440 : e - s; };
 const addMins = (t, mins) => { if (!t || !t.includes(':')) return ""; let [h, m] = t.split(':').map(Number); let total = h * 60 + m + mins; total = ((total % 1440) + 1440) % 1440; return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; };
 
@@ -2179,7 +2258,28 @@ function updatePreCloseChecklist(legDetails, invalidCrewSet) {
     if (!container) return;
 
     if (vueloCerrado) {
-        container.innerHTML = `<div class="preclose-item preclose-ok" style="grid-column: 1 / -1;">🔒 Vuelo cerrado y despachado. Presiona "Reabrir Vuelo" abajo si necesitas modificar algún dato.</div>`;
+        if (!despachoEstado) {
+            container.innerHTML = `<div class="preclose-item preclose-ok" style="grid-column: 1 / -1;">🔒 Vuelo cerrado y despachado. Presiona "Reabrir Vuelo" abajo si necesitas modificar algún dato.</div>`;
+            return;
+        }
+        const pend = despachosPendientes();
+        let html = pend.length === 0
+            ? `<div class="preclose-item preclose-ok" style="grid-column: 1 / -1;">🔒 Vuelo cerrado y despachado. Presiona "Reabrir Vuelo" abajo si necesitas modificar algún dato.</div>`
+            : `<div class="preclose-item preclose-warn" style="grid-column: 1 / -1;">🔒 Vuelo cerrado. El despacho quedó incompleto: revisa los correos de abajo.</div>`;
+        ['plan','sms','seg'].forEach(k => {
+            const st = despachoEstado[k];
+            if (st && st.enviado === true) {
+                const hora = st.ts ? new Date(st.ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+                html += `<div class="preclose-item preclose-ok">✅ Correo ${DESPACHO_ROTULOS[k]} enviado${hora ? ' (' + hora + ')' : ''}</div>`;
+            } else {
+                const det = (st && st.error) ? st.error : 'no se intentó';
+                html += `<div class="preclose-item preclose-err">❌ Correo ${DESPACHO_ROTULOS[k]} sin enviar — ${det}</div>`;
+            }
+        });
+        if (pend.length > 0) {
+            html += `<div class="preclose-item preclose-warn" style="grid-column: 1 / -1; justify-content: space-between; gap: 12px;"><span>Quedan ${pend.length} correo(s) por enviar. El reintento manda solo esos.</span><button type="button" id="btn_reintentar_despacho" class="btn" style="background: var(--warning); color: #FFFFFF; min-height: 38px; padding: 6px 14px; flex-shrink: 0;" onclick="ensureAuth(reintentarDespachosPendientes)">📨 Reintentar pendientes</button></div>`;
+        }
+        container.innerHTML = html;
         return;
     }
 
@@ -2287,24 +2387,14 @@ legIds.forEach((id, i) => {
     fOn.readOnly = false; fOn.classList.remove('inherited-input');
 
     const valOn = parseFloat(fOn.value), valOff = parseFloat(fOff.value);
-    const fDiffEl = el(`m_t${id}_fuel_diff`);
-    const hasFuelMismatch = (!isNaN(valOn) && !isNaN(valOff) && valOff > valOn);
-    let diffF = (!isNaN(valOn) && !isNaN(valOff)) ? Math.max(0, valOn - valOff) : null;
-    if (hasFuelMismatch) {
-        setVal(`m_t${id}_fuel_diff`, `⚠️ ${formatDec(valOn - valOff)}`);
-        if (fDiffEl) {
-            fDiffEl.style.setProperty('color', 'var(--warning)', 'important');
-            fDiffEl.style.setProperty('background-color', 'rgba(217, 119, 6, 0.14)', 'important');
-            fDiffEl.style.setProperty('border-color', 'var(--warning)', 'important');
-        }
-    } else {
-        setVal(`m_t${id}_fuel_diff`, diffF !== null ? formatDec(diffF) : '');
-        if (fDiffEl) {
-            fDiffEl.style.removeProperty('color');
-            fDiffEl.style.removeProperty('background-color');
-            fDiffEl.style.removeProperty('border-color');
-        }
-    }
+    // BUG 2: sin Math.max(0,...) para no ocultar un ON/OFF invertido como 0.
+    let diffF = (!isNaN(valOn) && !isNaN(valOff)) ? valOn - valOff : null;
+    const hasFuelMismatch = (diffF !== null && diffF < 0);
+    [fOn, fOff].forEach(fInp => {
+        fInp.style.borderColor = hasFuelMismatch ? 'var(--warning)' : '';
+        fInp.style.backgroundColor = hasFuelMismatch ? 'rgba(217, 119, 6, 0.14)' : '';
+    });
+    setVal(`m_t${id}_fuel_diff`, diffF !== null ? formatDec(diffF) : ''); 
 
     const bStr = bDiff > 0 ? `${minsToTime(bDiff)} (${formatDec(bDiff/60).replace('.', ',')})` : '';
     const aStr = (aDiff > 0 || horoDiffVal !== null) ? `${aDiff > 0 ? minsToTime(aDiff) : '--:--'} (${formatDec(airDec).replace('.', ',')})` : '';
@@ -2367,7 +2457,9 @@ legIds.forEach((id, i) => {
                 refuelEl.value = '';
             }
         }
-    } else if (refuelEl.dataset.manual !== 'true' && document.activeElement !== refuelEl) {
+    } else if ((refuelEl.dataset.manual !== 'true' || refuelEl.value === '') && document.activeElement !== refuelEl) {
+        // BUG 1: este tramo paso a ser el ultimo -> ya no tiene tramo siguiente
+        // del cual deducir recarga. Si el valor era automatico se limpia.
         refuelEl.value = '';
         refuelEl.dataset.manual = 'false';
     }
@@ -2539,9 +2631,9 @@ folioGroups.forEach(group => {
 }); 
 
 gAirDec = roundDec1(gAirDec);
-let gDutyStr = gDuty > 0 ? `${minsToDuration(gDuty)}` : '--:--';
-let gAirStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToDuration(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
-let gBlockStr = gBlock > 0 ? `${minsToDuration(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
+let gDutyStr = gDuty > 0 ? `${minsToTotal(gDuty)}` : '--:--';
+let gAirStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTotal(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
+let gBlockStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
 folioTableHtml += `<tr style="background:var(--overlay-bg); font-weight:bold; border-top:2px solid var(--accent);">
 <td style="padding:6px 8px; text-align:left; color:var(--accent);">TOTAL GLOBAL</td><td style="padding:6px 8px; color:var(--accent);">${gPax}</td><td style="padding:6px 8px; color:var(--accent);">${gAirStr}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--danger);">${Math.round(gFuelUsed)}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--success);">+${Math.round(globalRefuel)}</td><td colspan="4"></td><td style="padding:6px 8px; color:var(--accent);">${gDutyStr}</td><td style="padding:6px 8px; color:var(--accent);">${gBlockStr}</td><td colspan="${pfCols}"></td>
 </tr></tbody></table>`;
@@ -2577,17 +2669,17 @@ bitRows.forEach(row => {
 bitacoraHtml += `</tbody></table>`;
 if (el('ui_resumen_bitacora')) el('ui_resumen_bitacora').innerHTML = bitacoraHtml;
 
-setTxt('sum_duty_hhmm', minsToDuration(gDuty)); setTxt('sum_duty_dec', `${formatDec(gDuty/60)} hrs`); 
-setTxt('sum_air_hhmm', minsToDuration(gAir)); setTxt('sum_air_dec', `${formatDec(gAirDec)} hrs`); 
-setTxt('sum_block_hhmm', minsToDuration(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlock/60)} hrs`);
+setTxt('sum_duty_hhmm', minsToTotal(gDuty)); setTxt('sum_duty_dec', `${formatDec(gDuty/60)} hrs`); 
+setTxt('sum_air_hhmm', minsToTotal(gAir)); setTxt('sum_air_dec', `${formatDec(gAirDec)} hrs`); 
+setTxt('sum_block_hhmm', minsToTotal(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlock/60)} hrs`);
 
 renderSecurityForms(sortedDates, legsByDate);
 
 el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]) => d.pf_time > 0 || d.pm_time > 0 || d.pf_air_dec > 0 || d.pm_air_dec > 0).map(([p, d]) => {
-    let pfT = minsToDuration(d.pf_time), pfTd = formatDec(d.pf_time/60).replace('.',',');
-    let pfA = minsToDuration(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
-    let pmT = minsToDuration(d.pm_time), pmTd = formatDec(d.pm_time/60).replace('.',',');
-    let pmA = minsToDuration(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
+    let pfT = minsToTime(d.pf_time), pfTd = formatDec(d.pf_time/60).replace('.',',');
+    let pfA = minsToTime(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
+    let pmT = minsToTime(d.pm_time), pmTd = formatDec(d.pm_time/60).replace('.',',');
+    let pmA = minsToTime(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
 
     return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:8px 12px; border-radius:8px; flex:1; min-width:170px; text-align:center;">
     <span style="display:block; font-size:0.85rem; font-weight:bold; color:var(--text-main); border-bottom:1px solid var(--border-color); padding-bottom:4px; margin-bottom:5px;">${p}</span>
@@ -2793,9 +2885,9 @@ folioGroups.forEach(group => {
         let p1TotPFStr = (totP1PFBlock > 0 || totP1PFAir > 0 || totP1PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP1PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP1PFBlock/60).replace('.', ',')})<br><b>T:${totP1Dep} L:${totP1Arr}</b></div>` : '--'; 
         let p2TotPFStr = (totP2PFBlock > 0 || totP2PFAir > 0 || totP2PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP2PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP2PFBlock/60).replace('.', ',')})<br><b>T:${totP2Dep} L:${totP2Arr}</b></div>` : '--';
         let p3TotPFStr = (totP3PFBlock > 0 || totP3PFAir > 0 || totP3PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP3PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP3PFBlock/60).replace('.', ',')})<br><b>T:${totP3Dep} L:${totP3Arr}</b></div>` : '--';
-        let totDStr = gDuty > 0 ? `${minsToDuration(gDuty)} (${formatDec(gDuty/60).replace('.', ',')})` : '--:--';
-        let totAStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToDuration(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
-        let totBStr = gBlock > 0 ? `${minsToDuration(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
+        let totDStr = gDuty > 0 ? `${minsToTotal(gDuty)} (${formatDec(gDuty/60).replace('.', ',')})` : '--:--';
+        let totAStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTotal(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
+        let totBStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
 
         summaryHtml += `<tr class="compact-td">
         <td class="text-center summary-total-bg"><b>GLOBAL POV</b></td><td class="text-center summary-total-bg"><b>${gPax}</b></td><td class="text-center summary-total-bg"><b>${totAStr}</b></td>
@@ -2862,23 +2954,17 @@ activeDatesKeys.forEach(dateKey => {
 }
 
 function getAllData() {
-let data = { globals: {}, globalManuals: {}, legs: legIds.length, legData: {}, secManualState: secManualState };
+let data = { globals: {}, legs: legIds.length, legData: {}, secManualState: secManualState };
 let globalFields = ['duty_start', 'duty_end', 'm_fecha_gen', 'm_pov', 'm_material', 'm_matricula', 'm_matricula_suffix', 'm_pic_ini', 'm_sic_ini', 'm_sic2_ini', 'm_sms_obs', 'm_sms_sin_obs', 'm_firma_data'];
 for(let i=1; i<=47; i++) globalFields.push(`m_sms_${i}`);
-globalFields.forEach(id => {
-    let element = el(id);
-    if (element) {
-        if (element.type === 'checkbox') data.globals[id] = element.checked;
-        else {
-            data.globals[id] = element.value;
-            if (element.dataset && element.dataset.manual !== undefined) {
-                data.globalManuals[id] = element.dataset.manual;
-            }
-        }
-    }
-});
+globalFields.forEach(id => { let element = el(id); if (element) { if(element.type === 'checkbox') data.globals[id] = element.checked; else data.globals[id] = element.value; } });
+// BUG 4: el flag manual va en un mapa aparte para no cambiar el formato de
+// data.globals (lo leen el dashboard y los Progreso.json ya guardados).
+data.globalsManual = {};
+globalFields.forEach(id => { let element = el(id); if (element && element.dataset && element.dataset.manual) data.globalsManual[id] = element.dataset.manual; });
 data.globals.vuelo_cerrado = vueloCerrado;
 data.globals.haSidoGuardado = haSidoGuardado;
+data.despacho = despachoEstado;
 
 legIds.forEach(id => { 
     data.legData[id] = {}; 
@@ -2916,24 +3002,12 @@ function loadDataIntoApp(data) {
 if (!data) return;
 vueloCerrado = !!(data.globals && (data.globals.vuelo_cerrado === true || data.globals.vuelo_cerrado === "true"));
 haSidoGuardado = !!(data.globals && (data.globals.haSidoGuardado === true || data.globals.haSidoGuardado === "true"));
+despachoEstado = data.despacho || null;
 
-if (data.globals) {
-    for (let key in data.globals) {
-        let element = el(key);
-        if (element) {
-            if (element.type === 'checkbox') element.checked = (data.globals[key] === true || data.globals[key] === "true");
-            else setVal(key, data.globals[key]);
-        }
-    }
-}
-if (data.globalManuals) {
-    for (let key in data.globalManuals) {
-        let element = el(key);
-        if (element && element.dataset) {
-            element.dataset.manual = data.globalManuals[key];
-        }
-    }
-}
+if (data.globals) { for (let key in data.globals) { let element = el(key); if (element) { if(element.type === 'checkbox') element.checked = (data.globals[key] === true || data.globals[key] === "true"); else setVal(key, data.globals[key]); } } }
+// BUG 4: restaurar el flag manual antes de updateAll. Los archivos guardados sin
+// globalsManual siguen cargando igual que antes.
+if (data.globalsManual) { for (let key in data.globalsManual) { let element = el(key); if (element) element.dataset.manual = data.globalsManual[key]; } }
 if (!val('m_fecha_gen')) setVal('m_fecha_gen', getLocalDateISO());
 secManualState = data.secManualState || {};
 renderedSecDatesSig = "";
@@ -3049,10 +3123,12 @@ window.onload = () => {
             if(confirm("Se encontró un vuelo en progreso guardado localmente en este iPad. ¿Deseas recuperarlo?")) { 
                 loadDataIntoApp(parsed); 
             } else { 
-                localStorage.setItem('aerocardal_flight_data_backup', saved);
+                // BUG 5: Cancelar no destruye el vuelo. Queda en una clave de
+                // respaldo y se ofrece deshacer con el sistema ya existente.
+                try { localStorage.setItem('aerocardal_flight_backup', saved); } catch (e) {}
                 localStorage.removeItem('aerocardal_flight_data'); 
                 startFreshFlight();
-                mostrarUndoToast("⚠️ Vuelo guardado omitido", { type: 'recovery_cancelled', json: saved });
+                mostrarUndoToast("🗑️ Vuelo anterior descartado", { type: 'flight_discarded', json: saved });
             } 
         } catch (err) {
             console.error("Datos locales corruptos, reiniciando formulario:", err);
