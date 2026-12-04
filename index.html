@@ -1111,9 +1111,9 @@ async function enviarDespachos(pov, driveLink, pdfs) {
     const envios = [
         { k: 'plan', pdf: pdfs.plan, to: 'efbaerocardal@gmail.com, operaciones@aerocardal.com',
           subj: `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, file: `POV_${pov}_PLAN.pdf` },
-        { k: 'sms', pdf: pdfs.sms, to: 'camilo.maze.pt@aerocardal.com',
+        { k: 'sms', pdf: pdfs.sms, to: 'camilo.maze.pt@aerocardal.com, efbaerocardal@gmail.com',
           subj: smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`, file: `POV_${pov}_SMS.pdf` },
-        { k: 'seg', pdf: pdfs.seg, to: 'criederer@aerocardal.com',
+        { k: 'seg', pdf: pdfs.seg, to: 'criederer@aerocardal.com, efbaerocardal@gmail.com',
           subj: secSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SEGURIDAD CON OBSERVACIONES)`, file: `POV_${pov}_SEG.pdf` }
     ];
     for (const e of envios) {
@@ -1141,6 +1141,19 @@ function mostrarModalDespachoParcial(link, pendientes) {
     el('btn-close-overlay').style.display = 'block';
 }
 
+// Vuelve a subir Progreso.json a Drive para que el registro de despacho
+// (data.despacho) tambien quede en la nube. Nunca interrumpe el cierre.
+async function actualizarProgresoEnDrive(pov, folderId) {
+    try {
+        if (!folderId) folderId = await getOrCreateFolder(pov);
+        const blob = new Blob([getAllData()], { type: "application/json" });
+        const prev = await findFileInFolder('Progreso.json', folderId);
+        await uploadFileRaw(blob, 'Progreso.json', folderId, prev ? prev.id : null);
+    } catch (e) {
+        console.error('No se pudo actualizar Progreso.json con el registro de despacho:', e);
+    }
+}
+
 async function reintentarDespachosPendientes() {
     const pend = despachosPendientes();
     if (pend.length === 0) { alert("✅ No quedan correos pendientes."); return; }
@@ -1161,6 +1174,7 @@ async function reintentarDespachosPendientes() {
         const quedan = await enviarDespachos(pov, (despachoEstado && despachoEstado.driveLink) || '', pdfs);
         autoSave();
         triggerUpdate();
+        await actualizarProgresoEnDrive(pov, null);
         if (quedan.length === 0) { ocultarCargando(); alert("✅ Todos los correos pendientes fueron enviados."); }
         else { mostrarModalDespachoParcial((despachoEstado && despachoEstado.driveLink) || '', quedan); }
     } catch (e) {
@@ -1229,10 +1243,15 @@ function toggleCerrarVuelo() {
 
 async function despacharVueloCerrado() {
     let uiPrepared = false;
+    let fase = 'inicio';
+    // El registro nace aqui, no despues de Drive: si algo falla antes de los
+    // correos, el checklist igual muestra los 3 pendientes y el boton reintentar.
+    if (!despachoEstado) despachoEstado = {};
     try {
         let pov = val('m_pov').trim().toUpperCase() || "SIN_POV";
         let dateStr = val('m_fecha_gen') || getLocalDateISO();
 
+        fase = 'generando PDF';
         mostrarCargando("Ensamblando PDFs segmentados...");
         prepareUiForPdf();
         uiPrepared = true;
@@ -1246,6 +1265,7 @@ async function despacharVueloCerrado() {
         restoreUiAfterPdf();
         uiPrepared = false;
 
+        fase = 'subiendo a Drive';
         mostrarCargando("Guardando respaldos en Google Drive...");
         let folderId = await getOrCreateFolder(pov);
         let dataBlob = new Blob([getAllData()], { type: "application/json" });
@@ -1262,18 +1282,24 @@ async function despacharVueloCerrado() {
         if (!despachoEstado) despachoEstado = {};
         despachoEstado.driveLink = driveLink;
 
+        fase = 'enviando correos';
         const pendientes = await enviarDespachos(pov, driveLink, { plan: pdfPlan, sms: pdfSms, seg: pdfSec });
 
         haSidoGuardado = true;
         autoSave();
         triggerUpdate();
+        await actualizarProgresoEnDrive(pov, folderId);
         if (pendientes.length === 0) mostrarModalPDF(driveLink);
         else mostrarModalDespachoParcial(driveLink, pendientes);
 
     } catch(e) {
         if (uiPrepared) restoreUiAfterPdf();
         console.error(e);
-        alert("❌ Ocurrió un error en el despacho automatizado:\n\n" + e.message + "\n\nLos datos han sido protegidos de todos modos en el dispositivo.");
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.errorCierre = { fase: fase, msg: (e && e.message) ? e.message : String(e), ts: new Date().toISOString() };
+        autoSave();
+        triggerUpdate();
+        alert("❌ Ocurrió un error en el despacho automatizado:\n\n" + e.message + "\n\nLos datos han sido protegidos de todos modos en el dispositivo.\n\nAbre el CHECKLIST PRE-CIERRE para reintentar los correos pendientes.");
         ocultarCargando();
     }
 }
@@ -1574,7 +1600,7 @@ function prepareUiForPdf() {
     originalScroll = window.scrollY; originalVp = vpMeta.getAttribute('content');
     if(mainUi) mainUi.style.display = 'none'; if(header) header.style.display = 'none'; if(fab) fab.style.display = 'none';
     vpMeta.setAttribute('content', 'width=800, initial-scale=1.0');
-    printLayout.style.display = 'block'; printLayout.style.width = '800px'; 
+    printLayout.style.display = 'block'; printLayout.style.width = '800px'; printLayout.style.margin = '0';
     window.scrollTo(0, 0);
 }
 
@@ -1582,7 +1608,7 @@ function restoreUiAfterPdf() {
     const mainUi = el('mobile-ui'); const header = document.querySelector('header'); const fab = document.querySelector('.fab-container'); const vpMeta = el('viewport-meta');
     const printLayout = el('print-layout');
     if (originalVp) vpMeta.setAttribute('content', originalVp);
-    printLayout.style.display = 'none'; printLayout.style.width = '';
+    printLayout.style.display = 'none'; printLayout.style.width = ''; printLayout.style.margin = '';
     if(mainUi) mainUi.style.display = ''; if(header) header.style.display = ''; if(fab) fab.style.display = 'flex'; window.scrollTo(0, originalScroll);
 }
 
@@ -2306,6 +2332,9 @@ function updatePreCloseChecklist(legDetails, invalidCrewSet) {
         let html = pend.length === 0
             ? `<div class="preclose-item preclose-ok" style="grid-column: 1 / -1;">🔒 Vuelo cerrado y despachado. Presiona "Reabrir Vuelo" abajo si necesitas modificar algún dato.</div>`
             : `<div class="preclose-item preclose-warn" style="grid-column: 1 / -1;">🔒 Vuelo cerrado. El despacho quedó incompleto: revisa los correos de abajo.</div>`;
+        if (pend.length > 0 && despachoEstado.errorCierre) {
+            html += `<div class="preclose-item preclose-err" style="grid-column: 1 / -1;">⚠️ El cierre se interrumpió en la etapa "${despachoEstado.errorCierre.fase}": ${despachoEstado.errorCierre.msg}</div>`;
+        }
         ['plan','sms','seg'].forEach(k => {
             const st = despachoEstado[k];
             if (st && st.enviado === true) {
