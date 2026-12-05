@@ -249,6 +249,29 @@
       .print-firmas td { border-top: 1px solid #000; padding: 5px 8px 0; font-size: 9.5px; text-align: center; vertical-align: top; width: 33.33%; }
     }
     .solo-impresion { display: none; }
+
+    /* Grilla de días libres 12x2 */
+    .dl-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .dl-month { font-size:13px; font-weight:800; color:#FFF; min-width:150px; text-align:center; text-transform:uppercase; }
+    .dl-table { border-collapse:separate; border-spacing:0; user-select:none; }
+    .dl-table th, .dl-table td { padding:0; border-bottom:1px solid rgba(38,56,94,0.65); }
+    .dl-table th.dl-day { width:27px; min-width:27px; text-align:center; font-size:10px; padding:4px 0; line-height:1.15; }
+    .dl-table th.dl-day.we { color:#FDE68A; background:rgba(245,158,11,0.08); }
+    .dl-table th.dl-day.today { color:#38BDF8; box-shadow: inset 0 -2px 0 #38BDF8; }
+    .dl-table .dl-pilot, .dl-table th.dl-pilot { position:sticky; left:0; z-index:3; background:var(--bg-panel); padding:5px 9px; white-space:nowrap; min-width:150px; font-size:12px; }
+    .dl-table td.dl-pat { padding:3px 6px; }
+    .dl-table td.dl-pat select { width:128px; padding:3px 5px; font-size:11px; }
+    .dl-cell { height:28px; text-align:center; font-size:10.5px; font-weight:800; cursor:pointer; border-left:1px solid rgba(38,56,94,0.45); color:transparent; }
+    .dl-cell.we { background:rgba(245,158,11,0.06); }
+    .dl-cell:hover { background:rgba(56,189,248,0.18); }
+    .dl-cell.libre { background:rgba(34,197,94,0.30); color:#BBF7D0; }
+    .dl-cell.libre.manual { background:rgba(34,197,94,0.48); box-shadow: inset 0 0 0 1px #4ADE80; color:#FFF; }
+    .dl-cell.quitado { color:#64748B; }
+    .dl-cell.servicio { box-shadow: inset 0 -3px 0 #60A5FA; }
+    .dl-cell.conflicto { background:rgba(239,68,68,0.40) !important; color:#FFF; box-shadow: inset 0 0 0 1px #F87171; }
+    .dl-sum { padding:3px 8px; font-size:11px; white-space:nowrap; text-align:center; }
+    .dl-legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--text-muted); margin:8px 0 10px; }
+    .dl-legend i { display:inline-block; width:14px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
   </style>
 </head>
 <body>
@@ -347,6 +370,9 @@
         <button class="mod-tab" data-tab="TAB_CONSEC" onclick="switchModuleTab('TAB_CONSEC', this)">
           📅 Jornadas Consecutivas (Ley 20.321) <span class="tab-badge tab-badge-ok" id="badgeTabConsec">5x2</span>
         </button>
+        <button class="mod-tab" data-tab="TAB_LIBRES" onclick="switchModuleTab('TAB_LIBRES', this)">
+          🏖️ Días Libres (12x2)
+        </button>
       </div>
 
       <!-- ===================================================================
@@ -433,7 +459,11 @@
             <span style="color:#FBBF24; font-weight:700;">Amarillo:</span> cumple, pero caduca en &le;15 días ·
             <span style="color:#F87171; font-weight:700;">Rojo:</span> no alcanza los 3+3 (bloquea asignación en ese material).
           </div>
-          <button class="btn btn-sm" onclick="openBaseline90dModal()">📝 Registrar Fecha Base Histórica</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="openBaseline90dModal()">📝 Registrar Fecha Base Histórica</button>
+            <!-- TEMPORAL (pruebas internas): quitar este botón y la función baseline90dMasivaTemporal -->
+            <button class="btn btn-sm btn-amber" onclick="baseline90dMasivaTemporal()" title="Botón temporal de pruebas">🧪 Habilitar a todos desde una fecha</button>
+          </div>
         </div>
         <div class="table-scroll">
           <table>
@@ -532,6 +562,40 @@
               </tr>
             </thead>
             <tbody id="consecAuditBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 5: DÍAS LIBRES MENSUALES (RÉGIMEN 12x2)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_LIBRES" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🏖️ DÍAS LIBRES MENSUALES — RÉGIMEN 12x2</h2>
+          <div class="dl-toolbar">
+            <button class="btn btn-sm" onclick="moverMesLibres(-1)">‹</button>
+            <div class="dl-month" id="dlMonthLabel">—</div>
+            <button class="btn btn-sm" onclick="moverMesLibres(1)">›</button>
+            <button class="btn btn-sm" onclick="moverMesLibres(0)">Mes actual</button>
+          </div>
+        </div>
+        <div class="info-banner">
+          <div>
+            <strong>Patrón 12x2:</strong> elija en cada piloto su primer fin de semana libre del mes; el sistema marca ese fin de semana y repite el ciclo cada 14 días, también en los meses siguientes.
+            <strong>Ajustes:</strong> haga clic en un día para marcarlo o quitarlo, o arrastre sobre varios días.
+            Los días libres bloquean al piloto en la tabla principal y en el validador.
+          </div>
+        </div>
+        <div class="dl-legend">
+          <span><i style="background:rgba(34,197,94,0.30);"></i>Libre por patrón</span>
+          <span><i style="background:rgba(34,197,94,0.48); box-shadow: inset 0 0 0 1px #4ADE80;"></i>Libre agregado a mano</span>
+          <span><i style="box-shadow: inset 0 -3px 0 #60A5FA; background:var(--bg-card);"></i>Tiene vuelo o servicio</span>
+          <span><i style="background:rgba(239,68,68,0.40);"></i>Libre con vuelo asignado (conflicto)</span>
+        </div>
+        <div class="table-scroll">
+          <table class="dl-table">
+            <thead id="dlHead"></thead>
+            <tbody id="dlBody"></tbody>
           </table>
         </div>
       </div>
@@ -879,6 +943,9 @@
       TRASLADO_HACIA_DESCANSO_MIN: 30,
       TRASLADO_DESDE_DESCANSO_MIN: 30,
       PRESENTACION_A_DESPEGUE_MIN: 60,
+      // Piloto DISPONIBLE en casa: desde que se le llama hasta el despegue
+      // pasan 2 h (1 h para presentarse + 1 h de presentación a despegue).
+      REACCION_DISPONIBLE_MIN: 120,
       RECENT_EXP_LIMIT_DAYS: 90,
       RECENT_EXP_MIN_EVENTS: 3,   // 3 despegues y 3 aterrizajes en los ultimos 90 dias
       RECENT_EXP_WARN_REM_DAYS: 15,
@@ -891,6 +958,7 @@
       QUALIFICATIONS: "aerocardal_ops_v1_qualifications",
       BASELINE_90D: "aerocardal_ops_v1_baseline90d",
       CONSEC_AUTH: "aerocardal_ops_v1_consec_auth",
+      DIAS_LIBRES: "aerocardal_ops_v1_dias_libres",
       OPS_SETTINGS: "aerocardal_ops_v1_settings",
       CLIENT_ID: "aerocardal_ops_google_client_id",
       SESSION_TOKEN: "aerocardal_ops_drive_token",
@@ -1831,6 +1899,9 @@
           const sharedQuals = await readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json");
           if (sharedQuals && typeof sharedQuals === "object") saveQualificationsStore(sharedQuals);
 
+          const sharedLibres = await readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json");
+          if (sharedLibres && typeof sharedLibres === "object" && !Array.isArray(sharedLibres)) persist(KEYS.DIAS_LIBRES, sharedLibres);
+
           const sharedAuth = await readOpsConfigJson(headers, opsConfigFolderId, "jornadas_consecutivas_auth.json");
           if (Array.isArray(sharedAuth)) saveConsecAuthList(sharedAuth);
 
@@ -2322,7 +2393,8 @@
     function computePilotStatus(pilot, evalMs, matFilter) {
       const pilotIniUpper = pilot.ini.toUpperCase();
       const allFlightsRaw = getFlights();
-      const allActsRaw = getActivities();
+      // Los días libres 12x2 entran como francos, igual que uno registrado a mano.
+      const allActsRaw = getActivities().concat(francosLibresDelPiloto(pilot, evalMs));
 
       const allFlights = allFlightsRaw.filter(f =>
         !isNaN(f.startMs) && !isNaN(f.endMs) &&
@@ -2396,7 +2468,8 @@
       let isImmediate = true;
       let badgeText = "DISPONIBLE";
       let badgeClass = "st-ok";
-      let takeoffSub = `Presentación: Inmediata (${formatCltShortTime(evalMs)} CLT)`;
+      const presInmediataMs = evalMs + (DAN135.REACCION_DISPONIBLE_MIN - DAN135.PRESENTACION_A_DESPEGUE_MIN) * 60000;
+      let takeoffSub = `Reacción 2h · Pres: ${formatCltShortTime(presInmediataMs)} CLT`;
       let clockMain = "Sin restricciones";
       let clockSub = "Descanso DAN 135 y traslados al día";
 
@@ -2412,7 +2485,11 @@
 
       // Verificar descanso de 11h tras Período de Servicio en tierra (Art. 152 ter D Ley 20.321)
       const pastGroundServices = allActs.filter(a => a.type === "Curso o Capacitación" && a.endMs <= evalMs);
-      const lastGroundService = pastGroundServices[pastGroundServices.length - 1];
+      // El que terminó último: la lista guarda lo más nuevo primero, así que el
+      // último elemento era el curso más antiguo y adelantaba la liberación.
+      const lastGroundService = pastGroundServices.length
+        ? pastGroundServices.reduce((a, b) => (b.endMs > a.endMs ? b : a))
+        : undefined;
       const groundReleaseMs = lastGroundService ? (lastGroundService.endMs + 11 * 3600000) : 0;
 
       if (activeBlock) {
@@ -2469,7 +2546,7 @@
           clockMain = `Pres. ${formatCltShortTime(groundReleaseMs)} CLT`;
           clockSub = `Descanso mín. 11h tras servicio en tierra`;
         } else if (nextScheduledFlight) {
-          takeoffSub = `Pres: Inmediata · Prog POV ${nextScheduledFlight.pov}: ${formatCltDateTime(nextScheduledFlight.startMs)}`;
+          takeoffSub = `Reacción 2h · Pres: ${formatCltShortTime(presInmediataMs)} CLT · Prog POV ${nextScheduledFlight.pov}: ${formatCltDateTime(nextScheduledFlight.startMs)}`;
         }
       } else if (evalMs < groundReleaseMs) {
         category = "EN DESCANSO";
@@ -2482,7 +2559,7 @@
         clockMain = `Pres. ${formatCltShortTime(groundReleaseMs)} CLT`;
         clockSub = `Descanso mín. 11h tras servicio en tierra`;
       } else if (nextScheduledFlight) {
-        takeoffSub = `Pres: Inmediata · Prog POV ${nextScheduledFlight.pov}: ${formatCltDateTime(nextScheduledFlight.startMs)}`;
+        takeoffSub = `Reacción 2h · Pres: ${formatCltShortTime(presInmediataMs)} CLT · Prog POV ${nextScheduledFlight.pov}: ${formatCltDateTime(nextScheduledFlight.startMs)}`;
       }
 
       // Verificar bloqueos por Jornadas Consecutivas (Ley 20.321 Art. 152 ter H)
@@ -2592,6 +2669,8 @@
       }
 
       // Cálculo final de Próximo Despegue = Hora de Presentación Disponible + 60 min
+      // Disponible inmediato: aplica el tiempo de reacción de 2 h desde la hora evaluada.
+      if (isImmediate) presentacionMs = presInmediataMs;
       const nextTakeoffMs = presentacionMs + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
       const takeoffTimestamp = (noHabilitado || (category === "BLOQUEADO" && (quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired || limitExceeded)))
         ? Number.MAX_SAFE_INTEGER
@@ -2602,7 +2681,7 @@
         : (takeoffTimestamp === Number.MAX_SAFE_INTEGER
           ? "No Disponible"
           : (isImmediate
-            ? `Inmediato +1h (${formatCltShortTime(nextTakeoffMs)} CLT)`
+            ? `Inmediato +2h (${formatCltShortTime(nextTakeoffMs)} CLT)`
             : formatCltDateTime(nextTakeoffMs)));
 
       return {
@@ -2637,7 +2716,7 @@
       activeModuleTab = tabId;
       document.querySelectorAll(".mod-tab").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
-      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_CONSEC"].forEach(id => {
+      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_CONSEC", "TAB_LIBRES"].forEach(id => {
         const el = document.getElementById(`view_${id}`);
         if (el) el.style.display = (id === tabId) ? "block" : "none";
       });
@@ -2890,6 +2969,7 @@
       if (activeModuleTab === "TAB_90D") renderRecent90dTab(allEvaluated);
       if (activeModuleTab === "TAB_QUALS") renderQualificationsTab();
       if (activeModuleTab === "TAB_CONSEC") renderConsecutiveDaysTab(allEvaluated);
+      if (activeModuleTab === "TAB_LIBRES") renderLibresTab();
     }
 
     function updateModuleTabBadges(allEvaluated) {
@@ -2999,6 +3079,29 @@
       closeModal("modalBaseline90d");
       renderDashboard();
       mostrarToast("Fecha base registrada", "ok");
+      await writeOpsConfigJson("entrenamiento_90d_base.json", store);
+    }
+
+    /* TEMPORAL (pruebas internas) — quitar junto con su botón en la pestaña 90d.
+       Registra la misma fecha base de despegue y aterrizaje para todos los
+       pilotos en todos sus materiales habilitados. */
+    async function baseline90dMasivaTemporal() {
+      const fecha = prompt("Fecha base para TODOS los pilotos y materiales (AAAA-MM-DD):", cltTodayISO());
+      if (fecha === null) return;
+      const f = fecha.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || isNaN(cltToMs(f, "12:00"))) {
+        alert("Fecha no válida. Use el formato AAAA-MM-DD, por ejemplo 2026-12-01.");
+        return;
+      }
+      if (!confirm(`Se registrará ${f} como fecha base de despegue y aterrizaje para los ${PILOTOS_DB.length} pilotos en todos sus materiales, reemplazando las fechas base actuales.\n\n¿Continuar?`)) return;
+      const store = getBaseline90d();
+      PILOTOS_DB.forEach(p => {
+        if (!store[p.ini]) store[p.ini] = {};
+        p.hab.forEach(m => { store[p.ini][normalizeMaterialCode(m)] = { takeoffDate: f, landingDate: f }; });
+      });
+      saveBaseline90dStore(store);
+      renderDashboard();
+      mostrarToast(`Fecha base ${f} registrada para todos los pilotos`, "ok");
       await writeOpsConfigJson("entrenamiento_90d_base.json", store);
     }
 
@@ -3235,6 +3338,264 @@
     }
 
     /* =========================================================================
+       10b. DÍAS LIBRES MENSUALES (RÉGIMEN 12x2)
+       Almacén compartido (dias_libres.json):
+         patrones[ini] = [{ from: "YYYY-MM-01", anchor: "YYYY-MM-DD" | null }]
+           Desde "from" rige el ciclo de 14 días que parte en el sábado "anchor":
+           son libres el sábado y el domingo de cada ciclo. Cambiar el patrón en
+           un mes no altera los meses anteriores.
+         ajustes[ini]["YYYY-MM-DD"] = true (libre agregado) | false (libre quitado)
+       ========================================================================= */
+    function getDiasLibresStore() {
+      const s = cachedParse(KEYS.DIAS_LIBRES, null);
+      const store = (s && typeof s === "object") ? s : {};
+      if (!store.patrones || typeof store.patrones !== "object") store.patrones = {};
+      if (!store.ajustes || typeof store.ajustes !== "object") store.ajustes = {};
+      storeCache[KEYS.DIAS_LIBRES] = store;
+      return store;
+    }
+
+    function diasEntreISO(aISO, bISO) {
+      const [y1, m1, d1] = aISO.split("-").map(Number);
+      const [y2, m2, d2] = bISO.split("-").map(Number);
+      return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+    }
+    function diaSemanaISO(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    }
+
+    function patronVigente(store, ini, iso) {
+      let vig = null;
+      (store.patrones[ini] || []).forEach(e => {
+        if (e.from <= iso && (!vig || e.from > vig.from)) vig = e;
+      });
+      return vig;
+    }
+
+    function esLibrePorPatron(store, ini, iso) {
+      const e = patronVigente(store, ini, iso);
+      if (!e || !e.anchor) return false;
+      const m = ((diasEntreISO(e.anchor, iso) % 14) + 14) % 14;
+      return m === 0 || m === 1;
+    }
+
+    function esDiaLibre(store, ini, iso) {
+      const aj = store.ajustes[ini];
+      if (aj && Object.prototype.hasOwnProperty.call(aj, iso)) return aj[iso] === true;
+      return esLibrePorPatron(store, ini, iso);
+    }
+
+    const _inicioDiaMemo = new Map();
+    function inicioDiaMs(iso) {
+      if (!_inicioDiaMemo.has(iso)) _inicioDiaMemo.set(iso, isoDateStartMs(iso));
+      return _inicioDiaMemo.get(iso);
+    }
+
+    // Convierte los días libres cercanos a la fecha evaluada en francos de día
+    // completo (00:00 a 00:00 CLT), uniendo los días seguidos en un solo bloque.
+    function francosLibresDelPiloto(pilot, evalMs) {
+      const store = getDiasLibresStore();
+      const tienePatron = (store.patrones[pilot.ini] || []).length > 0;
+      const tieneAjustes = Object.keys(store.ajustes[pilot.ini] || {}).length > 0;
+      if (!tienePatron && !tieneAjustes) return [];
+
+      const evalISO = msToLocalISODate(evalMs);
+      const desde = addDaysToISODate(evalISO, -50);
+      const hasta = addDaysToISODate(evalISO, 40);
+      const out = [];
+      let inicioRacha = null, cur = desde;
+      while (cur <= hasta) {
+        const libre = esDiaLibre(store, pilot.ini, cur);
+        if (libre && !inicioRacha) inicioRacha = cur;
+        if (!libre && inicioRacha) {
+          out.push({ id: `LIBRE_${pilot.ini}_${inicioRacha}`, pilotIni: pilot.ini, type: "Franco / Día Libre",
+            startMs: inicioDiaMs(inicioRacha), endMs: inicioDiaMs(cur), note: "Día libre 12x2", extFlightMin: 0, virtual: true });
+          inicioRacha = null;
+        }
+        cur = addDaysToISODate(cur, 1);
+      }
+      if (inicioRacha) {
+        out.push({ id: `LIBRE_${pilot.ini}_${inicioRacha}`, pilotIni: pilot.ini, type: "Franco / Día Libre",
+          startMs: inicioDiaMs(inicioRacha), endMs: inicioDiaMs(cur), note: "Día libre 12x2", extFlightMin: 0, virtual: true });
+      }
+      return out;
+    }
+
+    let libresMes = null;          // "YYYY-MM"
+    let libresPintando = null;     // { valor, cambios } mientras se arrastra
+
+    function mesLibresActual() {
+      if (!libresMes) libresMes = msToLocalISODate(getEvalTimestampMs()).slice(0, 7);
+      return libresMes;
+    }
+
+    function moverMesLibres(delta) {
+      if (delta === 0) { libresMes = msToLocalISODate(getEvalTimestampMs()).slice(0, 7); }
+      else {
+        const [y, m] = mesLibresActual().split("-").map(Number);
+        const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+        libresMes = `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}`;
+      }
+      renderLibresTab();
+    }
+
+    // Días con vuelo o actividad de servicio, para marcar conflictos con un libre.
+    function diasConServicio(ini) {
+      const set = new Set();
+      const iniU = ini.toUpperCase();
+      const marcar = (sMs, eMs) => {
+        let cur = msToLocalISODate(sMs);
+        const fin = msToLocalISODate(Math.max(sMs, eMs - 60000));
+        let g = 0;
+        while (cur <= fin && g < 20) { set.add(cur); cur = addDaysToISODate(cur, 1); g++; }
+      };
+      getFlights().forEach(f => {
+        if (Array.isArray(f.crew) && f.crew.some(c => String(c).toUpperCase() === iniU)) marcar(f.startMs, f.endMs);
+      });
+      getActivities().forEach(a => {
+        if (a.pilotIni && a.pilotIni.toUpperCase() === iniU && isServiceActivityType(a.type)) marcar(a.startMs, a.endMs);
+      });
+      return set;
+    }
+
+    function renderLibresTab() {
+      if (libresPintando) return;   // no reconstruir la grilla mientras se arrastra
+      const mes = mesLibresActual();
+      const [y, m] = mes.split("-").map(Number);
+      const nDias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const inicioMes = `${mes}-01`;
+      const hoyISO = cltTodayISO();
+      const dias = Array.from({ length: nDias }, (_, i) => `${mes}-${_pad2(i + 1)}`);
+      const sabados = dias.filter(d => diaSemanaISO(d) === 6);
+      const inicial = ["D", "L", "M", "M", "J", "V", "S"];
+      const store = getDiasLibresStore();
+
+      document.getElementById("dlMonthLabel").textContent = `${MESES_ES[m - 1]} ${y}`;
+
+      document.getElementById("dlHead").innerHTML = `<tr>
+        <th class="dl-pilot">PILOTO</th>
+        <th>PATRÓN 12x2</th>
+        ${dias.map(d => {
+          const dw = diaSemanaISO(d);
+          const cls = ["dl-day", (dw === 0 || dw === 6) ? "we" : "", d === hoyISO ? "today" : ""].join(" ");
+          return `<th class="${cls}">${inicial[dw]}<br>${+d.slice(8)}</th>`;
+        }).join("")}
+        <th class="dl-sum">LIBRES</th>
+        <th class="dl-sum" title="Fines de semana completos (sábado y domingo) libres en el mes">FDS</th>
+      </tr>`;
+
+      const pilotos = [...PILOTOS_DB]
+        .filter(p => pilotMatchesMaterial(p, selectedMaterial))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
+
+      document.getElementById("dlBody").innerHTML = pilotos.map(p => {
+        const servicio = diasConServicio(p.ini);
+        const aj = store.ajustes[p.ini] || {};
+
+        // Sábado del patrón vigente que cae primero en este mes
+        const vig = patronVigente(store, p.ini, inicioMes);
+        const satSel = (vig && vig.anchor)
+          ? (sabados.find(s => esLibrePorPatron(store, p.ini, s)) || "")
+          : "";
+        // El ciclo es de 14 días: los dos primeros sábados del mes cubren todas las opciones.
+        const opciones = [`<option value="">Sin patrón</option>`].concat(sabados.slice(0, 2).map(s => {
+          const d1 = +s.slice(8);
+          const s2 = addDaysToISODate(s, 14);
+          const txt = s2.slice(0, 7) === mes ? `${d1}–${d1 + 1} y ${+s2.slice(8)}–${+s2.slice(8) + 1}` : `${d1}–${d1 + 1}`;
+          return `<option value="${s}" ${s === satSel ? "selected" : ""}>FDS ${txt}</option>`;
+        })).join("");
+
+        let libres = 0, fds = 0;
+        const celdas = dias.map(d => {
+          const dw = diaSemanaISO(d);
+          const libre = esDiaLibre(store, p.ini, d);
+          const porPatron = esLibrePorPatron(store, p.ini, d);
+          const manual = Object.prototype.hasOwnProperty.call(aj, d);
+          if (libre) libres++;
+          if (dw === 6 && libre && esDiaLibre(store, p.ini, addDaysToISODate(d, 1))) fds++;
+          const cls = ["dl-cell",
+            (dw === 0 || dw === 6) ? "we" : "",
+            libre ? "libre" : "",
+            libre && manual && !porPatron ? "manual" : "",
+            !libre && porPatron ? "quitado" : "",
+            servicio.has(d) ? "servicio" : "",
+            libre && servicio.has(d) ? "conflicto" : ""].join(" ");
+          const txt = libre ? "L" : (porPatron ? "×" : "");
+          const tip = libre && servicio.has(d) ? "Libre con vuelo o servicio asignado" : (libre ? "Libre" : (porPatron ? "Libre del patrón quitado a mano" : ""));
+          return `<td class="${cls}" data-ini="${esc(p.ini)}" data-date="${d}" title="${tip}">${txt}</td>`;
+        }).join("");
+
+        const fdsColor = fds >= 2 ? "#4ADE80" : "#FBBF24";
+        return `<tr>
+          <td class="dl-pilot"><strong>${esc(p.displayName)}</strong> <span style="color:var(--text-muted);">(${esc(p.ini)})</span></td>
+          <td class="dl-pat"><select onchange="setPatronLibres('${escJs(p.ini)}', this.value)">${opciones}</select></td>
+          ${celdas}
+          <td class="dl-sum"><strong>${libres}</strong></td>
+          <td class="dl-sum"><strong style="color:${fdsColor};">${fds}</strong></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="${nDias + 4}" style="text-align:center; color:var(--text-muted); padding:16px;">No hay pilotos en este material.</td></tr>`;
+    }
+
+    function guardarDiasLibres() {
+      const store = getDiasLibresStore();
+      persist(KEYS.DIAS_LIBRES, store);
+      renderDashboard();
+      writeOpsConfigJson("dias_libres.json", store);
+    }
+
+    function setPatronLibres(ini, sabadoISO) {
+      const store = getDiasLibresStore();
+      const inicioMes = `${mesLibresActual()}-01`;
+      const lista = (store.patrones[ini] || []).filter(e => e.from < inicioMes);
+      lista.push({ from: inicioMes, anchor: sabadoISO || null });
+      store.patrones[ini] = lista;
+      // Los ajustes manuales de este mes en adelante se descartan: el patrón nuevo manda.
+      const aj = store.ajustes[ini] || {};
+      Object.keys(aj).forEach(d => { if (d >= inicioMes) delete aj[d]; });
+      guardarDiasLibres();
+    }
+
+    function aplicarCeldaLibre(td, valor) {
+      const store = getDiasLibresStore();
+      const ini = td.dataset.ini, d = td.dataset.date;
+      if (!store.ajustes[ini]) store.ajustes[ini] = {};
+      if (esLibrePorPatron(store, ini, d) === valor) delete store.ajustes[ini][d];
+      else store.ajustes[ini][d] = valor;
+      td.classList.toggle("libre", valor);
+      td.textContent = valor ? "L" : "";
+      libresPintando.cambios++;
+    }
+
+    function initGrillaLibres() {
+      const body = document.getElementById("dlBody");
+      body.addEventListener("pointerdown", (ev) => {
+        const td = ev.target.closest(".dl-cell");
+        if (!td || ev.button > 0) return;
+        ev.preventDefault();
+        libresPintando = { valor: !td.classList.contains("libre"), cambios: 0, vistos: new Set() };
+        libresPintando.vistos.add(td);
+        aplicarCeldaLibre(td, libresPintando.valor);
+      });
+      document.addEventListener("pointermove", (ev) => {
+        if (!libresPintando || ev.pointerType === "touch") return;
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const td = el && el.closest ? el.closest(".dl-cell") : null;
+        if (!td || libresPintando.vistos.has(td)) return;
+        libresPintando.vistos.add(td);
+        aplicarCeldaLibre(td, libresPintando.valor);
+      });
+      const terminar = () => {
+        if (!libresPintando) return;
+        const hubo = libresPintando.cambios > 0;
+        libresPintando = null;
+        if (hubo) guardarDiasLibres();
+      };
+      document.addEventListener("pointerup", terminar);
+      document.addEventListener("pointercancel", terminar);
+    }
+
+    /* =========================================================================
        11. VALIDADOR DE ASIGNACIÓN OPERACIONAL (INTEGRACIÓN TOTAL)
        ========================================================================= */
     function openAssignValidatorModal() {
@@ -3285,6 +3646,13 @@
         errors.push(`En servicio o descanso obligatorio. Próximo despegue habilitado: ${st.takeoffMain}.`);
       } else if (!st.isImmediate && takeoffTargetMs < st.nextTakeoffMs) {
         errors.push(`Hora de despegue (${timeStr}) anterior al Próximo Despegue permitido (${st.takeoffMain}).`);
+      } else if (st.isImmediate) {
+        // Tiempo de reacción: un piloto disponible en casa no puede despegar
+        // antes de 2 h desde ahora.
+        const minTakeoffMs = Date.now() + DAN135.REACCION_DISPONIBLE_MIN * 60000;
+        if (takeoffTargetMs < minTakeoffMs) {
+          errors.push(`Tiempo de reacción de 2 h: un piloto disponible en casa no puede despegar antes de las ${formatCltShortTime(minTakeoffMs)} CLT.`);
+        }
       }
 
       // 6. Jornadas Consecutivas (Ley 20.321 Art. 152 ter H)
@@ -3311,7 +3679,7 @@
         box.innerHTML = `
           <div style="color:#4ADE80; font-weight:800; font-size:13px; margin-bottom:4px;">✅ TRIPULANTE APTO PARA ASIGNACIÓN</div>
           <div style="font-size:12px; color:#E2E8F0;">
-            Presentación: <strong>${timeStr} CLT</strong> · Despegue: <strong>${formatCltShortTime(takeoffTargetMs)} CLT</strong> · Próximo Despegue permitido: <strong>${st.takeoffMain}</strong>.
+            Presentación: <strong>${formatCltShortTime(presentationTargetMs)} CLT</strong> · Despegue: <strong>${formatCltShortTime(takeoffTargetMs)} CLT</strong> · Próximo Despegue permitido: <strong>${st.takeoffMain}</strong>.
           </div>
         `;
       }
@@ -3591,7 +3959,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
@@ -3659,6 +4027,7 @@
       window.addEventListener("offline", avisarRed);
       if (!navigator.onLine) avisarRed();
 
+      initGrillaLibres();
       updateClockTick();
       updateSortIndicators();
       // Reloj y recálculo en intervalos distintos: el reloj muestra minutos y
