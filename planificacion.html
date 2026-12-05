@@ -1,4 +1,4 @@
-<planificacion>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -433,19 +433,12 @@
         <h3>⚙️ Parámetros de Planificación y Google Drive</h3>
         <button class="btn btn-sm" onclick="closeModal('modalRules')">✕</button>
       </div>
+      <div style="font-size:11.5px; color:var(--text-muted); background:var(--bg-input); border:1px solid var(--border); border-radius:7px; padding:8px 10px; margin-bottom:10px;">
+        Presentación (60 min antes del despegue), cierre (30 min tras el aterrizaje), descansos según tabla DAN 135 + 60 min de traslado,
+        tiempo de reacción de 2 h, habilitaciones, 90 días, días consecutivos y días libres: se aplican las mismas reglas del Dashboard
+        (archivo común <code>aerocardal_comun.js</code>).
+      </div>
       <div class="form-grid">
-        <div class="form-field">
-          <label>Presentación previa ETD (min)</label>
-          <input type="number" id="rulePreDuty" value="45" />
-        </div>
-        <div class="form-field">
-          <label>Cierre posterior ETA (min)</label>
-          <input type="number" id="rulePostDuty" value="30" />
-        </div>
-        <div class="form-field">
-          <label>Descanso mínimo planificado (hrs)</label>
-          <input type="number" id="ruleMinRestH" value="12" />
-        </div>
         <div class="form-field">
           <label>Usuario Operaciones (Auditoría)</label>
           <input type="text" id="ruleUserEmail" placeholder="operaciones@aerocardal.cl" />
@@ -465,6 +458,8 @@
     </div>
   </div>
 
+  <!-- Motor común con el Dashboard: pilotos, flota, reglas DAN 135 / Ley 20.321 y evaluación -->
+  <script src="aerocardal_comun.js"></script>
   <script>
     /* =========================================================================
        1. CONSTANTES, FLOTA Y TRIPULACIONES AEROCARDAL (PIC vs SIC)
@@ -482,54 +477,14 @@
       HAS_AUTH: "aerocardal_ops_drive_has_auth"
     };
 
-    const FLEET_MASTER = [
-      { mat: "CC-AOA", model: "G-150", base: "SCEL" },
-      { mat: "CC-CWK", model: "G-150", base: "SCEL" },
-      { mat: "CC-CWC", model: "D-228", base: "SCEL" },
-      { mat: "CC-CWX", model: "D-228", base: "SCEL" },
-      { mat: "CC-ANY", model: "PC-12", base: "SCEL" },
-      { mat: "CC-DLI", model: "L-410", base: "SCEL" },
-      { mat: "CC-DPA", model: "L-410", base: "SCEL" },
-      { mat: "CC-DPB", model: "L-410", base: "SCEL" },
-      { mat: "CC-DRS", model: "PC-24", base: "SCEL" },
-      { mat: "CC-ACK", model: "A109S", base: "SCEL" },
-      { mat: "CC-ANZ", model: "A109S", base: "SCEL" },
-      { mat: "CC-DBA", model: "A109S", base: "SCEL" },
-      { mat: "CC-AHY", model: "A109SP", base: "SCEL" }
-    ];
+    
 
-    const MATERIALES_DISPONIBLES = ["G-150", "D-228", "PC-12", "L-410", "PC-24", "A109S", "A109SP"];
+    
 
-    // Pilotos con condición exclusivamente SIC en aviones
-    const AIRPLANE_SIC_LIST = ["JO", "MV", "SS", "EM", "CV"];
-    const AIRPLANE_MODELS = ["G-150", "D-228", "PC-12", "L-410", "PC-24"];
+    
+    
 
-    // hab: habilitaciones de material como tripulante (PIC y SIC)
-    // picHab: habilitaciones en las que posee condición de Comandante (PIC)
-    const PILOTOS_DB = [
-      { ini: "JA", displayName: "Arellano, José", hab: ["D-228", "PC-12", "A109S", "A109SP"], picHab: ["D-228", "PC-12", "A109S", "A109SP"] },
-      { ini: "JPA", displayName: "Arevalo, Juan Pablo", hab: ["A109S", "A109SP"], picHab: ["A109S", "A109SP"] },
-      { ini: "CB", displayName: "Briones, Cristobal", hab: ["PC-24"], picHab: ["PC-24"] },
-      { ini: "FC", displayName: "Casasempere, Felipe", hab: ["D-228", "L-410", "PC-12"], picHab: ["D-228", "L-410", "PC-12"] },
-      { ini: "AC", displayName: "Castro, Alfredo", hab: ["D-228", "G-150"], picHab: ["D-228", "G-150"] },
-      { ini: "FCh", displayName: "Chacana, Fernando", hab: ["PC-12"], picHab: ["PC-12"] },
-      { ini: "RE", displayName: "Espinosa, Ricardo", hab: ["D-228", "G-150"], picHab: ["D-228", "G-150"] },
-      { ini: "FE", displayName: "Esquivel, Francisco", hab: ["PC-24"], picHab: ["PC-24"] },
-      { ini: "IF", displayName: "Fabry, Iván", hab: ["D-228", "G-150", "L-410"], picHab: ["D-228", "G-150", "L-410"] },
-      { ini: "CG", displayName: "Gonzalez, Claudio", hab: ["A109S", "A109SP"], picHab: ["A109S", "A109SP"] },
-      { ini: "FG", displayName: "Guiñez, Felipe", hab: ["D-228", "G-150", "L-410"], picHab: ["D-228", "G-150", "L-410"] },
-      { ini: "EI", displayName: "Inostroza, Esteban", hab: ["D-228", "G-150", "L-410"], picHab: ["D-228", "G-150", "L-410"] },
-      { ini: "AK", displayName: "Kaufmann, Alexander", hab: ["G-150", "PC-12"], picHab: ["G-150", "PC-12"] },
-      { ini: "EM", displayName: "Mancini, Enrique", hab: ["D-228", "L-410", "PC-12"], picHab: [] },
-      { ini: "NM", displayName: "Mohr, Nicolás", hab: ["D-228", "G-150", "PC-12", "PC-24"], picHab: ["D-228", "G-150", "PC-12", "PC-24"] },
-      { ini: "CM", displayName: "Muñoz, Claudio", hab: ["D-228", "PC-12", "L-410"], picHab: ["D-228", "PC-12", "L-410"] },
-      { ini: "JO", displayName: "Oyarzún, José", hab: ["PC-24", "L-410"], picHab: [] },
-      { ini: "SS", displayName: "Saez, Sebastian", hab: ["L-410"], picHab: [] },
-      { ini: "MS", displayName: "Solano, Mauricio", hab: ["D-228", "G-150", "L-410"], picHab: ["D-228", "G-150", "L-410"] },
-      { ini: "CV", displayName: "Vásquez, Cristhian", hab: ["D-228", "L-410", "A109S", "A109SP"], picHab: ["A109S", "A109SP"] },
-      { ini: "MV", displayName: "Vega, Matías", hab: ["L-410", "G-150"], picHab: [] },
-      { ini: "KW", displayName: "Wobbe, Klaus", hab: ["D-228", "G-150", "L-410", "PC-24"], picHab: ["D-228", "G-150", "L-410", "PC-24"] }
-    ].sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
+    
 
     const ESTADOS_CICLO = ["BORRADOR", "PROGRAMADO", "CONFIRMADO", "EN PREPARACIÓN", "EN EJECUCIÓN", "COMPLETADO", "REPROGRAMADO", "CANCELADO"];
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
@@ -539,7 +494,7 @@
     let tzMode = "LOCAL";         // LOCAL | UTC
     let weekGroup = "AIRCRAFT";   // AIRCRAFT | PILOT
     let materialFilter = "TODOS";
-    let anchorDate = new Date().toISOString().slice(0, 10);
+    let anchorDate = cltTodayISO();
     let expandedLegsId = null;
 
     // Estado del formulario de creación rápida
@@ -560,22 +515,18 @@
     // Cache de IDs de Google Drive para evitar duplicar carpetas POV
     let driveRoot00PovId = null;
     let driveOpsConfigId = null;
-    const drivePovFolderCache = new Map(); // pov -> { folderId, progFileId, rawJson }
-
-    /* =========================================================================
-       2. PERSISTENCIA Y REGLAS CONFIGURABLES
-       ========================================================================= */
-    function getRules() {
-      const def = { preDutyMin: 45, postDutyMin: 30, minRestHours: 12, userEmail: "operaciones@aerocardal.cl" };
+    const drivePovFolderCache = new Map(); function getRules() {
+      // Presentación, cierre y descansos vienen del motor común (DAN135), igual que en el Dashboard.
+      const def = { userEmail: "operaciones@aerocardal.cl" };
       try { return { ...def, ...(JSON.parse(localStorage.getItem(STORAGE.RULES)) || {}) }; } catch { return def; }
     }
     function getOpsList() { try { return JSON.parse(localStorage.getItem(STORAGE.OPS)) || []; } catch { return []; } }
-    function saveOpsList(list) { localStorage.setItem(STORAGE.OPS, JSON.stringify(list)); }
+    function saveOpsList(list) { localStorage.setItem(STORAGE.OPS, JSON.stringify(list)); _opsCombinadas = null; }
     function getDraftsList() { try { return JSON.parse(localStorage.getItem(STORAGE.DRAFTS)) || []; } catch { return []; } }
-    function saveDraftsList(list) { localStorage.setItem(STORAGE.DRAFTS, JSON.stringify(list)); }
+    function saveDraftsList(list) { localStorage.setItem(STORAGE.DRAFTS, JSON.stringify(list)); _opsCombinadas = null; }
     function getFleetBlocks() { try { return JSON.parse(localStorage.getItem(STORAGE.FLEET_BLOCKS)) || []; } catch { return []; } }
     function saveFleetBlocks(list) { localStorage.setItem(STORAGE.FLEET_BLOCKS, JSON.stringify(list)); }
-    function getCrewBlocks() { try { return JSON.parse(localStorage.getItem(STORAGE.CREW_BLOCKS)) || []; } catch { return []; } }
+    function getCrewBlocks() { return getActivities(); }
 
     function normalizeOpRecord(op) {
       const copy = { ...op };
@@ -618,9 +569,11 @@
       return copy;
     }
 
+    let _opsCombinadas = null;
     function getAllCombinedOps() {
+      if (_opsCombinadas) return _opsCombinadas;
       const all = [...getOpsList(), ...getDraftsList()].map(normalizeOpRecord);
-      return all.sort((a, b) => {
+      _opsCombinadas = all.sort((a, b) => {
         const aHasTime = a.startMs != null && !isNaN(a.startMs);
         const bHasTime = b.startMs != null && !isNaN(b.startMs);
         if (aHasTime && bHasTime) return a.startMs - b.startMs;
@@ -628,6 +581,7 @@
         if (!aHasTime && bHasTime) return 1;
         return String(a.pov).localeCompare(String(b.pov), undefined, { numeric: true });
       });
+      return _opsCombinadas;
     }
 
     function getNextCorrelativePov(extraUsedPovs = []) {
@@ -682,19 +636,20 @@
 
     function formatTimeByTz(ms) {
       if (ms === null || ms === undefined || isNaN(ms)) return "";
-      const d = new Date(ms);
       if (tzMode === "UTC") {
-        return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+        const d = new Date(ms);
+        return `${_pad2(d.getUTCHours())}:${_pad2(d.getUTCMinutes())}`;
       }
-      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      return formatCltShortTime(ms);
     }
 
+    // Hora de pared en el modo activo (CLT de Chile o UTC) -> instante.
+    // No depende de la zona horaria configurada en el computador.
     function parseInputTimeToMs(dateISO, hhmm) {
       if (isUnsetTimeToken(hhmm)) return null;
       const norm = normalizeStoredTime(hhmm);
       if (!norm || norm === "OPS" || !dateISO) return null;
-      const str = `${dateISO}T${norm}:00`;
-      const ms = tzMode === "UTC" ? new Date(str + "Z").getTime() : new Date(str).getTime();
+      const ms = tzMode === "UTC" ? new Date(`${dateISO}T${norm}:00Z`).getTime() : cltToMs(dateISO, norm);
       return isNaN(ms) ? null : ms;
     }
 
@@ -713,11 +668,56 @@
       const s = String(userInput).trim().toUpperCase();
       if (s === "") return "";
       if (s === "OPS") return "OPS";
-      const norm = normalizeStoredTime(s);
-      if (!norm) return "";
-      if (tzMode === "UTC") return norm;
-      const ms = new Date(`${dateISO}T${norm}:00`).getTime();
-      return isNaN(ms) ? "" : msToUtcHHMM(ms);
+      const ms = parseInputTimeToMs(dateISO, s);
+      return ms == null ? "" : msToUtcHHMM(ms);
+    }
+
+    /* -------------------------------------------------------------------------
+       FECHA DE CADA TRAMO = FECHA UTC DEL DESPEGUE (misma regla que el EFB).
+       El planificador ve y escribe fecha y hora en el modo activo (CLT o UTC);
+       al guardar, la fecha del tramo pasa a ser la del despegue en UTC. Un
+       despegue a las 22:00 CLT del 10 queda como 01:00Z del 11.
+       ------------------------------------------------------------------------- */
+    function isoUtcDeMs(ms) { const d = new Date(ms); return `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}-${_pad2(d.getUTCDate())}`; }
+    function fechaEnModoDeMs(ms) { return tzMode === "UTC" ? isoUtcDeMs(ms) : cltISODate(ms); }
+    function utcLegMs(fechaISO, hhmmUtc) {
+      const n = normalizeStoredTime(hhmmUtc);
+      if (!fechaISO || !n || n === "OPS") return null;
+      const ms = new Date(`${fechaISO}T${n}:00Z`).getTime();
+      return isNaN(ms) ? null : ms;
+    }
+    function legEtdMs(lg) { return utcLegMs(lg.fecha, lg.etd_utc); }
+    // Fecha del tramo tal como la ve el planificador en el modo activo
+    function legDisplayDate(lg, op) {
+      const ms = legEtdMs(lg);
+      return ms != null ? fechaEnModoDeMs(ms) : (lg.fecha || op.date);
+    }
+    function setLegEtd(lg, displayDateISO, input) {
+      const s = String(input ?? "").trim().toUpperCase();
+      if (s === "" || s === "OPS") { lg.etd_utc = s; lg.fecha = displayDateISO; return; }
+      const ms = parseInputTimeToMs(displayDateISO, s);
+      if (ms == null) { lg.etd_utc = ""; lg.fecha = displayDateISO; return; }
+      lg.etd_utc = msToUtcHHMM(ms);
+      lg.fecha = isoUtcDeMs(ms);
+    }
+    function setLegEta(lg, displayDateISO, input) {
+      lg.eta_utc = displayTzInputToUtcHHMM(displayDateISO, input);
+    }
+    function setLegFecha(lg, displayDateISO) {
+      const ms = legEtdMs(lg);
+      if (ms != null) setLegEtd(lg, displayDateISO, formatTimeByTz(ms));
+      else lg.fecha = displayDateISO;
+    }
+    function setOpEndTime(op, input) {
+      const last = op.legs[op.legs.length - 1] || {};
+      op.endTimeUtc = displayTzInputToUtcHHMM(legDisplayDate(last, op), input);
+    }
+    // Lleva un vuelo a otro día de planificación moviendo todos sus tramos.
+    function moverOpADia(op, nuevoDia) {
+      const delta = diasEntreISO(op.date, nuevoDia);
+      op.date = nuevoDia;
+      (op.legs || []).forEach(l => { l.fecha = l.fecha ? addDaysToISODate(l.fecha, delta) : nuevoDia; });
+      recalculateFlightTimesFromLegs(op);
     }
 
     function msToUtcHHMM(ms) {
@@ -727,37 +727,26 @@
     }
 
     /**
-     * Sincroniza siempre la hora de inicio general del vuelo con el despegue del primer tramo.
+     * Inicio del vuelo = despegue del primer tramo. Término = ETA del último tramo
+     * (o el término escrito a mano), ubicado después del despegue de ese tramo.
      * Nunca completa horas ficticias cuando el campo está vacío.
      */
     function recalculateFlightTimesFromLegs(op) {
-      const firstLeg = Array.isArray(op.legs) && op.legs.length > 0 ? op.legs[0] : null;
-      const firstEtdUtc = firstLeg ? normalizeStoredTime(firstLeg.etd_utc) : "";
+      const legs = Array.isArray(op.legs) ? op.legs : [];
+      const first = legs[0] || null;
+      op.startMs = first ? utcLegMs(first.fecha || op.date, first.etd_utc) : null;
 
-      if (isUnsetTimeToken(firstEtdUtc)) {
-        op.startMs = null;
-      } else {
-        const legDate = firstLeg.fecha || op.date;
-        const ms = new Date(`${legDate}T${firstEtdUtc}:00Z`).getTime();
-        op.startMs = isNaN(ms) ? null : ms;
-      }
-
-      const lastLeg = Array.isArray(op.legs) && op.legs.length > 0 ? op.legs[op.legs.length - 1] : null;
+      const last = legs[legs.length - 1] || null;
       const explicitEndUtc = op.endTimeUtc ? normalizeStoredTime(op.endTimeUtc) : "";
-      const lastEtaUtc = lastLeg ? normalizeStoredTime(lastLeg.eta_utc) : "";
+      const lastEtaUtc = last ? normalizeStoredTime(last.eta_utc) : "";
       const effectiveEndUtc = !isUnsetTimeToken(explicitEndUtc) ? explicitEndUtc : lastEtaUtc;
 
-      if (isUnsetTimeToken(effectiveEndUtc)) {
-        op.endMs = null;
-      } else {
-        const endDate = (lastLeg && lastLeg.fecha) || op.date;
-        let endMs = new Date(`${endDate}T${effectiveEndUtc}:00Z`).getTime();
-        if (!isNaN(endMs)) {
-          if (op.startMs != null && endMs <= op.startMs) endMs += 86400000;
-          op.endMs = endMs;
-        } else {
-          op.endMs = null;
-        }
+      op.endMs = null;
+      if (!isUnsetTimeToken(effectiveEndUtc)) {
+        let endMs = utcLegMs((last && last.fecha) || op.date, effectiveEndUtc);
+        const ref = (last ? legEtdMs(last) : null) ?? op.startMs;
+        if (endMs != null && ref != null && endMs <= ref) endMs += 86400000;
+        op.endMs = endMs;
       }
       return op;
     }
@@ -832,23 +821,54 @@
       return { fleetOfModel, available, unavailable };
     }
 
-    // Habilitación general de material (aplica a SIC y Refuerzo)
-    function isPilotRatedForMaterial(pilot, material) {
-      if (!pilot || !material) return false;
-      if (material === "A109") return pilot.hab.some(h => h.startsWith("A109"));
-      return pilot.hab.includes(material);
+    
+
+    
+
+    /* -------------------------------------------------------------------------
+       DISPONIBILIDAD DE TRIPULACIÓN: manda el motor común del Dashboard
+       (descanso DAN 135 + traslados, habilitaciones, 90 días, días consecutivos,
+       días libres 12x2, topes de horas, actividades y tiempo de reacción).
+       ------------------------------------------------------------------------- */
+    const _cacheMotor = { vuelos: new Map(), eval: new Map() };
+    function invalidarCacheMotor() { _cacheMotor.vuelos.clear(); _cacheMotor.eval.clear(); _opsCombinadas = null; }
+
+    // Un vuelo de planificación expresado como lo entiende el motor:
+    // PSV desde la presentación (60 min antes del despegue) hasta 30 min tras la llegada.
+    function opToMotorFlight(o) {
+      const startMs = o.startMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
+      const endMs = o.endMs + 30 * 60000;
+      let blockMin = 0;
+      (o.legs || []).forEach(l => {
+        const a = legEtdMs(l), b = utcLegMs(l.fecha, l.eta_utc);
+        if (a != null && b != null) blockMin += ((b - a) / 60000 + 1440) % 1440;
+      });
+      if (!blockMin) blockMin = Math.round((o.endMs - o.startMs) / 60000);
+      const lastDest = ((o.legs || [])[o.legs.length - 1]?.destino || "SCEL").toUpperCase();
+      return {
+        id: `${o.pov}_PLAN`, pov: String(o.pov), date: o.date,
+        material: normalizeMaterialCode(o.material, o.aircraft), aircraft: o.aircraft,
+        picIni: o.picIni || "", sicIni: o.sicIni || "", refIni: o.refIni || "",
+        crew: [o.picIni, o.sicIni, o.refIni].filter(Boolean),
+        legEvents: [], isClosed: false, hasEfbData: false,
+        startMs, endMs, psvMin: Math.round((endMs - startMs) / 60000), blockMin,
+        baseType: lastDest === "SCEL" ? "BASE" : "POSTA", source: "PLAN"
+      };
     }
 
-    // Habilitación y condición PIC en el material (aplica exclusivamente a PIC)
-    function isPilotPicForMaterial(pilot, material) {
-      if (!pilot || !material) return false;
-      if (!isPilotRatedForMaterial(pilot, material)) return false;
-      if (AIRPLANE_MODELS.includes(material) && AIRPLANE_SIC_LIST.includes(pilot.ini)) {
-        return false;
-      }
-      const picList = Array.isArray(pilot.picHab) ? pilot.picHab : pilot.hab;
-      if (material === "A109") return picList.some(h => h.startsWith("A109"));
-      return picList.includes(material);
+    // Vuelos del Dashboard (lo ya volado en el EFB) + la programación vigente.
+    // Si un POV ya tiene datos de cabina, manda lo registrado por el piloto.
+    function vuelosParaMotor(extraOps = []) {
+      const key = extraOps.map(o => `${o.id}:${o.startMs}:${o.endMs}:${o.picIni}:${o.sicIni}:${o.refIni}`).join("|");
+      if (_cacheMotor.vuelos.has(key)) return _cacheMotor.vuelos.get(key);
+      const dash = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
+      const conCabina = new Set(dash.filter(f => f.hasEfbData || f.isClosed).map(f => String(f.pov)));
+      const plan = [...getAllCombinedOps(), ...extraOps]
+        .filter(o => o.estado !== "CANCELADO" && hasValidTimeInterval(o) && !conCabina.has(String(o.pov)));
+      const povsPlan = new Set(plan.map(o => String(o.pov)));
+      const out = dash.filter(f => !povsPlan.has(String(f.pov))).concat(plan.map(opToMotorFlight));
+      _cacheMotor.vuelos.set(key, out);
+      return out;
     }
 
     function evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId = null, sameFlightOtherInis = [], roleType = "ANY", extraOps = []) {
@@ -859,147 +879,63 @@
       } else if (!isPilotRatedForMaterial(pilot, material)) {
         return { status: "NOT_RATED", blocked: true, reason: `Sin habilitación ${material}` };
       }
-
       if (sameFlightOtherInis.includes(pilot.ini)) {
         return { status: "RED", blocked: true, reason: "Ya asignado en otro puesto de este vuelo" };
       }
 
-      const rules = getRules();
-      const allOps = [...getAllCombinedOps(), ...extraOps].filter(o => o.id !== ignoreId && o.estado !== "CANCELADO");
-      const crewBlocks = getCrewBlocks();
+      const cacheKey = [pilot.ini, material, dateISO, startMs, endMs, ignoreId, roleType, extraOps.map(o => o.id + ":" + o.startMs + ":" + [o.picIni, o.sicIni, o.refIni].join(",")).join("|")].join("~");
+      if (_cacheMotor.eval.has(cacheKey)) return _cacheMotor.eval.get(cacheKey);
+
+      const propia = ignoreId ? [...getAllCombinedOps(), ...extraOps].find(o => o.id === ignoreId) : null;
+      const ignorarPov = propia ? propia.pov : null;
+      const vuelos = vuelosParaMotor(extraOps.filter(o => o.id !== ignoreId));
       const hasInterval = startMs != null && !isNaN(startMs) && endMs != null && !isNaN(endMs) && endMs > startMs;
+      let res;
 
-      // 1. Conflictos bloqueantes (ROJO)
       if (hasInterval) {
-        const flightOverlap = allOps.find(o =>
-          [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) &&
-          hasValidTimeInterval(o) &&
-          startMs < o.endMs &&
-          endMs > o.startMs
-        );
-        if (flightOverlap) {
-          return {
-            status: "RED",
-            blocked: true,
-            reason: `Asignado a POV ${flightOverlap.pov} (${formatTimeByTz(flightOverlap.startMs)}-${formatTimeByTz(flightOverlap.endMs)})`
-          };
-        }
-
-        const actOverlap = crewBlocks.find(a =>
-          a.pilotIni === pilot.ini &&
-          startMs < a.endMs &&
-          endMs > a.startMs
-        );
-        if (actOverlap) {
-          return {
-            status: "RED",
-            blocked: true,
-            reason: `${actOverlap.type}${actOverlap.note ? ": " + actOverlap.note : ""}`
-          };
-        }
-
-        const prevFlights = allOps
-          .filter(o => [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) && hasValidTimeInterval(o) && o.endMs <= startMs)
-          .sort((a, b) => b.endMs - a.endMs);
-
-        if (prevFlights.length > 0) {
-          const prev = prevFlights[0];
-          const minRestMs = (rules.minRestHours || 12) * 3600000;
-          const releaseMs = prev.endMs + minRestMs;
-          if (startMs < releaseMs) {
-            return {
-              status: "RED",
-              blocked: true,
-              reason: `Descanso insuficiente tras POV ${prev.pov} (libera ${formatTimeByTz(releaseMs)} ${tzMode})`
-            };
-          }
-        }
+        const bloqueMin = Math.round((endMs - startMs) / 60000);
+        const r = validarAsignacion(pilot, material, startMs, {
+          rol: roleType === "PIC" ? "PIC" : "SIC",
+          finMs: endMs + 30 * 60000, bloqueMin, ignorarPov,
+          vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
+        });
+        if (r.errors.length) res = { status: "RED", blocked: true, reason: r.errors[0], all: r.errors };
+        else if (r.warnings.length) res = { status: "YELLOW", blocked: false, reason: r.warnings[0], all: r.warnings };
+        else res = { status: "GREEN", blocked: false, reason: "Disponible" };
       } else if (dateISO) {
+        // Sin horario todavía: solo lo que bloquea el día completo.
         const dayStart = parseInputTimeToMs(dateISO, "00:00");
         const dayEnd = dayStart + 86400000;
-        const fullDayCrewBlock = crewBlocks.find(a =>
-          a.pilotIni === pilot.ini &&
-          a.startMs <= dayStart &&
-          a.endMs >= dayEnd
-        );
-        if (fullDayCrewBlock) {
-          return {
-            status: "RED",
-            blocked: true,
-            reason: `${fullDayCrewBlock.type}${fullDayCrewBlock.note ? ": " + fullDayCrewBlock.note : ""}`
-          };
-        }
+        const st = computePilotStatus(pilot, dayStart + 12 * 3600000, material, { ignorarLibres: true, vuelos });
+        const r90 = st.recent90d.perMaterial[material];
+        const fullDayBlock = getCrewBlocks().find(a => a.pilotIni === pilot.ini && a.startMs <= dayStart && a.endMs >= dayEnd);
+        const otro = getAllCombinedOps().find(o => o.id !== ignoreId && o.estado !== "CANCELADO" && [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) && o.date === dateISO);
+        if (st.quals.expiredClassAGlobal.length) res = { status: "RED", blocked: true, reason: `${st.quals.expiredClassAGlobal[0].label} vencido` };
+        else if (st.quals.expiredTypeRatingMaterials.includes(material)) res = { status: "RED", blocked: true, reason: `Type Rating ${material} vencido` };
+        else if (r90 && r90.status === "RED") res = { status: "RED", blocked: true, reason: `Experiencia reciente ${material} incompleta` };
+        else if (fullDayBlock) res = { status: "RED", blocked: true, reason: `${fullDayBlock.type}${fullDayBlock.note ? ": " + fullDayBlock.note : ""}` };
+        else if (st.consec.isBlocked) res = { status: "RED", blocked: true, reason: st.consec.blockReason };
+        else if (esDiaLibre(getDiasLibresStore(), pilot.ini, dateISO)) res = { status: "YELLOW", blocked: false, reason: "Día libre 12x2 (part-time)" };
+        else if (otro) res = { status: "YELLOW", blocked: false, reason: `Asignado a POV ${otro.pov} el mismo día` };
+        else res = { status: "GREEN", blocked: false, reason: "Disponible" };
+      } else {
+        res = { status: "GREEN", blocked: false, reason: "Disponible" };
       }
-
-      // 2. Advertencias operacionales (AMARILLO - seleccionable con revisión)
-      if (hasInterval) {
-        const openPrev = allOps.find(o =>
-          [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) &&
-          !o.isClosed &&
-          o.estado === "EN EJECUCIÓN"
-        );
-        if (openPrev) {
-          return {
-            status: "YELLOW",
-            blocked: false,
-            reason: `POV ${openPrev.pov} aún en ejecución sin cierre real`
-          };
-        }
-
-        const sameDayFlight = allOps.find(o =>
-          [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) &&
-          o.date === dateISO
-        );
-        if (sameDayFlight) {
-          const timeInfo = hasValidTimeInterval(sameDayFlight)
-            ? `${formatTimeByTz(sameDayFlight.startMs)}-${formatTimeByTz(sameDayFlight.endMs)}`
-            : "sin hora definida";
-          return {
-            status: "YELLOW",
-            blocked: false,
-            reason: `Ya tiene asignado POV ${sameDayFlight.pov} (${timeInfo}) el mismo día`
-          };
-        }
-      } else if (dateISO) {
-        const sameDayFlight = allOps.find(o =>
-          [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) &&
-          o.date === dateISO
-        );
-        if (sameDayFlight) {
-          return {
-            status: "YELLOW",
-            blocked: false,
-            reason: `Asignado a POV ${sameDayFlight.pov} el mismo día`
-          };
-        }
-        const partialBlock = crewBlocks.find(a => {
-          const dayStart = parseInputTimeToMs(dateISO, "00:00");
-          const dayEnd = dayStart + 86400000;
-          return a.pilotIni === pilot.ini && dayStart < a.endMs && dayEnd > a.startMs;
-        });
-        if (partialBlock) {
-          return {
-            status: "YELLOW",
-            blocked: false,
-            reason: `Actividad ${partialBlock.type} registrada en la fecha`
-          };
-        }
-      }
-
-      // 3. Disponible sin conflictos (VERDE)
-      return { status: "GREEN", blocked: false, reason: "Disponible" };
+      _cacheMotor.eval.set(cacheKey, res);
+      return res;
     }
 
     function getPilotOptionHtml(pilot, material, dateISO, startMs, endMs, ignoreId, selectedIni, sameFlightOtherInis, roleType = "ANY", extraOps = []) {
       const ev = evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId, sameFlightOtherInis, roleType, extraOps);
       const isSelected = pilot.ini === selectedIni;
+      const detalle = esc((ev.all || [ev.reason]).join(" · "));
       if (ev.status === "RED") {
-        return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} disabled title="No disponible: ${ev.reason}">🔴 ${pilot.displayName} — ${ev.reason}</option>`;
+        return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} disabled title="No disponible: ${detalle}">🔴 ${esc(pilot.displayName)} — ${esc(ev.reason)}</option>`;
       }
       if (ev.status === "YELLOW") {
-        return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Conflicto / Revisar: ${ev.reason}">🟡 ${pilot.displayName} — ⚠️ ${ev.reason}</option>`;
+        return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Revisar: ${detalle}">🟡 ${esc(pilot.displayName)} — ⚠️ ${esc(ev.reason)}</option>`;
       }
-      return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Disponible">🟢 ${pilot.displayName}</option>`;
+      return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Disponible">🟢 ${esc(pilot.displayName)}</option>`;
     }
 
     function validateOperation(op, ignoreId = null, extraOps = []) {
@@ -1152,27 +1088,22 @@
       return out.id;
     }
 
-    function unwrapVal(v) {
-      if (v === null || v === undefined) return "";
-      if (typeof v === "object" && "value" in v) return String(v.value ?? "").trim();
-      return typeof v === "object" ? "" : String(v).trim();
-    }
+    
 
     async function syncDriveAll(silent = false) {
       const lbl = document.getElementById("syncStatus");
       try {
         lbl.textContent = "Sincronizando 00_POV...";
         const token = await getDriveAccessToken(!silent);
+        const headers = { Authorization: `Bearer ${token}` };
         driveRoot00PovId = await ensureFolder(token, "00_POV");
         driveOpsConfigId = await ensureFolder(token, "_OPS_CONFIG", driveRoot00PovId);
 
+        // Todas las páginas, sin tope de archivos.
         const qSubs = encodeURIComponent(`'${driveRoot00PovId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
-        const resSubs = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qSubs}&fields=files(id,name)&pageSize=500`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const subData = await resSubs.json();
+        const subs = await driveListAll(headers, qSubs, "id,name");
         const folderMap = new Map();
-        (subData.files || []).forEach(sf => {
+        subs.forEach(sf => {
           if (sf.name !== "_OPS_CONFIG") {
             const m = sf.name.match(/POV[_\-\s]*([A-Za-z0-9]+)/i);
             folderMap.set(sf.id, m ? m[1] : sf.name);
@@ -1180,87 +1111,68 @@
         });
 
         const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
-        const resProg = await fetch(`https://www.googleapis.com/drive/v3/files?q=${qProg}&fields=files(id,name,parents,modifiedTime)&pageSize=400`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const progData = await resProg.json();
+        const progFiles = (await driveListAll(headers, qProg, "id,name,parents,modifiedTime"))
+          .filter(f => (f.parents || []).some(pid => folderMap.has(pid)));
+
         const loadedOps = [];
+        const vuelosDash = [];
+        let fallidos = 0;
         drivePovFolderCache.clear();
 
-        for (const f of (progData.files || [])) {
-          const parentId = (f.parents || []).find(pid => folderMap.has(pid));
-          if (!parentId) continue;
-          const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, {
-            headers: { Authorization: `Bearer ${token}` }
+        // Descarga en lotes paralelos.
+        const LOTE = 10;
+        for (let i = 0; i < progFiles.length; i += LOTE) {
+          lbl.textContent = `Leyendo POV ${Math.min(i + LOTE, progFiles.length)} de ${progFiles.length}...`;
+          const lote = progFiles.slice(i, i + LOTE);
+          const res = await Promise.all(lote.map(async f => {
+            try {
+              const r = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&supportsAllDrives=true`, { headers });
+              return r.ok ? { f, raw: await r.json() } : { f, raw: null };
+            } catch { return { f, raw: null }; }
+          }));
+          res.forEach(({ f, raw }) => {
+            if (!raw) { fallidos++; return; }
+            const parentId = f.parents.find(pid => folderMap.has(pid));
+            try {
+              const op = opDesdeProgreso(raw, folderMap.get(parentId));
+              drivePovFolderCache.set(op.pov, { folderId: parentId, progFileId: f.id, rawJson: raw });
+              loadedOps.push(op);
+              vuelosDash.push(...parseEfbProgressJson(raw, folderMap.get(parentId), `https://drive.google.com/drive/folders/${parentId}`));
+            } catch (e) { fallidos++; console.warn("POV ilegible", f.id, e); }
           });
-          if (!fRes.ok) continue;
-          const raw = await fRes.json();
-          const g = raw.globals || {};
-          const p = raw.planificacion || {};
-          const pov = unwrapVal(g.m_pov) || p.pov_id || folderMap.get(parentId);
-          drivePovFolderCache.set(pov, { folderId: parentId, progFileId: f.id, rawJson: raw });
-
-          const dateISO = unwrapVal(g.m_fecha_gen) || (p.tramos_planificados?.[0]?.fecha) || new Date().toISOString().slice(0, 10);
-          const legs = Array.isArray(p.tramos_planificados) && p.tramos_planificados.length > 0
-            ? p.tramos_planificados.map((lg, idx) => ({
-                leg: lg.leg || (idx + 1),
-                fecha: lg.fecha || dateISO,
-                origen: (lg.origen || "").toUpperCase(),
-                destino: (lg.destino || "").toUpperCase(),
-                etd_utc: normalizeStoredTime(lg.etd_utc),
-                eta_utc: normalizeStoredTime(lg.eta_utc),
-                pax_est: Number(lg.pax_est || 0)
-              }))
-            : extractLegsFromEfb(raw, dateISO);
-
-          const gDutyStart = normalizeStoredTime(unwrapVal(g.duty_start));
-          if (legs.length > 0 && isUnsetTimeToken(legs[0].etd_utc) && !isUnsetTimeToken(gDutyStart)) {
-            legs[0].etd_utc = gDutyStart;
-          }
-
-          const gDutyEnd = normalizeStoredTime(unwrapVal(g.duty_end));
-          const isClosed = g.vuelo_cerrado === true;
-          const hasEfbData = g.haSidoGuardado === true;
-          let estado = p.estado_ciclo || "PROGRAMADO";
-          if (isClosed) estado = "COMPLETADO";
-          else if (!isClosed && !isUnsetTimeToken(gDutyStart) && hasEfbData && estado !== "CANCELADO") estado = "EN EJECUCIÓN";
-
-          const routeCodes = legs.length > 0
-            ? [legs[0].origen, ...legs.map(l => l.destino)].filter(Boolean)
-            : [];
-          const routeStr = routeCodes.join("-");
-
-          const opObj = {
-            id: `POV_${pov}`,
-            pov,
-            estado,
-            date: dateISO,
-            material: unwrapVal(g.m_material).toUpperCase(),
-            aircraft: unwrapVal(g.m_matricula).toUpperCase(),
-            picIni: unwrapVal(g.m_pic_ini).toUpperCase(),
-            sicIni: unwrapVal(g.m_sic_ini).toUpperCase(),
-            refIni: unwrapVal(g.m_sic2_ini).toUpperCase(),
-            route: routeStr,
-            endTimeUtc: !isUnsetTimeToken(gDutyEnd) ? gDutyEnd : "",
-            tipoServicio: p.tipo_servicio || "",
-            cliente: p.cliente_ref || "",
-            observaciones: p.observaciones_ops || "",
-            legs,
-            isClosed,
-            hasEfbData,
-            versionPlan: p.auditoria?.version_plan || 1
-          };
-          recalculateFlightTimesFromLegs(opObj);
-          loadedOps.push(opObj);
         }
 
-        saveOpsList(loadedOps);
+        // Vuelos guardados solo en este equipo (Drive no disponible al guardarlos) se conservan.
+        const enDrive = new Set(loadedOps.map(o => String(o.pov)));
+        const pendientes = getOpsList().filter(o => o.pendienteDrive && !enDrive.has(String(o.pov)));
+        if (fallidos === 0) saveOpsList([...loadedOps, ...pendientes]);
+        else {
+          const mapa = new Map(getOpsList().map(o => [String(o.pov), o]));
+          loadedOps.forEach(o => mapa.set(String(o.pov), o));
+          saveOpsList([...mapa.values()]);
+        }
+        // El mismo barrido deja al día los vuelos que usa el motor del Dashboard.
+        upsertFlights(vuelosDash, fallidos === 0);
 
         await loadConfigFileFromDrive(token, "borradores.json", STORAGE.DRAFTS);
         await loadConfigFileFromDrive(token, "flota_estado.json", STORAGE.FLEET_BLOCKS);
-        await loadConfigFileFromDrive(token, "tripulacion_eventos.json", STORAGE.CREW_BLOCKS);
+        await loadConfigFileFromDrive(token, "tripulacion_eventos.json", KEYS.ACTIVITIES);
+        await loadConfigFileFromDrive(token, "habilitaciones.json", KEYS.QUALIFICATIONS);
+        await loadConfigFileFromDrive(token, "entrenamiento_90d_base.json", KEYS.BASELINE_90D);
+        await loadConfigFileFromDrive(token, "jornadas_consecutivas_auth.json", KEYS.CONSEC_AUTH);
+        await loadConfigFileFromDrive(token, "dias_libres.json", KEYS.DIAS_LIBRES);
 
-        lbl.textContent = `Drive OK · ${loadedOps.length} POVs`;
+        // Pilotos retirados: fuera de los archivos compartidos y de los borradores.
+        for (const nombre of purgarPilotosRetirados()) {
+          try { await saveConfigFileToDrive(token, nombre, archivoCompartido(nombre)); } catch (e) { console.warn(nombre, e); }
+        }
+        if (purgarRetiradosDeBorradores()) {
+          try { await saveConfigFileToDrive(token, "borradores.json", getDraftsList()); } catch {}
+        }
+
+        lbl.textContent = fallidos
+          ? `Drive incompleto · ${loadedOps.length} POVs · ${fallidos} sin leer`
+          : `Drive OK · ${loadedOps.length} POVs`;
         renderAll();
       } catch (e) {
         lbl.textContent = "Error Sync";
@@ -1268,16 +1180,95 @@
       }
     }
 
+    function purgarRetiradosDeBorradores() {
+      const fuera = new Set(PILOTOS_RETIRADOS.map(x => x.toUpperCase()));
+      let cambio = false;
+      const drafts = getDraftsList().map(d => {
+        ["picIni", "sicIni", "refIni"].forEach(k => {
+          if (d[k] && fuera.has(String(d[k]).toUpperCase())) { d[k] = ""; cambio = true; }
+        });
+        return d;
+      });
+      if (cambio) saveDraftsList(drafts);
+      return cambio;
+    }
+
+    // Progreso.json -> registro de planificación
+    function opDesdeProgreso(raw, folderPov) {
+      const g = raw.globals || {};
+      const p = raw.planificacion || {};
+      const pov = unwrapVal(g.m_pov) || p.pov_id || folderPov;
+      const fechaGen = unwrapVal(g.m_fecha_gen) || (p.tramos_planificados?.[0]?.fecha) || cltTodayISO();
+      const legs = Array.isArray(p.tramos_planificados) && p.tramos_planificados.length > 0
+        ? p.tramos_planificados.map((lg, idx) => ({
+            leg: lg.leg || (idx + 1),
+            fecha: lg.fecha || fechaGen,
+            origen: (lg.origen || "").toUpperCase(),
+            destino: (lg.destino || "").toUpperCase(),
+            etd_utc: normalizeStoredTime(lg.etd_utc),
+            eta_utc: normalizeStoredTime(lg.eta_utc),
+            pax_est: Number(lg.pax_est || 0)
+          }))
+        : extractLegsFromEfb(raw, fechaGen);
+
+      // Sin despegue planificado: se deduce de la presentación (duty_start + 60 min).
+      const gDutyStart = normalizeStoredTime(unwrapVal(g.duty_start));
+      if (legs.length > 0 && isUnsetTimeToken(legs[0].etd_utc) && !isUnsetTimeToken(gDutyStart)) {
+        const ms = utcLegMs(legs[0].fecha, gDutyStart) + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
+        legs[0].etd_utc = msToUtcHHMM(ms);
+        legs[0].fecha = isoUtcDeMs(ms);
+      }
+
+      const gDutyEnd = normalizeStoredTime(unwrapVal(g.duty_end));
+      const isClosed = g.vuelo_cerrado === true;
+      const hasEfbData = g.haSidoGuardado === true;
+      let estado = p.estado_ciclo || "PROGRAMADO";
+      if (isClosed) estado = "COMPLETADO";
+      else if (!isUnsetTimeToken(gDutyStart) && hasEfbData && estado !== "CANCELADO") estado = "EN EJECUCIÓN";
+
+      const routeCodes = legs.length > 0 ? [legs[0].origen, ...legs.map(l => l.destino)].filter(Boolean) : [];
+      let aircraft = unwrapVal(g.m_matricula).toUpperCase();
+      if (aircraft && !aircraft.startsWith("CC-")) aircraft = `CC-${aircraft}`;
+
+      const opObj = {
+        id: `POV_${pov}`,
+        pov,
+        estado,
+        date: fechaGen,
+        material: normalizeMaterialCode(unwrapVal(g.m_material), aircraft),
+        aircraft,
+        // Las iniciales del EFB vienen como "Jo" o "Fch": se llevan a las de la base.
+        picIni: resolvePilotIni(unwrapVal(g.m_pic_ini)),
+        sicIni: resolvePilotIni(unwrapVal(g.m_sic_ini)),
+        refIni: resolvePilotIni(unwrapVal(g.m_sic2_ini)),
+        route: routeCodes.join("-"),
+        endTimeUtc: !isUnsetTimeToken(gDutyEnd) ? gDutyEnd : "",
+        tipoServicio: p.tipo_servicio || "",
+        cliente: p.cliente_ref || "",
+        observaciones: p.observaciones_ops || "",
+        legs,
+        isClosed,
+        hasEfbData,
+        versionPlan: p.auditoria?.version_plan || 1
+      };
+      recalculateFlightTimesFromLegs(opObj);
+      // Día de planificación: el guardado por Planificación o, si no, el día CLT del despegue.
+      opObj.date = p.fecha_plan || (opObj.startMs != null ? cltISODate(opObj.startMs) : fechaGen);
+      return opObj;
+    }
+
     async function loadConfigFileFromDrive(token, fileName, storageKey) {
       if (!driveOpsConfigId) return;
+      const headers = { Authorization: `Bearer ${token}` };
       const q = encodeURIComponent(`'${driveOpsConfigId}' in parents and name = '${fileName}' and trashed = false`);
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!res.ok) return;
       const data = await res.json();
       if (data.files && data.files.length > 0) {
-        const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${data.files[0].id}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+        const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${data.files[0].id}?alt=media&supportsAllDrives=true`, { headers });
         if (fRes.ok) {
-          const arr = await fRes.json();
-          if (Array.isArray(arr)) localStorage.setItem(storageKey, JSON.stringify(arr));
+          const contenido = await fRes.json();
+          if (contenido && typeof contenido === "object") persist(storageKey, contenido);
         }
       }
     }
@@ -1396,6 +1387,7 @@
       const lbl = document.getElementById("syncStatus");
       const rules = getRules();
       recalculateFlightTimesFromLegs(op);
+      invalidarCacheMotor();
 
       const issues = validateOperation(op, isNew ? null : op.id);
       const blocking = issues.filter(i => i.level === "ERR");
@@ -1426,68 +1418,14 @@
       saveDraftsList(draftsRemaining);
 
       const cachedDrive = drivePovFolderCache.get(op.pov);
-      const baseJson = cachedDrive?.rawJson ? JSON.parse(JSON.stringify(cachedDrive.rawJson)) : { globals: {}, legs: 1, legData: {}, secManualState: {} };
-      const pilotAlreadyEdited = baseJson.globals?.haSidoGuardado === true;
-      const nextVersion = (baseJson.planificacion?.auditoria?.version_plan || 0) + 1;
-
-      if (!skipConfirm && pilotAlreadyEdited && !isNew) {
-        const okOverwrite = confirm(`ℹ️ El piloto ya abrió el POV ${op.pov} en su EFB.\nSe actualizará la programación manteniendo sus datos de cabina y enviando un aviso de cambio (v${nextVersion}). ¿Continuar?`);
+      if (!skipConfirm && !isNew && cachedDrive?.rawJson?.globals?.haSidoGuardado === true) {
+        const v = (cachedDrive.rawJson.planificacion?.auditoria?.version_plan || 0) + 1;
+        const okOverwrite = confirm(`ℹ️ El piloto ya abrió el POV ${op.pov} en su EFB.\nSe actualizará la programación manteniendo sus datos de cabina y enviando un aviso de cambio (v${v}). ¿Continuar?`);
         if (!okOverwrite) return false;
       }
 
-      const matSuffix = (op.aircraft || "").replace(/^CC-/i, "");
-      const formattedSuffix = matSuffix ? (matSuffix.charAt(0).toUpperCase() + matSuffix.slice(1).toLowerCase()) : "";
-
-      baseJson.planificacion = {
-        pov_id: op.pov,
-        estado_ciclo: op.estado,
-        tipo_servicio: op.tipoServicio || "",
-        cliente_ref: op.cliente,
-        observaciones_ops: op.observaciones,
-        tramos_planificados: op.legs,
-        auditoria: {
-          creado_por: baseJson.planificacion?.auditoria?.creado_por || rules.userEmail,
-          creado_en: baseJson.planificacion?.auditoria?.creado_en || new Date().toISOString(),
-          modificado_por: rules.userEmail,
-          modificado_en: new Date().toISOString(),
-          version_plan: nextVersion,
-          alerta_cambio_pendiente_piloto: pilotAlreadyEdited
-        }
-      };
-
-      baseJson.globals = {
-        ...baseJson.globals,
-        m_pov: op.pov,
-        m_fecha_gen: op.date,
-        m_material: op.material || "",
-        m_matricula: op.aircraft || "",
-        m_matricula_suffix: formattedSuffix,
-        m_pic_ini: formatIniEfb(op.picIni),
-        m_sic_ini: formatIniEfb(op.sicIni),
-        m_sic2_ini: formatIniEfb(op.refIni),
-        duty_start: op.startMs != null ? msToUtcHHMM(op.startMs) : "",
-        duty_end: op.estado === "COMPLETADO" && op.endMs != null ? msToUtcHHMM(op.endMs) : (baseJson.globals?.duty_end || ""),
-        vuelo_cerrado: op.estado === "COMPLETADO" ? true : (baseJson.globals?.vuelo_cerrado || false),
-        haSidoGuardado: baseJson.globals?.haSidoGuardado || false
-      };
-
-      if (!pilotAlreadyEdited || !baseJson.legData || Object.keys(baseJson.legData).length === 0) {
-        const legsToWrite = (op.legs && op.legs.length > 0)
-          ? op.legs
-          : [{ leg: 1, fecha: op.date, origen: "", destino: "", etd_utc: "", eta_utc: "", pax_est: 0 }];
-        baseJson.legs = legsToWrite.length;
-        baseJson.legData = {};
-        legsToWrite.forEach((lg, idx) => {
-          const n = String(idx + 1);
-          baseJson.legData[n] = {
-            [`m_t${n}_fecha`]: { value: lg.fecha || op.date, linked: "true", manual: "false" },
-            [`m_t${n}_desde`]: { value: lg.origen || "", linked: "false", manual: "false" },
-            [`m_t${n}_dest`]: { value: lg.destino || "", linked: "false", manual: "false" },
-            [`m_t${n}_pax`]: { value: String(lg.pax_est || ""), linked: "false", manual: "false" }
-          };
-        });
-      }
-
+      // Primero queda guardado en este equipo, marcado como pendiente de Drive.
+      op.pendienteDrive = true;
       const opsList = getOpsList().filter(o => o.id !== op.id);
       opsList.push(op);
       saveOpsList(opsList);
@@ -1496,17 +1434,102 @@
       try {
         lbl.textContent = `Guardando POV_${op.pov} en Drive...`;
         const token = await getDriveAccessToken(!silentSync);
+        const headers = { Authorization: `Bearer ${token}` };
         if (!driveRoot00PovId) driveRoot00PovId = await ensureFolder(token, "00_POV");
         const folderId = cachedDrive?.folderId || await ensureFolder(token, `POV_${op.pov}`, driveRoot00PovId);
-        const fileId = await uploadJsonToDrive(token, folderId, "Progreso.json", baseJson, cachedDrive?.progFileId || null);
+
+        // Se relee el Progreso.json justo antes de escribir: si el piloto registró algo
+        // en el EFB desde la última sincronización, sus datos se conservan.
+        let progFileId = cachedDrive?.progFileId || null;
+        if (!progFileId) {
+          const q = encodeURIComponent(`'${folderId}' in parents and name = 'Progreso.json' and trashed = false`);
+          const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+          if (r.ok) progFileId = (await r.json()).files?.[0]?.id || null;
+        }
+        let baseJson = { globals: {}, legs: 1, legData: {}, secManualState: {} };
+        if (progFileId) {
+          const r = await fetch(`https://www.googleapis.com/drive/v3/files/${progFileId}?alt=media&supportsAllDrives=true`, { headers });
+          if (!r.ok) throw new Error(`no se pudo releer Progreso.json (HTTP ${r.status})`);
+          baseJson = await r.json();
+        }
+        const pilotAlreadyEdited = baseJson.globals?.haSidoGuardado === true;
+        if (pilotAlreadyEdited && !cachedDrive?.rawJson?.globals?.haSidoGuardado && !skipConfirm) {
+          if (!confirm(`ℹ️ Desde tu última sincronización el piloto abrió el POV ${op.pov} en su EFB. Sus datos de cabina se conservan. ¿Actualizar la programación?`)) {
+            lbl.textContent = "Guardado local (no enviado a Drive)";
+            return true;
+          }
+        }
+        const nextVersion = (baseJson.planificacion?.auditoria?.version_plan || 0) + 1;
+        const matSuffix = (op.aircraft || "").replace(/^CC-/i, "");
+        const formattedSuffix = matSuffix ? (matSuffix.charAt(0).toUpperCase() + matSuffix.slice(1).toLowerCase()) : "";
+
+        baseJson.planificacion = {
+          pov_id: op.pov,
+          fecha_plan: op.date,
+          estado_ciclo: op.estado,
+          tipo_servicio: op.tipoServicio || "",
+          cliente_ref: op.cliente,
+          observaciones_ops: op.observaciones,
+          tramos_planificados: op.legs,
+          auditoria: {
+            creado_por: baseJson.planificacion?.auditoria?.creado_por || rules.userEmail,
+            creado_en: baseJson.planificacion?.auditoria?.creado_en || new Date().toISOString(),
+            modificado_por: rules.userEmail,
+            modificado_en: new Date().toISOString(),
+            version_plan: nextVersion,
+            alerta_cambio_pendiente_piloto: pilotAlreadyEdited
+          }
+        };
+
+        const g0 = baseJson.globals || {};
+        baseJson.globals = {
+          ...g0,
+          m_pov: op.pov,
+          // Fecha general = fecha UTC del despegue del primer tramo (regla del EFB).
+          m_fecha_gen: (op.legs?.[0]?.fecha) || op.date,
+          m_material: op.material || "",
+          m_matricula: op.aircraft || "",
+          m_matricula_suffix: formattedSuffix,
+          m_pic_ini: formatIniEfb(op.picIni),
+          m_sic_ini: formatIniEfb(op.sicIni),
+          m_sic2_ini: formatIniEfb(op.refIni),
+          haSidoGuardado: g0.haSidoGuardado || false
+        };
+        // Presentación planificada (60 min antes del despegue). Si el piloto ya
+        // trabaja el POV en el EFB, su hora real de presentación no se toca.
+        if (!pilotAlreadyEdited) {
+          baseJson.globals.duty_start = op.startMs != null ? msToUtcHHMM(op.startMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000) : "";
+          baseJson.globals.duty_end = op.estado === "COMPLETADO" && op.endMs != null ? msToUtcHHMM(op.endMs + 30 * 60000) : (g0.duty_end || "");
+          baseJson.globals.vuelo_cerrado = op.estado === "COMPLETADO" ? true : (g0.vuelo_cerrado || false);
+        }
+
+        if (!pilotAlreadyEdited || !baseJson.legData || Object.keys(baseJson.legData).length === 0) {
+          const legsToWrite = (op.legs && op.legs.length > 0)
+            ? op.legs
+            : [{ leg: 1, fecha: op.date, origen: "", destino: "", etd_utc: "", eta_utc: "", pax_est: 0 }];
+          baseJson.legs = legsToWrite.length;
+          baseJson.legData = {};
+          legsToWrite.forEach((lg, idx) => {
+            const n = String(idx + 1);
+            baseJson.legData[n] = {
+              [`m_t${n}_fecha`]: { value: lg.fecha || op.date, linked: "true", manual: "false" },
+              [`m_t${n}_desde`]: { value: lg.origen || "", linked: "false", manual: "false" },
+              [`m_t${n}_dest`]: { value: lg.destino || "", linked: "false", manual: "false" },
+              [`m_t${n}_pax`]: { value: String(lg.pax_est || ""), linked: "false", manual: "false" }
+            };
+          });
+        }
+
+        const fileId = await uploadJsonToDrive(token, folderId, "Progreso.json", baseJson, progFileId);
         drivePovFolderCache.set(op.pov, { folderId, progFileId: fileId, rawJson: baseJson });
         await saveConfigFileToDrive(token, "borradores.json", draftsRemaining);
+
+        // Ya está en Drive: se quita la marca de pendiente.
+        saveOpsList(getOpsList().map(o => o.id === op.id ? { ...o, pendienteDrive: false } : o));
         lbl.textContent = `✅ POV_${op.pov} sincronizado con EFB y Dashboard`;
       } catch (e) {
         lbl.textContent = "Guardado local (pendiente Drive)";
-        if (!silentSync) {
-          console.warn("Guardado localmente, pendiente sincronización Drive:", e.message);
-        }
+        if (!silentSync) console.warn("Guardado localmente, pendiente sincronización Drive:", e.message);
       }
       return true;
     }
@@ -1544,9 +1567,7 @@
       if (!quickFormState) {
         quickFormState = createDefaultQuickDraft(anchorDate);
       } else if (quickFormState.date !== anchorDate) {
-        quickFormState.date = anchorDate;
-        quickFormState.legs.forEach(l => { l.fecha = anchorDate; });
-        recalculateFlightTimesFromLegs(quickFormState);
+        moverOpADia(quickFormState, anchorDate);
       }
       return quickFormState;
     }
@@ -1606,7 +1627,7 @@
         recalculateFlightTimesFromLegs(q);
         if (q.material) applyAutoAircraftSelection(q, null);
       } else if (field === "endTime") {
-        q.endTimeUtc = displayTzInputToUtcHHMM(q.date, val);
+        setOpEndTime(q, val);
         recalculateFlightTimesFromLegs(q);
         if (q.material) applyAutoAircraftSelection(q, null);
       } else {
@@ -1617,20 +1638,13 @@
 
     function updateQuickLegField(idx, key, val) {
       const q = ensureQuickFormState();
-      if (!q.legs[idx]) return;
-
-      if (key === "etd") {
-        q.legs[idx].etd_utc = displayTzInputToUtcHHMM(q.legs[idx].fecha || q.date, val);
-      } else if (key === "eta") {
-        q.legs[idx].eta_utc = displayTzInputToUtcHHMM(q.legs[idx].fecha || q.date, val);
-      } else if (key === "pax_est") {
-        q.legs[idx].pax_est = Number(val) || 0;
-      } else if (key === "origen" || key === "destino") {
-        q.legs[idx][key] = val.toUpperCase().trim();
-        q.route = buildRouteStringFromLegs(q.legs);
-      } else if (key === "fecha") {
-        q.legs[idx].fecha = val || q.date;
-      }
+      const lg = q.legs[idx];
+      if (!lg) return;
+      if (key === "etd") setLegEtd(lg, legDisplayDate(lg, q), val);
+      else if (key === "eta") setLegEta(lg, legDisplayDate(lg, q), val);
+      else if (key === "pax_est") lg.pax_est = Number(val) || 0;
+      else if (key === "origen" || key === "destino") { lg[key] = val.toUpperCase().trim(); q.route = buildRouteStringFromLegs(q.legs); }
+      else if (key === "fecha") setLegFecha(lg, val || q.date);
 
       recalculateFlightTimesFromLegs(q);
       if (q.material) applyAutoAircraftSelection(q, null);
@@ -1721,17 +1735,9 @@
       { dow: 0, short: "Dom", full: "Domingo" }
     ];
 
-    function addDaysToISO(dateISO, deltaDays) {
-      const d = new Date(dateISO + "T12:00:00");
-      d.setDate(d.getDate() + deltaDays);
-      return d.toISOString().slice(0, 10);
-    }
+    function addDaysToISO(dateISO, deltaDays) { return addDaysToISODate(dateISO, deltaDays); }
 
-    function diffDaysISO(fromISO, toISO) {
-      const a = new Date(fromISO + "T12:00:00").getTime();
-      const b = new Date(toISO + "T12:00:00").getTime();
-      return Math.round((b - a) / 86400000);
-    }
+    function diffDaysISO(fromISO, toISO) { return diasEntreISO(fromISO, toISO); }
 
     function getEndOfMonthISO(dateISO) {
       const [y, m] = dateISO.split("-").map(Number);
@@ -1831,7 +1837,7 @@
       const singleDraft = buildIndependentFlightCopy(src, defaultNextDate, nextPov, 0);
       sanitizeAndEvaluateCopyResources(singleDraft);
 
-      const srcDow = new Date(src.date + "T12:00:00").getDay();
+      const srcDow = diaSemanaISO(src.date);
       const repeatFrom = src.date;
       const repeatTo = getEndOfMonthISO(src.date);
 
@@ -1914,7 +1920,7 @@
         recalculateFlightTimesFromLegs(draft);
         sanitizeAndEvaluateCopyResources(draft);
       } else if (field === "endTime") {
-        draft.endTimeUtc = displayTzInputToUtcHHMM(draft.date, val);
+        setOpEndTime(draft, val);
         recalculateFlightTimesFromLegs(draft);
         sanitizeAndEvaluateCopyResources(draft);
       } else {
@@ -1926,17 +1932,11 @@
     function onCopySingleLegChange(idx, key, val) {
       const draft = copyRepeatState.singleCopyDraft;
       if (!draft || !draft.legs[idx]) return;
-
-      if (key === "etd") {
-        draft.legs[idx].etd_utc = displayTzInputToUtcHHMM(draft.legs[idx].fecha || draft.date, val);
-      } else if (key === "eta") {
-        draft.legs[idx].eta_utc = displayTzInputToUtcHHMM(draft.legs[idx].fecha || draft.date, val);
-      } else if (key === "origen" || key === "destino") {
-        draft.legs[idx][key] = val.toUpperCase().trim();
-        draft.route = buildRouteStringFromLegs(draft.legs);
-      } else if (key === "pax_est") {
-        draft.legs[idx].pax_est = Number(val) || 0;
-      }
+      const lg = draft.legs[idx];
+      if (key === "etd") setLegEtd(lg, legDisplayDate(lg, draft), val);
+      else if (key === "eta") setLegEta(lg, legDisplayDate(lg, draft), val);
+      else if (key === "origen" || key === "destino") { lg[key] = val.toUpperCase().trim(); draft.route = buildRouteStringFromLegs(draft.legs); }
+      else if (key === "pax_est") lg.pax_est = Number(val) || 0;
 
       recalculateFlightTimesFromLegs(draft);
       sanitizeAndEvaluateCopyResources(draft);
@@ -1944,6 +1944,7 @@
     }
 
     function renderSingleCopyEditor() {
+      invalidarCacheMotor();
       const draft = copyRepeatState.singleCopyDraft;
       if (!draft) return;
 
@@ -2145,6 +2146,7 @@
     }
 
     function recomputeRepeatPreview() {
+      invalidarCacheMotor();
       const src = copyRepeatState.sourceOp;
       if (!src) return;
 
@@ -2172,7 +2174,7 @@
       let validScheduledCount = 0;
 
       while (cursor <= toISO && validScheduledCount < maxCount) {
-        const dow = new Date(cursor + "T12:00:00").getDay();
+        const dow = diaSemanaISO(cursor);
         if (copyRepeatState.selectedDows.includes(dow)) {
           const alreadyExists = isEquivalentFlightAlreadyScheduled(src, cursor, existingOps);
           if (alreadyExists) {
@@ -2228,6 +2230,7 @@
     }
 
     function renderRepeatPreviewTable() {
+      invalidarCacheMotor();
       const container = document.getElementById("crRepeatPreviewContainer");
       const rows = copyRepeatState.repeatRows;
 
@@ -2433,26 +2436,22 @@
     function onAnchorDateChange() {
       anchorDate = document.getElementById("anchorDateInput").value || anchorDate;
       if (quickFormState) {
-        quickFormState.date = anchorDate;
+        moverOpADia(quickFormState, anchorDate);
         quickFormState.pov = getNextCorrelativePov();
-        quickFormState.legs.forEach(l => { l.fecha = anchorDate; });
-        recalculateFlightTimesFromLegs(quickFormState);
         if (quickFormState.material) applyAutoAircraftSelection(quickFormState, null);
       }
       renderAll();
     }
 
     function goToToday() {
-      anchorDate = new Date().toISOString().slice(0, 10);
+      anchorDate = cltTodayISO();
       document.getElementById("anchorDateInput").value = anchorDate;
       onAnchorDateChange();
     }
 
     function shiftAnchorDate(delta) {
-      const d = new Date(anchorDate + "T12:00:00");
       const step = calendarView === "MONTH" ? delta * 30 : (calendarView === "WEEK" ? delta * 7 : delta);
-      d.setDate(d.getDate() + step);
-      anchorDate = d.toISOString().slice(0, 10);
+      anchorDate = addDaysToISODate(anchorDate, step);
       document.getElementById("anchorDateInput").value = anchorDate;
       onAnchorDateChange();
     }
@@ -2497,6 +2496,7 @@
     }
 
     function renderAll() {
+      invalidarCacheMotor();
       renderFleetStrip();
       if (calendarView === "DAY") renderDailyView();
       else if (calendarView === "WEEK") renderWeekView();
@@ -2554,6 +2554,7 @@
     }
 
     function renderDailyView() {
+      invalidarCacheMotor();
       document.getElementById("dailyGridTitle").textContent = `PLANILLA OPERACIONAL — ${anchorDate} (${tzMode})`;
       document.getElementById("dailyTimelineTitle").textContent = `TIMELINE DE FLOTA Y TRIPULACIONES — ${anchorDate} (${tzMode})`;
 
@@ -2692,7 +2693,7 @@
                     return `
                       <tr>
                         <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Inicio)</span>' : ''}</td>
-                        <td><input type="date" class="cell-input" style="width:125px;" value="${lg.fecha || op.date}" onchange="updateLegField('${op.id}', ${i}, 'fecha', this.value)" /></td>
+                        <td><input type="date" class="cell-input" style="width:125px;" value="${legDisplayDate(lg, op)}" onchange="updateLegField('${op.id}', ${i}, 'fecha', this.value)" /></td>
                         <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.origen || ""}" onchange="updateLegField('${op.id}', ${i}, 'origen', this.value)" /></td>
                         <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.destino || ""}" onchange="updateLegField('${op.id}', ${i}, 'destino', this.value)" /></td>
                         <td>
@@ -2843,7 +2844,7 @@
                   return `
                     <tr>
                       <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Define Inicio)</span>' : ''}</td>
-                      <td><input type="date" class="cell-input" style="width:125px;" value="${lg.fecha || q.date}" onchange="updateQuickLegField(${i}, 'fecha', this.value)" /></td>
+                      <td><input type="date" class="cell-input" style="width:125px;" value="${legDisplayDate(lg, q)}" onchange="updateQuickLegField(${i}, 'fecha', this.value)" /></td>
                       <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.origen || ""}" onchange="updateQuickLegField(${i}, 'origen', this.value)" /></td>
                       <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.destino || ""}" onchange="updateQuickLegField(${i}, 'destino', this.value)" /></td>
                       <td>
@@ -2882,7 +2883,6 @@
       const container = document.getElementById("dailyTimelineContainer");
       const dayStart = parseInputTimeToMs(anchorDate, "00:00");
       const dayEnd = dayStart + 86400000;
-      const rules = getRules();
       const blocks = getFleetBlocks();
 
       const hoursHeader = Array.from({ length: 24 }, (_, h) => `<div>${String(h).padStart(2, "0")}</div>`).join("");
@@ -2896,13 +2896,13 @@
             ...acMnt.map(m => {
               const left = Math.max(0, ((m.startMs - dayStart) / 86400000) * 100);
               const width = Math.min(100 - left, ((Math.min(dayEnd, m.endMs) - Math.max(dayStart, m.startMs)) / 86400000) * 100);
-              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${m.reason}">🔧 ${m.status}: ${m.reason}</div>`;
+              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${esc(m.reason)}">🔧 ${esc(m.status)}: ${esc(m.reason)}</div>`;
             }),
             ...acOps.map(o => {
               const left = Math.max(0, ((o.startMs - dayStart) / 86400000) * 100);
               const width = Math.min(100 - left, ((Math.min(dayEnd, o.endMs) - Math.max(dayStart, o.startMs)) / 86400000) * 100);
               const cls = o.estado === "BORRADOR" ? "tl-bar-draft" : (o.estado === "CONFIRMADO" ? "tl-bar-conf" : "tl-bar-prog");
-              return `<div class="tl-bar ${cls}" style="left:${left}%; width:${Math.max(5, width)}%;" title="POV ${o.pov} · ${o.route || 'Ruta pendiente'}">POV ${o.pov} (${o.picIni || '-'}/${o.sicIni || '-'}) · ${o.route || 'Pendiente'}</div>`;
+              return `<div class="tl-bar ${cls}" style="left:${left}%; width:${Math.max(5, width)}%;" title="POV ${esc(o.pov)} · ${esc(o.route || 'Ruta pendiente')}">POV ${esc(o.pov)} (${o.picIni || '-'}/${o.sicIni || '-'}) · ${esc(o.route || 'Pendiente')}</div>`;
             })
           ].join("");
 
@@ -2914,39 +2914,37 @@
         const p = PILOTOS_DB.find(x => x.ini === ini);
         const pOps = dayOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(ini) && o.estado !== "CANCELADO" && hasValidTimeInterval(o));
         const bars = pOps.flatMap(o => {
-          const left = Math.max(0, ((o.startMs - dayStart) / 86400000) * 100);
-          const width = Math.min(100 - left, ((Math.min(dayEnd, o.endMs) - Math.max(dayStart, o.startMs)) / 86400000) * 100);
-          const restEnd = o.endMs + (rules.minRestHours || 12) * 3600000;
-          const rLeft = Math.min(100, ((o.endMs - dayStart) / 86400000) * 100);
-          const rWidth = Math.max(0, Math.min(100 - rLeft, ((Math.min(dayEnd, restEnd) - o.endMs) / 86400000) * 100));
+          // PSV del motor: presentación 60 min antes y cierre 30 min después.
+          const f = opToMotorFlight(o);
+          const left = Math.max(0, ((f.startMs - dayStart) / 86400000) * 100);
+          const width = Math.min(100 - left, ((Math.min(dayEnd, f.endMs) - Math.max(dayStart, f.startMs)) / 86400000) * 100);
+          const desc = calcRequiredRestBreakdown(f.psvMin, f.baseType);
+          const restEnd = f.endMs + desc.totalUnavailableMin * 60000;
+          const rLeft = Math.min(100, ((f.endMs - dayStart) / 86400000) * 100);
+          const rWidth = Math.max(0, Math.min(100 - rLeft, ((Math.min(dayEnd, restEnd) - f.endMs) / 86400000) * 100));
 
-          const list = [`<div class="tl-bar tl-bar-conf" style="left:${left}%; width:${Math.max(4, width)}%;">PSV POV ${o.pov}</div>`];
-          if (rWidth > 1) list.push(`<div class="tl-bar tl-bar-rest" style="left:${rLeft}%; width:${rWidth}%;">Descanso</div>`);
+          const list = [`<div class="tl-bar tl-bar-conf" style="left:${left}%; width:${Math.max(4, width)}%;" title="PSV ${formatTimeByTz(f.startMs)}–${formatTimeByTz(f.endMs)}">PSV POV ${esc(o.pov)}</div>`];
+          if (rWidth > 1) list.push(`<div class="tl-bar tl-bar-rest" style="left:${rLeft}%; width:${rWidth}%;" title="Descanso ${desc.tableH} h + 60 min traslado, hasta ${formatTimeByTz(restEnd)}">Descanso ${desc.tableH}h + 1h</div>`);
           return list;
         }).join("");
 
-        return `<div class="tl-row"><div class="tl-label">👨‍✈️ ${p ? p.displayName : ini}</div><div class="tl-track">${bars}</div></div>`;
+        return `<div class="tl-row"><div class="tl-label">👨‍✈️ ${p ? esc(p.displayName) : esc(ini)}</div><div class="tl-track">${bars}</div></div>`;
       }).join("");
 
       container.innerHTML = `<div class="tl-header"><div style="padding:5px 10px;">RECURSO (${tzMode})</div><div class="tl-hours">${hoursHeader}</div></div>${fleetRows}${crewRows}`;
     }
 
     function renderWeekView() {
-      const base = new Date(anchorDate + "T12:00:00");
-      const dayOfWeek = (base.getDay() + 6) % 7;
-      const monday = new Date(base);
-      monday.setDate(base.getDate() - dayOfWeek);
-
-      const days = Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        return d.toISOString().slice(0, 10);
-      });
+      invalidarCacheMotor();
+      const dow = diaSemanaISO(anchorDate);
+      const monday = addDaysToISODate(anchorDate, -((dow + 6) % 7));
+      const days = Array.from({ length: 7 }, (_, i) => addDaysToISODate(monday, i));
 
       document.getElementById("weekTitle").textContent = `SEMANA DEL ${days[0]} AL ${days[6]} (${tzMode})`;
       const allOps = getAllCombinedOps().filter(o => o.estado !== "CANCELADO");
       const crewBlocks = getCrewBlocks();
       const fleetBlocks = getFleetBlocks();
+      const dlStore = getDiasLibresStore();
 
       const headerHtml = `<tr><th style="width:170px;">${weekGroup === "AIRCRAFT" ? "AERONAVE" : "TRIPULANTE"}</th>${days.map(d => `<th>${d}</th>`).join("")}</tr>`;
 
@@ -2961,10 +2959,10 @@
               const ops = allOps.filter(o => o.aircraft === ac.mat && o.date === d);
               const mnts = fleetBlocks.filter(b => b.aircraft === ac.mat && dStart < b.endMs && dEnd > b.startMs);
               return `<td>
-                ${mnts.map(m => `<span class="wk-pill block">🔧 ${m.reason}</span>`).join("")}
+                ${mnts.map(m => `<span class="wk-pill block">🔧 ${esc(m.reason)}</span>`).join("")}
                 ${ops.map(o => {
                   const tStr = o.startMs != null ? `${formatTimeByTz(o.startMs)}-${formatTimeByTz(o.endMs)}` : "Sin hora";
-                  return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${o.pov}</strong> · ${o.route || 'Ruta pend.'}<br>${tStr} · ${o.picIni || '-'}/${o.sicIni || '-'}</span>`;
+                  return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${esc(o.pov)}</strong> · ${esc(o.route || 'Ruta pend.')}<br>${tStr} · ${o.picIni || '-'}/${o.sicIni || '-'}</span>`;
                 }).join("")}
               </td>`;
             }).join("");
@@ -2979,15 +2977,17 @@
               const dEnd = dStart + 86400000;
               const ops = allOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(p.ini) && o.date === d);
               const blks = crewBlocks.filter(a => a.pilotIni === p.ini && dStart < a.endMs && dEnd > a.startMs);
+              const libre = esDiaLibre(dlStore, p.ini, d);
               return `<td>
-                ${blks.map(b => `<span class="wk-pill block">🟣 ${b.type}</span>`).join("")}
+                ${libre ? `<span class="wk-pill rest">🏖️ Libre 12x2</span>` : ""}
+                ${blks.map(b => `<span class="wk-pill block">🟣 ${esc(b.type)}</span>`).join("")}
                 ${ops.map(o => {
                   const tStr = o.startMs != null ? formatTimeByTz(o.startMs) : "Sin hora";
-                  return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${o.pov}</strong> (${o.aircraft || o.material || '-'})<br>${o.route || 'Ruta pend.'} · ${tStr}</span>`;
+                  return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${esc(o.pov)}</strong> (${o.aircraft || o.material || '-'})<br>${esc(o.route || 'Ruta pend.')} · ${tStr}</span>`;
                 }).join("")}
               </td>`;
             }).join("");
-            return `<tr><td><strong>${p.displayName}</strong><br><span style="color:var(--text-muted); font-size:10.5px;">${p.hab.join("/")}</span></td>${cells}</tr>`;
+            return `<tr><td><strong>${esc(p.displayName)}</strong><br><span style="color:var(--text-muted); font-size:10.5px;">${p.hab.join("/")}</span></td>${cells}</tr>`;
           }).join("");
       }
 
@@ -2997,21 +2997,19 @@
     function renderMonthView() {
       const [yyyy, mm] = anchorDate.split("-").map(Number);
       document.getElementById("monthTitle").textContent = `CALENDARIO MENSUAL — ${String(mm).padStart(2, "0")}/${yyyy}`;
-      const firstDay = new Date(yyyy, mm - 1, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7;
-      const gridStart = new Date(yyyy, mm - 1, 1 - startOffset);
+      const firstISO = `${yyyy}-${_pad2(mm)}-01`;
+      const gridStartISO = addDaysToISODate(firstISO, -((diaSemanaISO(firstISO) + 6) % 7));
 
       const allOps = getAllCombinedOps().filter(o => o.estado !== "CANCELADO");
       const fleetBlocks = getFleetBlocks();
       const crewBlocks = getCrewBlocks();
-      const todayISO = new Date().toISOString().slice(0, 10);
+      const todayISO = cltTodayISO();
 
       const dayHeaders = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => `<div class="month-head">${d}</div>`).join("");
-      const cells = Array.from({ length: 35 }, (_, idx) => {
-        const d = new Date(gridStart);
-        d.setDate(gridStart.getDate() + idx);
-        const iso = d.toISOString().slice(0, 10);
-        const isCurrentMonth = d.getMonth() === (mm - 1);
+      const cells = Array.from({ length: 42 }, (_, idx) => {
+        const iso = addDaysToISODate(gridStartISO, idx);
+        const isCurrentMonth = +iso.slice(5, 7) === mm;
+        if (idx >= 35 && !isCurrentMonth) return "";
         const dStart = parseInputTimeToMs(iso, "00:00");
         const dEnd = dStart + 86400000;
 
@@ -3022,12 +3020,12 @@
         return `
           <div class="month-cell ${isCurrentMonth ? "" : "other-month"} ${iso === todayISO ? "today" : ""}" onclick="jumpToDay('${iso}')">
             <div class="mc-top">
-              <span>${d.getDate()}</span>
+              <span>${+iso.slice(8)}</span>
               ${ops.length > 0 ? `<span class="mc-badge">${ops.length} vuelo(s)</span>` : ""}
             </div>
-            ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid #38BDF8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${o.pov} · ${o.aircraft || o.material || 'S/M'} · ${o.route || 'Ruta pend.'}</div>`).join("")}
-            ${mnts.slice(0, 1).map(m => `<div style="font-size:10px; color:#FBBF24;">🔧 ${m.aircraft}: ${m.reason}</div>`).join("")}
-            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:#C084FC;">🟣 ${l.pilotIni}: ${l.type}</div>`).join("")}
+            ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid #38BDF8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${esc(o.pov)} · ${o.aircraft || o.material || 'S/M'} · ${esc(o.route || 'Ruta pend.')}</div>`).join("")}
+            ${mnts.slice(0, 1).map(m => `<div style="font-size:10px; color:#FBBF24;">🔧 ${m.aircraft}: ${esc(m.reason)}</div>`).join("")}
+            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:#C084FC;">🟣 ${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
           </div>
         `;
       }).join("");
@@ -3051,7 +3049,7 @@
       const updated = JSON.parse(JSON.stringify(op));
 
       if (field === "endTime") {
-        updated.endTimeUtc = displayTzInputToUtcHHMM(updated.date, val);
+        setOpEndTime(updated, val);
         recalculateFlightTimesFromLegs(updated);
         if (updated.material) applyAutoAircraftSelection(updated, updated.id);
       } else if (field === "route") {
@@ -3110,18 +3108,12 @@
     async function updateLegField(opId, idx, key, val) {
       const op = getAllCombinedOps().find(o => o.id === opId);
       if (!op || !op.legs[idx]) return;
-
-      if (key === "etd") {
-        op.legs[idx].etd_utc = displayTzInputToUtcHHMM(op.legs[idx].fecha || op.date, val);
-      } else if (key === "eta") {
-        op.legs[idx].eta_utc = displayTzInputToUtcHHMM(op.legs[idx].fecha || op.date, val);
-      } else if (key === "pax_est") {
-        op.legs[idx].pax_est = Number(val) || 0;
-      } else if (key === "origen" || key === "destino") {
-        op.legs[idx][key] = val.toUpperCase().trim();
-      } else if (key === "fecha") {
-        op.legs[idx].fecha = val || op.date;
-      }
+      const lg = op.legs[idx];
+      if (key === "etd") setLegEtd(lg, legDisplayDate(lg, op), val);
+      else if (key === "eta") setLegEta(lg, legDisplayDate(lg, op), val);
+      else if (key === "pax_est") lg.pax_est = Number(val) || 0;
+      else if (key === "origen" || key === "destino") lg[key] = val.toUpperCase().trim();
+      else if (key === "fecha") setLegFecha(lg, val || op.date);
 
       op.route = buildRouteStringFromLegs(op.legs);
       recalculateFlightTimesFromLegs(op);
@@ -3132,18 +3124,59 @@
       if (op.estado === "CONFIRMADO" && ["etd", "eta", "origen", "destino", "fecha"].includes(key)) {
         op.estado = "REPROGRAMADO";
       }
-
       await persistOperation(op, false);
     }
 
-    function deleteOp(opId) {
+    async function deleteOp(opId) {
       const op = getAllCombinedOps().find(o => o.id === opId);
       if (!op) return;
-      if (!confirm(`¿Eliminar el registro POV ${op.pov} de la planificación local?`)) return;
+      const lbl = document.getElementById("syncStatus");
+
+      if (op.estado === "BORRADOR") {
+        if (!confirm(`¿Eliminar el borrador POV ${op.pov}?`)) return;
+        const drafts = getDraftsList().filter(d => d.id !== opId);
+        saveDraftsList(drafts);
+        if (expandedLegsId === opId) expandedLegsId = null;
+        renderAll();
+        try { const t = await getDriveAccessToken(false); await saveConfigFileToDrive(t, "borradores.json", drafts); } catch {}
+        return;
+      }
+
+      const cached = drivePovFolderCache.get(op.pov);
+      if (op.hasEfbData || cached?.rawJson?.globals?.haSidoGuardado === true) {
+        alert(`El POV ${op.pov} ya tiene datos ingresados por el piloto en el EFB y no se elimina.\n\nCámbielo a estado CANCELADO para sacarlo de la programación.`);
+        return;
+      }
+      if (!confirm(`¿Eliminar el POV ${op.pov}?\n\nSu carpeta POV_${op.pov} se moverá a la papelera de Google Drive (se puede recuperar desde ahí) y desaparecerá del EFB y del Dashboard.`)) return;
+
       saveOpsList(getOpsList().filter(o => o.id !== opId));
       saveDraftsList(getDraftsList().filter(d => d.id !== opId));
+      saveFlights(getFlights().filter(f => String(f.pov) !== String(op.pov)));
       if (expandedLegsId === opId) expandedLegsId = null;
       renderAll();
+
+      try {
+        const token = await getDriveAccessToken(true);
+        const headers = { Authorization: `Bearer ${token}` };
+        let folderId = cached?.folderId || null;
+        if (!folderId) {
+          if (!driveRoot00PovId) driveRoot00PovId = await ensureFolder(token, "00_POV");
+          const q = encodeURIComponent(`'${driveRoot00PovId}' in parents and name = 'POV_${op.pov}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+          const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+          folderId = r.ok ? ((await r.json()).files?.[0]?.id || null) : null;
+        }
+        if (folderId) {
+          const r = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?supportsAllDrives=true`, {
+            method: "PATCH", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true })
+          });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        }
+        drivePovFolderCache.delete(op.pov);
+        lbl.textContent = `POV ${op.pov} eliminado (papelera de Drive)`;
+      } catch (e) {
+        lbl.textContent = "Eliminado solo en este equipo";
+        alert(`El POV ${op.pov} se quitó de este equipo, pero no se pudo mover a la papelera de Drive (${e.message}). Volverá a aparecer al sincronizar.`);
+      }
     }
 
     /* =========================================================================
@@ -3166,8 +3199,8 @@
         ? `<div style="color:var(--text-muted); font-size:12px;">Sin mantenimientos o restricciones programadas.</div>`
         : list.map(b => `
           <div style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid #EF4444; border-radius:6px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center;">
-            <div><strong>${b.aircraft}</strong> — ${b.status}: ${b.reason}<br><span style="color:var(--text-muted); font-size:11px;">${new Date(b.startMs).toLocaleString()} → ${new Date(b.endMs).toLocaleString()}</span></div>
-            <button class="btn btn-sm" onclick="deleteFleetBlock('${b.id}')">✕</button>
+            <div><strong>${b.aircraft}</strong> — ${esc(b.status)}: ${esc(b.reason)}<br><span style="color:var(--text-muted); font-size:11px;">${formatCltDateTime(b.startMs)} → ${formatCltDateTime(b.endMs)}</span></div>
+            <button class="btn btn-sm" onclick="deleteFleetBlock('${escJs(b.id)}')">✕</button>
           </div>
         `).join("");
     }
@@ -3175,8 +3208,11 @@
     async function saveMaintenanceBlock() {
       const aircraft = document.getElementById("mntAircraft").value;
       const status = document.getElementById("mntStatus").value;
-      const startMs = new Date(document.getElementById("mntStart").value).getTime();
-      const endMs = new Date(document.getElementById("mntEnd").value).getTime();
+      // Los campos fecha-hora se leen como hora de Chile, sin depender del computador.
+      const [sD, sT] = (document.getElementById("mntStart").value || "").split("T");
+      const [eD, eT] = (document.getElementById("mntEnd").value || "").split("T");
+      const startMs = cltToMs(sD, sT);
+      const endMs = cltToMs(eD, eT);
       const reason = document.getElementById("mntReason").value.trim() || "Mantenimiento Programado";
       if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) { alert("Rango horario inválido."); return; }
 
@@ -3204,9 +3240,6 @@
 
     function openRulesModal() {
       const r = getRules();
-      document.getElementById("rulePreDuty").value = r.preDutyMin;
-      document.getElementById("rulePostDuty").value = r.postDutyMin;
-      document.getElementById("ruleMinRestH").value = r.minRestHours;
       document.getElementById("ruleUserEmail").value = r.userEmail;
       document.getElementById("ruleClientId").value = getClientId();
       openModal("modalRules");
@@ -3214,9 +3247,6 @@
 
     function saveRulesConfig() {
       localStorage.setItem(STORAGE.RULES, JSON.stringify({
-        preDutyMin: Number(document.getElementById("rulePreDuty").value) || 45,
-        postDutyMin: Number(document.getElementById("rulePostDuty").value) || 30,
-        minRestHours: Number(document.getElementById("ruleMinRestH").value) || 12,
         userEmail: document.getElementById("ruleUserEmail").value.trim() || "operaciones@aerocardal.cl"
       }));
       localStorage.setItem(STORAGE.CLIENT_ID, document.getElementById("ruleClientId").value.trim());
@@ -3233,6 +3263,8 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      purgarPilotosRetirados();        // solo local; Drive se corrige al sincronizar
+      purgarRetiradosDeBorradores();
       document.getElementById("anchorDateInput").value = anchorDate;
       quickFormState = createDefaultQuickDraft(anchorDate);
       renderAll();
