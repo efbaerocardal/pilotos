@@ -263,6 +263,7 @@ header.is-closed .header-tool-btn {
 }
 
 .container { padding: 1rem 1rem 160px 1rem; max-width: 1000px; margin: 0 auto; }
+.app-footer { text-align: center; font-size: 0.72rem; color: var(--text-muted); padding: 16px 0 20px; border-top: 1px solid var(--border-color); margin-top: 4px; }
 .card { background: var(--bg-card); margin-bottom: 1.2rem; border-radius: 10px; border: 1px solid var(--border-color); overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.08); transition: background-color 0.3s, border-color 0.3s;}
 [data-theme="dark"] .card { box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
 .card-header { padding: 0.85rem 1rem; font-size: 1rem; font-weight: 600; background-color: var(--overlay-bg); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
@@ -278,6 +279,8 @@ details.card[open] summary .arrow::after, details.param-section[open] summary .a
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
 .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.lr-pair { display: flex; gap: 4px; min-width: 0; }
+.lr-pair > input[type="text"] { padding-left: 4px; padding-right: 4px; text-align: center; min-width: 0; }
 @media (max-width: 600px) { 
   .grid-header { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } 
@@ -547,12 +550,12 @@ Volver a la app
 
 <!-- LISTA DE AERÓDROMOS FRECUENTES -->
 <datalist id="aerodromos-list">
-  <option value="SCEL">Santiago</option>
-  <option value="SCNK">Los Pelambres</option>
-  <option value="SCSE">La Serena</option>
-  <option value="SCKP">Coposa</option>
-  <option value="SCIR">Robinson Crusoe</option>
-  <option value="SCIP">Isla de Pascua</option>
+  <option value="SCEL">Santiago - Arturo Merino Benítez</option>
+  <option value="SCNK">Los Pelambres / Salamanca</option>
+  <option value="SCFA">Antofagasta - Andrés Sabella</option>
+  <option value="SCTE">Puerto Montt - El Tepual</option>
+  <option value="SCSE">La Serena - La Florida</option>
+  <option value="SCCF">Calama - El Loa</option>
   <option value="SCDA">Iquique - Diego Aracena</option>
   <option value="SCAR">Arica - Chacalluta</option>
   <option value="SCAT">Copiapó - Desierto de Atacama</option>
@@ -561,8 +564,8 @@ Volver a la app
   <option value="SCBA">Balmaceda</option>
   <option value="SCCI">Punta Arenas - Carlos Ibáñez</option>
   <option value="SCVM">Viña del Mar - Torquemada</option>
-  <option value="SCKD">El Cardal</option>
-  <option value="SCFA">Antofagasta</option>
+  <option value="SCRD">Rodelillo</option>
+  <option value="SCSN">Santo Domingo</option>
 </datalist>
 
 <!-- TOAST DESHACER (UNDO 5 SEGUNDOS) -->
@@ -607,7 +610,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.31 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.32 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -742,6 +745,8 @@ Volver a la app
         <input type="hidden" id="m_firma_data">
     </div>
 </details>
+
+<div class="app-footer">Idea y desarrollo: José Oyarzún Muñoz · 05/12/2026</div>
 
 </main>
 
@@ -1111,9 +1116,9 @@ async function enviarDespachos(pov, driveLink, pdfs) {
     const envios = [
         { k: 'plan', pdf: pdfs.plan, to: 'efbaerocardal@gmail.com, operaciones@aerocardal.com',
           subj: `POV_${pov} - PLANIFICACIÓN OPERACIONAL`, file: `POV_${pov}_PLAN.pdf` },
-        { k: 'sms', pdf: pdfs.sms, to: 'efbaerocardal@gmail.com',
+        { k: 'sms', pdf: pdfs.sms, to: 'camilo.maze.pt@aerocardal.com',
           subj: smsSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SMS CON OBSERVACIONES)`, file: `POV_${pov}_SMS.pdf` },
-        { k: 'seg', pdf: pdfs.seg, to: 'efbaerocardal@gmail.com',
+        { k: 'seg', pdf: pdfs.seg, to: 'criederer@aerocardal.com',
           subj: secSinObs ? `POV_${pov} / SIN OBSERVACIONES` : `POV_${pov} / ⚠️ REVISAR (SEGURIDAD CON OBSERVACIONES)`, file: `POV_${pov}_SEG.pdf` }
     ];
     for (const e of envios) {
@@ -1360,7 +1365,7 @@ function aplicarEstadoCierre() {
         if (badge) {
             badge.innerHTML = vueloCerrado
                 ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.31 · TEST DICIEMBRE';
+                : '<span class="version-dot"></span>v2.32 · TEST DICIEMBRE';
         }
     }
 
@@ -1620,7 +1625,7 @@ async function generarPdfSilencioso(selector) {
         filename: 'temp.pdf',
         image: { type: 'jpeg', quality: 1.0 },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'table'] },
-        html2canvas: { scale: 1.5, useCORS: true, logging: false, width: 800, windowWidth: 800, letterRendering: true },
+        html2canvas: { scale: 1.5, useCORS: true, logging: false, width: 800, letterRendering: true },
         jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }
     };
     let worker = html2pdf().set(opt).from(pages[0]).toPdf();
@@ -2104,6 +2109,9 @@ function syncFolioDown(sourceId) {
     });
 }
 
+// Parametros que se registran por motor: casilla partida en L y R.
+const PRM_LR = ['ff','n1','n2','oilt','oilp','itt'];
+
 function getLegHTML(id, index, defaultOrigin = '') {
 return `<details class="card" id="leg_card_${id}" open>
 <summary style="display:flex; justify-content:space-between; align-items:center;">
@@ -2166,7 +2174,9 @@ return `<details class="card" id="leg_card_${id}" open>
 </div>
 <details class="param-section" style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px; margin-top: 15px;"><summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;"><div style="font-size: 0.85rem; font-weight: bold; flex:1;">⚙️ PARÁMETROS DE VUELO <span class="arrow"></span></div></summary>
 <div style="padding: 0 12px 12px 12px;">
-<div class="grid-6">${['fl','mach','isa','oat','gspd','ff','n1','n2','oilt','oilp','itt','obs'].map(f => `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text" enterkeyhint="next" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
+<div class="grid-6">${['fl','mach','isa','oat','gspd','ff','n1','n2','oilt','oilp','itt','obs'].map(f => PRM_LR.includes(f)
+? `<div class="form-group"><label>${f.toUpperCase()}</label><div class="lr-pair"><input type="text" enterkeyhint="next" placeholder="L" id="m_t${id}_${f}" oninput="triggerUpdate()"><input type="text" enterkeyhint="next" placeholder="R" id="m_t${id}_${f}_r" oninput="triggerUpdate()"></div></div>`
+: `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text" enterkeyhint="next" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
 </div></details>
 <input type="hidden" id="m_t${id}_horo_diff"><input type="hidden" id="m_t${id}_block_diff"><input type="hidden" id="m_t${id}_air_diff">
 <hr class="divider">
@@ -2224,7 +2234,7 @@ return `<div id="p_t${id}_params_wrapper" style="display:none;">
 <tr><td colspan="6" class="tramo-title-gray"><b>PARÁMETROS TRAMO N° ${index}</b></td></tr>
 <tr class="gray-bg text-left text-sm"><td style="width:16.6%;"><b>FL:</b></td><td style="width:16.6%;"><b>N° MACH:</b></td><td style="width:16.6%;"><b>ISA:</b></td><td style="width:16.6%;"><b>OAT:</b></td><td style="width:16.6%;"><b>GSPD:</b></td><td style="width:16.6%;"><b>FF L/R:</b></td></tr>
 <tr><td class="cell-data"><span id="p_t${id}_fl"></span></td><td class="cell-data"><span id="p_t${id}_mach"></span></td><td class="cell-data"><span id="p_t${id}_isa"></span></td><td class="cell-data"><span id="p_t${id}_oat"></span></td><td class="cell-data"><span id="p_t${id}_gspd"></span></td><td class="cell-data"><span id="p_t${id}_ff"></span></td></tr>
-<tr class="gray-bg text-left text-sm"><td><b>N1:</b></td><td><b>N2:</b></td><td><b>OIL T°:</b></td><td><b>OIL P:</b></td><td><b>ITT:</b></td><td><b>OBS:</b></td></tr>
+<tr class="gray-bg text-left text-sm"><td><b>N1 L/R:</b></td><td><b>N2 L/R:</b></td><td><b>OIL T° L/R:</b></td><td><b>OIL P L/R:</b></td><td><b>ITT L/R:</b></td><td><b>OBS:</b></td></tr>
 <tr><td class="cell-data"><span id="p_t${id}_n1"></span></td><td class="cell-data"><span id="p_t${id}_n2"></span></td><td class="cell-data"><span id="p_t${id}_oilt"></span></td><td class="cell-data"><span id="p_t${id}_oilp"></span></td><td class="cell-data"><span id="p_t${id}_itt"></span></td><td class="cell-data"><span id="p_t${id}_obs"></span></td></tr>
 </table>
 </div>`;
@@ -2982,8 +2992,13 @@ legIds.forEach(id => {
     setTxtUpper(`p_t${id}_fecha`, formatDatePdf(val(`m_t${id}_fecha`)));
     const windsVal = val(`m_t${id}_winds`).trim(); if(el(`p_t${id}_winds_wrapper`)) el(`p_t${id}_winds_wrapper`).style.display = windsVal ? "inline-block" : "none";
     
-    const hasPrm = prmFields.some(f => val(`m_t${id}_${f}`).trim() !== "");
-    prmFields.forEach(f => setTxtUpper(`p_t${id}_${f}`, val(`m_t${id}_${f}`))); 
+    const prmValor = (f) => {
+        if (!PRM_LR.includes(f)) return val(`m_t${id}_${f}`);
+        const L = val(`m_t${id}_${f}`).trim(), R = val(`m_t${id}_${f}_r`).trim();
+        return (L && R) ? `${L} / ${R}` : (L || R);
+    };
+    const hasPrm = prmFields.some(f => prmValor(f).trim() !== "");
+    prmFields.forEach(f => setTxtUpper(`p_t${id}_${f}`, prmValor(f))); 
     
     if(el(`p_t${id}_tbl_params`)) el(`p_t${id}_tbl_params`).style.display = hasPrm ? "table" : "none"; 
     if(el(`p_t${id}_params_wrapper`)) el(`p_t${id}_params_wrapper`).style.display = hasPrm ? "block" : "none";
