@@ -610,7 +610,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.33 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.34a · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1413,7 +1413,7 @@ function aplicarEstadoCierre() {
         if (badge) {
             badge.innerHTML = vueloCerrado
                 ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.33 · TEST DICIEMBRE';
+                : '<span class="version-dot"></span>v2.34a · TEST DICIEMBRE';
         }
     }
 
@@ -1673,7 +1673,7 @@ async function generarPdfSilencioso(selector) {
         filename: 'temp.pdf',
         image: { type: 'jpeg', quality: 1.0 },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'table'] },
-        html2canvas: { scale: 1.5, useCORS: true, logging: false, width: 800, letterRendering: true },
+        html2canvas: { scale: 1.5, useCORS: true, logging: false, x: -20, scrollX: 0, width: 840, windowWidth: 800, letterRendering: true },
         jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }
     };
     let worker = html2pdf().set(opt).from(pages[0]).toPdf();
