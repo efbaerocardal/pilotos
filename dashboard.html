@@ -694,6 +694,7 @@
       <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
         Incluye vuelos creados desde Planificación y registros activos en el EFB (horas en CLT).
       </div>
+      <div id="povsFaltantesBox" style="display:none; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#FDE68A;"></div>
       <div class="table-scroll" style="margin-bottom:12px;">
         <table>
           <thead>
@@ -952,6 +953,7 @@
     let activeModuleTab = "TAB_MAIN";
     let useLiveClock = true;
     let customEvalMs = null;
+    let povsSinProgreso = [];   // carpetas POV cerradas a las que les falta Progreso.json
     let currentSortKey = "AVAIL";
     let currentSortDir = "ASC";
 
@@ -1291,6 +1293,26 @@
           const allProg = await driveListAll(headers, qProg, "id,name,parents,modifiedTime");
           const inside00Pov = allProg.filter(f => Array.isArray(f.parents) && f.parents.some(pid => povFolderMap.has(pid)));
           targetFiles = inside00Pov.length > 0 ? inside00Pov : allProg;
+
+          // Carpetas con el PDF del cierre pero sin Progreso.json: el archivo se
+          // perdio o alguien lo saco de la carpeta. Sin esto, el vuelo desaparece
+          // de los calculos en silencio y solo se nota al ir a buscarlo.
+          povsSinProgreso = [];
+          try {
+            const conProgreso = new Set();
+            inside00Pov.forEach(f => (f.parents || []).forEach(pid => { if (povFolderMap.has(pid)) conProgreso.add(pid); }));
+            const qPdf = encodeURIComponent("name contains 'COMPLETO' and trashed = false");
+            const cerrados = await driveListAll(headers, qPdf, "id,name,parents");
+            const vistos = new Set();
+            cerrados.filter(f => /COMPLETO/i.test(f.name || "")).forEach(f => (f.parents || []).forEach(pid => {
+              if (povFolderMap.has(pid) && !conProgreso.has(pid) && !vistos.has(pid)) {
+                vistos.add(pid);
+                povsSinProgreso.push({ pov: povFolderMap.get(pid), url: povFolderLinkMap.get(pid) || "" });
+              }
+            }));
+          } catch (e) {
+            console.warn("Drive · detección de Progreso.json faltantes", e);
+          }
         } else {
           const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
           targetFiles = await driveListAll(headers, qProg, "id,name,parents,modifiedTime");
@@ -1363,6 +1385,13 @@
           mostrarToast(`${fallidos} archivo(s) no se pudieron leer. Se conservaron los vuelos ya cargados; vuelve a sincronizar.`, "warn");
         } else {
           setSyncBanner(`Drive OK · ${uniquePovCount} POV · ${nowClt} CLT`, "ok");
+        }
+        if (povsSinProgreso.length > 0) {
+          const lista = povsSinProgreso.map(x => x.pov).join(", ");
+          setSyncBanner(`\u26a0 ${povsSinProgreso.length} POV cerrado(s) sin Progreso.json`, "warn");
+          if (fallidos === 0) {
+            mostrarToast(`POV ${lista}: la carpeta tiene el PDF del cierre pero no Progreso.json, así que esos vuelos no entran en los cálculos. Abre «POVs» para el detalle.`, "warn");
+          }
         }
         renderDashboard();
       } catch (err) {
@@ -2504,6 +2533,18 @@
        14. MODAL POVs, EXPORTACIÓN SIGO Y CONTROLES AUXILIARES
        ========================================================================= */
     function openPovsModal() {
+      const box = document.getElementById("povsFaltantesBox");
+      if (box) {
+        if (povsSinProgreso.length === 0) { box.style.display = "none"; box.innerHTML = ""; }
+        else {
+          box.style.display = "block";
+          box.innerHTML = `<strong>\u26a0\ufe0f ${povsSinProgreso.length} carpeta(s) con el PDF del cierre pero sin <code>Progreso.json</code>.</strong>
+            Esos vuelos no se están contando en el dashboard. Revisa la actividad de la carpeta en Drive, o busca el archivo con <code>is:unorganized</code> en el buscador de Drive.
+            <div style="margin-top:7px; display:flex; flex-wrap:wrap; gap:6px;">${povsSinProgreso.map(x =>
+              x.url ? `<a class="btn btn-sm btn-amber" href="${escUrl(x.url)}" target="_blank" rel="noopener noreferrer">📂 POV ${esc(x.pov)}</a>`
+                    : `<span class="c-chip c-chip-err">POV ${esc(x.pov)}</span>`).join("")}</div>`;
+        }
+      }
       const list = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
       const tbody = document.getElementById("povsTableBody");
       if (list.length === 0) {
