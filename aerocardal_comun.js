@@ -1544,7 +1544,13 @@ function francosLibresDelPiloto(pilot, evalMs) {
    FLOTA COMÚN, DERIVADA DE FLEET_REG_TO_MAT (manda el dashboard / EFB)
    ========================================================================= */
 const MATERIALES_DISPONIBLES = ["G-150", "D-228", "PC-12", "L-410", "PC-24", "A109S", "A109SP"];
+// Flota activa según el parte diario de mantenimiento (05/12/2026). Las demás
+// matrículas de FLEET_REG_TO_MAT solo sirven para reconocer registros antiguos.
+// CC-AAQ fue desregistrada y ya no pertenece al AOC.
+const FLOTA_ACTIVA = ["CC-AOA", "CC-CWK", "CC-CWC", "CC-CWX", "CC-ANY", "CC-DLI", "CC-DPA", "CC-DPB",
+  "CC-DRS", "CC-ACK", "CC-ANZ", "CC-DBA", "CC-AHY"];
 const FLEET_MASTER = Object.entries(FLEET_REG_TO_MAT)
+  .filter(([mat]) => FLOTA_ACTIVA.includes(mat))
   .map(([mat, model]) => ({ mat, model, base: "SCEL" }))
   .sort((a, b) => MATERIALES_DISPONIBLES.indexOf(a.model) - MATERIALES_DISPONIBLES.indexOf(b.model) || a.mat.localeCompare(b.mat));
 
