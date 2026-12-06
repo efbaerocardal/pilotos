@@ -610,7 +610,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.32 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.33 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1054,7 +1054,7 @@ async function createMimeMessage(to, subject, body, pdfBlob, filename) {
                     body,
                     "",
                     `--${boundary}`,
-                    `Content-Type: application/pdf; name="${filename}"`,
+                    `Content-Type: ${(pdfBlob && pdfBlob.type) || 'application/pdf'}; name="${filename}"`,
                     "Content-Transfer-Encoding: base64",
                     `Content-Disposition: attachment; filename="${filename}"`,
                     ""
@@ -1159,6 +1159,48 @@ async function actualizarProgresoEnDrive(pov, folderId) {
     }
 }
 
+// Copia historica del cierre en la carpeta del POV. Nombre distinto de
+// Progreso.json a proposito: el dashboard busca ese nombre exacto, asi que
+// estas copias no se cuentan dos veces como vuelos.
+async function guardarCopiaHistorica(pov, folderId) {
+    if (despachoEstado && despachoEstado.copiaDrive && despachoEstado.copiaDrive.ok) return;
+    try {
+        if (!folderId) folderId = await getOrCreateFolder(pov);
+        const d = new Date();
+        const sello = `${val('m_fecha_gen') || getLocalDateISO()}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+        const nombre = `Cierre_POV_${pov}_${sello}.json`;
+        const blob = new Blob([getAllData()], { type: "application/json" });
+        await uploadFileRaw(blob, nombre, folderId, null);
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.copiaDrive = { ok: true, nombre: nombre, ts: new Date().toISOString() };
+    } catch (e) {
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.copiaDrive = { ok: false, error: (e && e.message) ? e.message : String(e) };
+        console.error('No se pudo guardar la copia historica en Drive:', e);
+    }
+}
+
+// Respaldo de los datos del vuelo al correo propio del EFB. Vive fuera de Drive
+// a proposito: si el archivo se pierde o se desvincula de la carpeta, esta copia
+// sigue estando. Es silencioso: no entra en el checklist ni avisa al piloto.
+async function enviarRespaldoJson(pov) {
+    if (despachoEstado && despachoEstado.copiaCorreo && despachoEstado.copiaCorreo.ok) return;
+    try {
+        const fecha = val('m_fecha_gen') || getLocalDateISO();
+        const blob = new Blob([getAllData()], { type: "application/json" });
+        await sendGmailEmail('efbaerocardal@gmail.com',
+            `POV_${pov} ${fecha} - RESPALDO DE DATOS`,
+            `Respaldo automatico de los datos del vuelo POV ${pov} del ${fecha}.\nAdjunto el Progreso.json tal como quedo al cerrar.`,
+            blob, `POV_${pov}_${fecha}_datos.json`);
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.copiaCorreo = { ok: true, ts: new Date().toISOString() };
+    } catch (e) {
+        if (!despachoEstado) despachoEstado = {};
+        despachoEstado.copiaCorreo = { ok: false, error: (e && e.message) ? e.message : String(e) };
+        console.error('No se pudo enviar el respaldo por correo:', e);
+    }
+}
+
 async function reintentarDespachosPendientes() {
     const pend = despachosPendientes();
     if (pend.length === 0) { alert("✅ No quedan correos pendientes."); return; }
@@ -1179,6 +1221,9 @@ async function reintentarDespachosPendientes() {
         const quedan = await enviarDespachos(pov, (despachoEstado && despachoEstado.driveLink) || '', pdfs);
         autoSave();
         triggerUpdate();
+        await guardarCopiaHistorica(pov, null);
+        await enviarRespaldoJson(pov);
+        autoSave();
         await actualizarProgresoEnDrive(pov, null);
         if (quedan.length === 0) { ocultarCargando(); alert("✅ Todos los correos pendientes fueron enviados."); }
         else { mostrarModalDespachoParcial((despachoEstado && despachoEstado.driveLink) || '', quedan); }
@@ -1293,6 +1338,9 @@ async function despacharVueloCerrado() {
         haSidoGuardado = true;
         autoSave();
         triggerUpdate();
+        await guardarCopiaHistorica(pov, folderId);
+        await enviarRespaldoJson(pov);
+        autoSave();
         await actualizarProgresoEnDrive(pov, folderId);
         if (pendientes.length === 0) mostrarModalPDF(driveLink);
         else mostrarModalDespachoParcial(driveLink, pendientes);
@@ -1365,7 +1413,7 @@ function aplicarEstadoCierre() {
         if (badge) {
             badge.innerHTML = vueloCerrado
                 ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.32 · TEST DICIEMBRE';
+                : '<span class="version-dot"></span>v2.33 · TEST DICIEMBRE';
         }
     }
 
