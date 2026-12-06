@@ -400,8 +400,13 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>🛠️ Maestro de Flota y Bloqueos de Mantenimiento</h3>
+        <div style="display:flex; gap:6px; margin-left:auto; margin-right:8px;">
+          <button class="btn btn-sm btn-blue" onclick="document.getElementById('partePdfInput').click()" title="Respaldo: si el script del correo no corrió, cargue aquí el PDF del parte diario">📄 Cargar parte diario (PDF)</button>
+          <input type="file" id="partePdfInput" accept="application/pdf" style="display:none" onchange="cargarPartePdf(event)" />
+        </div>
         <button class="btn btn-sm" onclick="closeModal('modalFleet')">✕</button>
       </div>
+      <div id="parteResumen" style="margin-bottom:12px;"></div>
       <div id="fleetModalList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
       <div style="border-top:1px solid var(--border); padding-top:12px;">
         <div style="font-weight:800; font-size:12px; margin-bottom:8px; color:var(--accent-cyan);">+ PROGRAMAR MANTENIMIENTO / RESTRICCIÓN DE AERONAVE</div>
@@ -469,6 +474,7 @@
       OPS: "aerocardal_plan_v1_ops",
       DRAFTS: "aerocardal_plan_v1_drafts",
       FLEET_BLOCKS: "aerocardal_plan_v1_fleet_blocks",
+      PARTE: "aerocardal_plan_v1_parte_diario",
       CREW_BLOCKS: "aerocardal_ops_v2_activities",
       RULES: "aerocardal_plan_v1_rules",
       CLIENT_ID: "aerocardal_ops_google_client_id",
@@ -524,7 +530,60 @@
     function saveOpsList(list) { localStorage.setItem(STORAGE.OPS, JSON.stringify(list)); _opsCombinadas = null; }
     function getDraftsList() { try { return JSON.parse(localStorage.getItem(STORAGE.DRAFTS)) || []; } catch { return []; } }
     function saveDraftsList(list) { localStorage.setItem(STORAGE.DRAFTS, JSON.stringify(list)); _opsCombinadas = null; }
-    function getFleetBlocks() { try { return JSON.parse(localStorage.getItem(STORAGE.FLEET_BLOCKS)) || []; } catch { return []; } }
+    // Bloqueos ingresados a mano en "Estado Flota / Mantto"
+    function getManualFleetBlocks() { try { return JSON.parse(localStorage.getItem(STORAGE.FLEET_BLOCKS)) || []; } catch { return []; } }
+    // Bloqueos a mano + los que salen del parte diario de mantenimiento
+    function getFleetBlocks() { return getManualFleetBlocks().concat(bloqueosDelParte()); }
+
+    /* =========================================================================
+       PARTE DIARIO DE MANTENIMIENTO (00_POV/_OPS_CONFIG/parte_diario.json)
+       Lo escribe el script de Google que lee el correo diario, o el botón para
+       cargar el PDF. Una aeronave no aeronavegable queda fuera de servicio desde
+       el día del parte hasta el fin de su fecha de término; sin fecha (o con una
+       fecha ya pasada), hasta que un parte nuevo diga lo contrario.
+       ========================================================================= */
+    function getParteDiario() { try { return JSON.parse(localStorage.getItem(STORAGE.PARTE)) || null; } catch { return null; } }
+    function saveParteDiario(obj) { localStorage.setItem(STORAGE.PARTE, JSON.stringify(obj)); }
+
+    function parteDeAeronave(reg) {
+      const p = getParteDiario();
+      return p && Array.isArray(p.aeronaves) ? p.aeronaves.find(a => a.matricula === reg) || null : null;
+    }
+
+    function bloqueosDelParte() {
+      const p = getParteDiario();
+      if (!p || !Array.isArray(p.aeronaves) || !p.fecha_parte) return [];
+      const desde = cltToMs(p.fecha_parte, "00:00");
+      const fechaTxt = p.fecha_parte.split("-").reverse().join("/");
+      return p.aeronaves
+        .filter(a => a.aeronavegable === false && FLEET_MASTER.some(f => f.mat === a.matricula))
+        .map(a => {
+          const conFecha = a.fecha_termino && a.fecha_termino >= p.fecha_parte;
+          const hasta = conFecha ? cltToMs(addDaysToISODate(a.fecha_termino, 1), "00:00") : desde + 365 * 86400000;
+          const motivo = (a.motivo || "").trim() || "Ver parte diario";
+          return {
+            id: `PARTE_${a.matricula}`, aircraft: a.matricula, status: "FUERA_DE_SERVICIO",
+            startMs: desde, endMs: hasta, deParte: true,
+            reason: `Parte ${fechaTxt}: ${motivo}${conFecha ? "" : " (sin fecha de retorno)"}`
+          };
+        });
+    }
+
+    function edadParteHoras() {
+      const p = getParteDiario();
+      if (!p || !p.fecha_parte) return null;
+      return (Date.now() - cltToMs(p.fecha_parte, p.hora_envio || "08:00")) / 3600000;
+    }
+
+    // Horas de vuelo planificadas para una matrícula desde el día del parte hasta este vuelo.
+    function horasPlanificadasDesdeParte(reg, hastaMs, ignoreId = null, extraOps = []) {
+      const p = getParteDiario();
+      if (!p || !p.fecha_parte) return 0;
+      const desde = cltToMs(p.fecha_parte, "00:00");
+      return [...getAllCombinedOps(), ...extraOps]
+        .filter(o => o.aircraft === reg && o.estado !== "CANCELADO" && o.estado !== "COMPLETADO" && hasValidTimeInterval(o) && o.startMs >= desde && o.startMs <= hastaMs && o.id !== ignoreId)
+        .reduce((s, o) => s + opToMotorFlight(o).blockMin, 0);
+    }
     function saveFleetBlocks(list) { localStorage.setItem(STORAGE.FLEET_BLOCKS, JSON.stringify(list)); }
     function getCrewBlocks() { return getActivities(); }
 
@@ -973,6 +1032,18 @@
         }
       }
 
+      // 1b. Horas remanentes del parte diario hasta la próxima inspección
+      if (op.aircraft && hasInterval && op.estado !== "COMPLETADO") {
+        const pa = parteDeAeronave(op.aircraft);
+        if (pa && pa.horas_remanentes != null) {
+          const previas = horasPlanificadasDesdeParte(op.aircraft, op.startMs - 1, op.id, extraOps);
+          const total = (previas + opToMotorFlight(op).blockMin) / 60;
+          if (total > pa.horas_remanentes) {
+            issues.push({ level: "WARN", msg: `${op.aircraft}: con este vuelo suma ${total.toFixed(1)} h planificadas desde el parte y le quedan ${String(pa.horas_remanentes).replace(".", ",")} h para inspección.` });
+          }
+        }
+      }
+
       // 2. Validación de Tripulación (PIC, SIC, Refuerzo)
       const assignedCrew = [
         { role: "PIC", roleType: "PIC", ini: op.picIni },
@@ -1156,6 +1227,7 @@
 
         await loadConfigFileFromDrive(token, "borradores.json", STORAGE.DRAFTS);
         await loadConfigFileFromDrive(token, "flota_estado.json", STORAGE.FLEET_BLOCKS);
+        await loadConfigFileFromDrive(token, "parte_diario.json", STORAGE.PARTE);
         await loadConfigFileFromDrive(token, "tripulacion_eventos.json", KEYS.ACTIVITIES);
         await loadConfigFileFromDrive(token, "habilitaciones.json", KEYS.QUALIFICATIONS);
         await loadConfigFileFromDrive(token, "entrenamiento_90d_base.json", KEYS.BASELINE_90D);
@@ -2491,8 +2563,26 @@
             const startStr = flt.startMs != null ? formatTimeByTz(flt.startMs) : "Sin hora";
             label = `POV ${flt.pov} (${startStr})`;
           }
-          return `<div class="fleet-chip" onclick="openFleetModal()" title="Clic para gestionar estado de ${ac.mat}"><span class="dot ${dotClass}"></span><strong>${ac.mat}</strong> <span style="color:var(--text-muted);">(${ac.model})</span>: ${label}</div>`;
-        }).join("");
+          const pa = parteDeAeronave(ac.mat);
+          const rem = pa && pa.horas_remanentes != null ? pa.horas_remanentes : null;
+          const remHtml = rem != null ? ` <span style="color:${rem < 10 ? "#F87171" : (rem < 20 ? "#FBBF24" : "var(--text-muted)")}; font-size:10.5px;">⏱${String(rem).replace(".", ",")}h</span>` : "";
+          const tip = [
+            `${ac.mat} (${ac.model})`,
+            blk ? blk.reason : "",
+            pa ? `Parte: ${pa.aeronavegable ? "aeronavegable" : "NO aeronavegable"} · ${rem != null ? rem + " h remanentes" : ""}` : "",
+            pa && pa.motivo ? `Motivo: ${pa.motivo}` : "",
+            pa && pa.observacion ? `Obs.: ${pa.observacion}` : "",
+            "Clic para gestionar el estado"
+          ].filter(Boolean).join("\n");
+          return `<div class="fleet-chip" onclick="openFleetModal()" title="${esc(tip)}"><span class="dot ${dotClass}"></span><strong>${ac.mat}</strong> <span style="color:var(--text-muted);">(${ac.model})</span>: ${esc(label)}${remHtml}</div>`;
+        }).join("") + (() => {
+          const p = getParteDiario(), h = edadParteHoras();
+          if (!p) return `<span style="font-size:11px; color:#FBBF24;">Sin parte diario cargado</span>`;
+          const txt = `Parte ${p.fecha_parte.split("-").reverse().join("/")} ${p.hora_envio || ""}`;
+          return h > 36
+            ? `<span style="font-size:11px; color:#FBBF24; font-weight:700;" title="El último parte tiene más de 36 h">⚠ ${txt} (desactualizado)</span>`
+            : `<span style="font-size:11px; color:var(--text-muted);">${txt}</span>`;
+        })();
     }
 
     function renderAll() {
@@ -3194,15 +3284,118 @@
     }
 
     function renderFleetBlocksList() {
+      const p = getParteDiario();
+      const resumen = document.getElementById("parteResumen");
+      if (!p) {
+        resumen.innerHTML = `<div class="val-bar val-warn"><span>Sin parte diario. Se carga solo al sincronizar si el script del correo está instalado, o con "Cargar parte diario (PDF)".</span></div>`;
+      } else {
+        const fuera = p.aeronaves.filter(a => a.aeronavegable === false && FLEET_MASTER.some(f => f.mat === a.matricula));
+        const bajas = p.aeronaves.filter(a => a.aeronavegable !== false && a.horas_remanentes != null && a.horas_remanentes < 15 && FLEET_MASTER.some(f => f.mat === a.matricula));
+        resumen.innerHTML = `
+          <div style="background:var(--bg-input); border:1px solid var(--border-light); border-radius:8px; padding:9px 11px; font-size:12px;">
+            <div style="font-weight:800; color:var(--accent-cyan); margin-bottom:5px;">PARTE DIARIO ${p.fecha_parte.split("-").reverse().join("/")} ${esc(p.hora_envio || "")} · ${p.fuente === "pdf" ? "cargado desde PDF" : "leído del correo"}</div>
+            <div><strong style="color:#F87171;">Fuera de servicio:</strong> ${fuera.length ? fuera.map(a => `${a.matricula}${a.fecha_termino && a.fecha_termino >= p.fecha_parte ? " (hasta " + a.fecha_termino.split("-").reverse().join("/") + ")" : (a.fecha_termino ? " (fecha " + a.fecha_termino.split("-").reverse().join("/") + " vencida, sin retorno)" : " (sin fecha)")}`).join(" · ") : "ninguna"}</div>
+            <div><strong style="color:#FBBF24;">Menos de 15 h para inspección:</strong> ${bajas.length ? bajas.map(a => `${a.matricula} ${String(a.horas_remanentes).replace(".", ",")} h`).join(" · ") : "ninguna"}</div>
+          </div>`;
+      }
       const list = getFleetBlocks();
       document.getElementById("fleetModalList").innerHTML = list.length === 0
         ? `<div style="color:var(--text-muted); font-size:12px;">Sin mantenimientos o restricciones programadas.</div>`
         : list.map(b => `
-          <div style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid #EF4444; border-radius:6px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center;">
-            <div><strong>${b.aircraft}</strong> — ${esc(b.status)}: ${esc(b.reason)}<br><span style="color:var(--text-muted); font-size:11px;">${formatCltDateTime(b.startMs)} → ${formatCltDateTime(b.endMs)}</span></div>
-            <button class="btn btn-sm" onclick="deleteFleetBlock('${escJs(b.id)}')">✕</button>
+          <div style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid ${b.deParte ? "#F59E0B" : "#EF4444"}; border-radius:6px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>${b.aircraft}</strong> — ${esc(b.status)}: ${esc(b.reason)}<br><span style="color:var(--text-muted); font-size:11px;">${formatCltDateTime(b.startMs)} → ${b.endMs - b.startMs > 300 * 86400000 ? "sin fecha de retorno" : formatCltDateTime(b.endMs)}</span></div>
+            ${b.deParte ? `<span style="font-size:10.5px; color:#FBBF24; font-weight:700;">Parte diario</span>` : `<button class="btn btn-sm" onclick="deleteFleetBlock('${escJs(b.id)}')">✕</button>`}
           </div>
         `).join("");
+    }
+
+    /* ---- Respaldo: leer el PDF del parte diario impreso desde Gmail ---- */
+    let _pdfjs = null;
+    async function cargarPdfJs() {
+      if (_pdfjs) return _pdfjs;
+      const base = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+      _pdfjs = await import(base + "pdf.min.mjs");
+      _pdfjs.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs";
+      return _pdfjs;
+    }
+
+    // Arma las líneas del PDF por posición (como se ven impresas) y busca las filas
+    // "MAT  SI/NO  SI/NO  horas  [motivo]  [fecha término]".
+    function parsearLineasParte(lineas) {
+      const salida = [];
+      lineas.forEach(l => {
+        const m = l.match(/^\s*([A-Z]{3})\s*(SI|NO)\s*(SI|NO)\s*(\d+[.,]?\d*)\s*(.*)$/);
+        if (!m) return;
+        const reg = "CC-" + m[1];
+        const resto = m[5] || "";
+        const mf = resto.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+        let fecha = null;
+        if (mf && +mf[1] > 0 && +mf[2] > 0) fecha = `${mf[3].length === 2 ? "20" + mf[3] : mf[3]}-${_pad2(+mf[2])}-${_pad2(+mf[1])}`;
+        const aeronavegable = m[3] === "SI";
+        salida.push({
+          matricula: reg,
+          en_vuelo: m[2] === "SI",
+          aeronavegable,
+          horas_remanentes: parseFloat(m[4].replace(",", ".")),
+          motivo: aeronavegable ? "" : (mf ? resto.slice(0, mf.index) : "").trim(),
+          fecha_termino: aeronavegable ? null : fecha,
+          observacion: ""
+        });
+      });
+      return salida;
+    }
+
+    async function cargarPartePdf(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      evt.target.value = "";
+      if (!file) return;
+      try {
+        const pdfjs = await cargarPdfJs();
+        const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+        const lineas = [];
+        for (let i = 1; i <= doc.numPages; i++) {
+          const tc = await (await doc.getPage(i)).getTextContent();
+          const porY = [];
+          tc.items.forEach(it => {
+            if (!it.str || !it.str.trim()) return;
+            const y = it.transform[5], x = it.transform[4];
+            let fila = porY.find(f => Math.abs(f.y - y) < 2.5);
+            if (!fila) { fila = { y, items: [] }; porY.push(fila); }
+            fila.items.push({ x, s: it.str });
+          });
+          porY.sort((a, b) => b.y - a.y).forEach(f => lineas.push(f.items.sort((a, b) => a.x - b.x).map(t => t.s).join(" ")));
+        }
+        const texto = lineas.join("\n");
+        const mF = texto.match(/Parte diario\s+(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+Env[ií]o\s+(\d{1,2}:\d{2}))?/i);
+        const aeronaves = parsearLineasParte(lineas);
+        if (!mF || aeronaves.length === 0) {
+          alert("No se reconoció el parte diario en este PDF. Use el PDF que se imprime desde el correo «Parte diario».");
+          return;
+        }
+        const parte = {
+          fuente: "pdf", asunto: file.name,
+          fecha_parte: `${mF[3]}-${_pad2(+mF[2])}-${_pad2(+mF[1])}`, hora_envio: mF[4] || "",
+          procesado: new Date().toISOString(), aeronaves
+        };
+        const fuera = aeronaves.filter(a => !a.aeronavegable && FLEET_MASTER.some(f => f.mat === a.matricula));
+        const ok = confirm(
+          `Parte diario ${mF[1]}/${mF[2]}/${mF[3]}${parte.hora_envio ? " " + parte.hora_envio : ""}: ${aeronaves.length} aeronaves leídas.\n\n` +
+          `Fuera de servicio:\n${fuera.length ? fuera.map(a => `• ${a.matricula}: ${a.motivo || "ver parte"}${a.fecha_termino && a.fecha_termino >= parte.fecha_parte ? " (hasta " + a.fecha_termino.split("-").reverse().join("/") + ")" : " (sin fecha de retorno)"}`).join("\n") : "• ninguna"}\n\n` +
+          `¿Aplicar este parte a la flota y compartirlo en Drive?`);
+        if (!ok) return;
+        const actual = getParteDiario();
+        if (actual && actual.fecha_parte > parte.fecha_parte && !confirm("Ya hay cargado un parte más reciente. ¿Reemplazarlo igual?")) return;
+        saveParteDiario(parte);
+        renderFleetBlocksList();
+        renderAll();
+        try {
+          const token = await getDriveAccessToken(true);
+          await saveConfigFileToDrive(token, "parte_diario.json", parte);
+          document.getElementById("syncStatus").textContent = "Parte diario aplicado y compartido";
+        } catch { document.getElementById("syncStatus").textContent = "Parte diario aplicado (solo este equipo)"; }
+      } catch (e) {
+        alert("No se pudo leer el PDF: " + e.message);
+      }
     }
 
     async function saveMaintenanceBlock() {
@@ -3216,7 +3409,7 @@
       const reason = document.getElementById("mntReason").value.trim() || "Mantenimiento Programado";
       if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) { alert("Rango horario inválido."); return; }
 
-      const list = getFleetBlocks();
+      const list = getManualFleetBlocks();
       list.push({ id: "MNT_" + Date.now(), aircraft, status, startMs, endMs, reason });
       saveFleetBlocks(list);
       renderFleetBlocksList();
@@ -3228,7 +3421,7 @@
     }
 
     async function deleteFleetBlock(id) {
-      const list = getFleetBlocks().filter(b => b.id !== id);
+      const list = getManualFleetBlocks().filter(b => b.id !== id);
       saveFleetBlocks(list);
       renderFleetBlocksList();
       renderAll();
