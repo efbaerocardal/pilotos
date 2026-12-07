@@ -414,11 +414,19 @@ function buildDefaultQualsForPilot(pilot) {
   return items;
 }
 
-function getQualificationsStore() {
-  if (storeCache[KEYS.QUALIFICATIONS]) return storeCache[KEYS.QUALIFICATIONS];
+// Objeto de habilitaciones ya revisado contra PILOTOS_DB. Cualquier otro (el
+// que llega de Drive, el que dejó en caché otra lectura) se revisa antes de
+// usarlo: así ningún piloto queda sin sus habilitaciones ni con Type Ratings
+// de materiales que ya no vuela.
+let _qualsRevisadas = null;
 
-  let store = {};
-  try { store = JSON.parse(localStorage.getItem(KEYS.QUALIFICATIONS)) || {}; } catch { store = {}; }
+function getQualificationsStore() {
+  let store = storeCache[KEYS.QUALIFICATIONS];
+  if (store && store === _qualsRevisadas) return store;
+  if (!store || typeof store !== "object" || Array.isArray(store)) {
+    try { store = JSON.parse(localStorage.getItem(KEYS.QUALIFICATIONS)) || {}; } catch { store = {}; }
+    if (typeof store !== "object" || Array.isArray(store)) store = {};
+  }
   let changed = false;
 
   PILOTOS_DB.forEach(p => {
@@ -444,6 +452,7 @@ function getQualificationsStore() {
 
   if (changed) localStorage.setItem(KEYS.QUALIFICATIONS, JSON.stringify(store));
   storeCache[KEYS.QUALIFICATIONS] = store;
+  _qualsRevisadas = store;
   return store;
 }
 
