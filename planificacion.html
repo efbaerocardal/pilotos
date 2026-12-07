@@ -3,88 +3,233 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEROCARDAL — Planificación Operacional y Calendario de Vuelos</title>
+  <meta name="theme-color" content="#FFFFFF" />
+  <script>try{if(localStorage.getItem("aerocardal_ui_tema")==="oscuro")document.documentElement.setAttribute("data-tema","oscuro");}catch(e){}</script>
+  <title>Aerocardal — Planificación Operacional</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
+    /* =======================================================
+       TEMA — paleta del portal oficial (Workfast / Aerocardal)
+       Claro por defecto; oscuro con el botón 🌙 de la cabecera.
+       Este bloque es idéntico en Dashboard y Planificación.
+       ======================================================= */
     :root {
+      --bg-main: #F4F6F9;
+      --bg-panel: #FFFFFF;
+      --bg-card: #F9FAFB;
+      --bg-card-hover: #F2F4F7;
+      --bg-input: #FFFFFF;
+      --bg-header: #FFFFFF;
+      --th-bg: #F9FAFB;
+      --border: #EAECF0;
+      --border-light: #D0D5DD;
+      --text-main: #101828;
+      --texto-fuerte: #101828;
+      --texto-2: #344054;
+      --text-muted: #667085;
+      --accent-blue: #155DFC;
+      --accent-blue-hover: #0F4ED8;
+      --accent-cyan: #155DFC;
+      --primario: #155DFC;
+      --primario-tinte: #EAF1FF;
+      --primario-borde: #B2CCFF;
+      --primario-texto: #1849A9;
+      --navy: #002A81;
+      --navy-titulo: #103F6A;
+      --celeste-tinte: #E8F3F9;
+      --celeste-borde: #C5DFEE;
+      --celeste-texto: #103F6A;
+      --marca-rojo: #9D1418;
+      --marca-rojo-2: #7A0F12;
+      --ok: #079455; --ok-tinte: #ECFDF3; --ok-borde: #ABEFC6; --ok-texto: #067647;
+      --warn: #DC6803; --warn-tinte: #FFFAEB; --warn-borde: #FEDF89; --warn-texto: #B54708;
+      --err: #D92D20; --err-tinte: #FEF3F2; --err-borde: #FECDCA; --err-texto: #B42318;
+      --morado: #6941C6; --morado-tinte: #F4F3FF; --morado-borde: #D9D6FE; --morado-texto: #5925DC;
+      --naranjo: #E04F16;
+      --neutro-tinte: #F2F4F7; --neutro-texto: #475467;
+      --fondo-hundido: #F2F4F7;
+      --fila-hover: #F5F8FF;
+      --fila-hover-opaca: #F5F8FF;
+      --libre-bg: #D1FADF; --libre-texto: #067647; --libre-manual-bg: #75E0A7; --conflicto-bg: #FDA29B;
+      --finde-bg: #FFFAEB; --finde-texto: #B54708;
+      --sombra: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --sombra-card: 0 1px 3px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --sombra-modal: 0 20px 24px -4px rgba(16, 24, 40, 0.14), 0 8px 8px -4px rgba(16, 24, 40, 0.05);
+      --overlay: rgba(16, 24, 40, 0.55);
+      --radius: 12px;
+      color-scheme: light;
+    }
+    [data-tema="oscuro"] {
       --bg-main: #0B1324;
       --bg-panel: #131E36;
       --bg-card: #182644;
       --bg-card-hover: #1E2F54;
       --bg-input: #0E172B;
+      --bg-header: #0F1A31;
+      --th-bg: #16233E;
       --border: #26385E;
       --border-light: #334A7A;
       --text-main: #F1F5F9;
+      --texto-fuerte: #FFFFFF;
+      --texto-2: #CBD5E1;
       --text-muted: #94A3B8;
       --accent-blue: #2563EB;
       --accent-blue-hover: #1D4ED8;
       --accent-cyan: #38BDF8;
-      --radius: 10px;
+      --primario: #60A5FA;
+      --primario-tinte: rgba(56, 189, 248, 0.14);
+      --primario-borde: rgba(56, 189, 248, 0.40);
+      --primario-texto: #BAE6FD;
+      --navy: #1E3A8A;
+      --navy-titulo: #38BDF8;
+      --celeste-tinte: rgba(56, 189, 248, 0.10);
+      --celeste-borde: rgba(56, 189, 248, 0.32);
+      --celeste-texto: #E0F2FE;
+      --marca-rojo: #B91C1C;
+      --marca-rojo-2: #7F1D1D;
+      --ok: #4ADE80; --ok-tinte: rgba(34, 197, 94, 0.16); --ok-borde: rgba(74, 222, 128, 0.40); --ok-texto: #86EFAC;
+      --warn: #FBBF24; --warn-tinte: rgba(245, 158, 11, 0.18); --warn-borde: rgba(251, 191, 36, 0.45); --warn-texto: #FDE68A;
+      --err: #F87171; --err-tinte: rgba(239, 68, 68, 0.18); --err-borde: rgba(248, 113, 113, 0.50); --err-texto: #FCA5A5;
+      --morado: #C084FC; --morado-tinte: rgba(124, 58, 237, 0.22); --morado-borde: rgba(192, 132, 252, 0.45); --morado-texto: #E9D5FF;
+      --naranjo: #FB923C;
+      --neutro-tinte: rgba(100, 116, 139, 0.18); --neutro-texto: #94A3B8;
+      --fondo-hundido: #0B1324;
+      --fila-hover: rgba(30, 47, 84, 0.55);
+      --fila-hover-opaca: #1E2F54;
+      --libre-bg: rgba(34, 197, 94, 0.30); --libre-texto: #BBF7D0; --libre-manual-bg: rgba(34, 197, 94, 0.48); --conflicto-bg: rgba(239, 68, 68, 0.40);
+      --finde-bg: rgba(245, 158, 11, 0.08); --finde-texto: #FDE68A;
+      --sombra: none;
+      --sombra-card: none;
+      --sombra-modal: 0 12px 35px rgba(0, 0, 0, 0.65);
+      --overlay: rgba(5, 10, 20, 0.82);
+      color-scheme: dark;
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg-main); color: var(--text-main); font-size: 13px; line-height: 1.4; }
-    .topbar { background: linear-gradient(90deg, #091020 0%, #111C35 60%, #0D162B 100%); border-bottom: 1px solid var(--border); padding: 11px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .topbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .topbar-left h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0.4px; color: #FFF; }
-    .nav-tabs { display: flex; gap: 6px; }
-    .nav-link { text-decoration: none; background: var(--bg-card); color: #CBD5E1; border: 1px solid var(--border-light); border-radius: 7px; padding: 6px 11px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
-    .nav-link:hover { border-color: var(--accent-cyan); color: #FFF; }
-    .nav-link.active { background: var(--accent-blue); border-color: #60A5FA; color: #FFF; }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg-main); color: var(--text-main); font-size: 13px; line-height: 1.4; }
+
+    /* ---------- Cabecera con marca, título y versión ---------- */
+    .topbar { background: var(--bg-header); border-bottom: 1px solid var(--border); box-shadow: var(--sombra); padding: 10px 20px 9px; }
+    .topbar-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .marca { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .marca-logos { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .marca-logos img { display: block; height: 32px; width: auto; }
+    [data-tema="oscuro"] .marca-logos { background: #FFFFFF; border-radius: 9px; padding: 4px 10px; }
+    .marca-sep { width: 1px; height: 32px; background: var(--border-light); flex-shrink: 0; }
+    .marca-titulo { min-width: 0; }
+    .marca-titulo h1 { margin: 0; font-size: 16px; font-weight: 800; color: var(--texto-fuerte); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.25; }
+    .marca-sub { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+    .app-version { font-size: 11px; font-weight: 800; color: var(--primario-texto); background: var(--primario-tinte); border: 1px solid var(--primario-borde); border-radius: 99px; padding: 1px 8px; letter-spacing: 0.3px; }
     .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand-logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; color: #FFF; }
-    .brand-triangle { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 18px solid #E11D48; position: relative; }
-    .brand-triangle::after { content: ""; position: absolute; left: -5px; top: 6px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 10px solid #0B1324; }
-    .btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-light); border-radius: 7px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; }
-    .btn:hover { background: var(--bg-card-hover); border-color: var(--accent-cyan); }
+    .btn-icono { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-panel); color: var(--texto-2); cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; padding: 0; box-shadow: var(--sombra); }
+    .btn-icono:hover { border-color: var(--primario); }
+    .toolbar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); }
+    .nav-apps { display: inline-flex; background: var(--fondo-hundido); border: 1px solid var(--border); border-radius: 9px; padding: 2px; gap: 2px; flex-shrink: 0; }
+    .nav-link { text-decoration: none; color: var(--texto-2); font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .nav-link:hover { background: var(--bg-panel); color: var(--texto-fuerte); }
+    .nav-link.active { background: var(--bg-panel); color: var(--primario); box-shadow: var(--sombra-card); }
+    .toolbar-sep { width: 1px; height: 22px; background: var(--border-light); margin: 0 3px; flex-shrink: 0; }
+
+    /* ---------- Botones (estilo del portal) ---------- */
+    .btn { background: var(--bg-panel); color: var(--texto-2); border: 1px solid var(--border-light); border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background 0.15s, border-color 0.15s, color 0.15s; text-decoration: none; box-shadow: var(--sombra); font-family: inherit; white-space: nowrap; }
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--primario-borde); color: var(--texto-fuerte); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-blue { background: var(--accent-blue); border-color: #60A5FA; color: #FFF; }
-    .btn-blue:hover { background: var(--accent-blue-hover); }
-    .btn-green { background: #15803D; border-color: #22C55E; color: #FFF; }
-    .btn-green:hover { background: #166534; }
+    .btn-blue { background: var(--accent-blue); border-color: var(--accent-blue); color: #FFFFFF; }
+    .btn-blue:hover { background: var(--accent-blue-hover); border-color: var(--accent-blue-hover); color: #FFFFFF; }
+    .btn-teal, .btn-green { background: var(--ok-tinte); border-color: var(--ok-borde); color: var(--ok-texto); }
+    .btn-teal:hover, .btn-green:hover { background: var(--ok-tinte); border-color: var(--ok); color: var(--ok-texto); }
+    .btn-amber { background: var(--warn-tinte); border-color: var(--warn-borde); color: var(--warn-texto); }
+    .btn-amber:hover { background: var(--warn-tinte); border-color: var(--warn); color: var(--warn-texto); }
+    .btn-crimson { background: var(--marca-rojo); border: 1px solid var(--marca-rojo); color: #FFFFFF; width: 100%; justify-content: center; padding: 10px 14px; font-size: 12.5px; }
+    .btn-crimson:hover { background: var(--marca-rojo-2); border-color: var(--marca-rojo-2); color: #FFFFFF; }
     .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    /* ---------- Secciones plegables ---------- */
+    .titulo-plegable { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .titulo-clic { cursor: pointer; }
+    .plegar-btn { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-light); background: var(--bg-panel); color: var(--text-muted); font-size: 12px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; transition: transform 0.15s, color 0.15s, border-color 0.15s; }
+    .plegar-btn:hover { color: var(--primario); border-color: var(--primario); }
+    [data-plegable].plegada .plegar-btn { transform: rotate(-90deg); }
+    [data-plegable].plegada > :not(.cabecera-plegable) { display: none !important; }
+    [data-plegable].plegada > .cabecera-plegable { margin-bottom: 0 !important; padding-bottom: 0 !important; border-bottom: none !important; }
+
+    /* ---------- Modales ---------- */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: var(--overlay); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 960px; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: var(--sombra-modal); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 15px; color: var(--texto-fuerte); }
+
+    select, input, textarea { font-family: inherit; }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primario) !important; box-shadow: 0 0 0 3px var(--primario-tinte); }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 8px 12px 7px; }
+      .topbar-fila { flex-wrap: nowrap; }
+      .marca { gap: 9px; flex: 1 1 auto; }
+      .marca-logos { gap: 8px; }
+      .marca-logos img { height: 24px; }
+      .marca-sep, .marca-sub { display: none; }
+      .marca-titulo h1 { font-size: 13px; }
+      .toolbar-actions { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .toolbar-actions::-webkit-scrollbar { height: 3px; }
+      .toolbar-actions > * { flex: 0 0 auto; }
+    }
+
+    /* =======================================================
+       PLANIFICACIÓN — componentes propios
+       ======================================================= */
+    .sync-status { font-size: 11.5px; font-weight: 700; color: var(--primario); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .container { max-width: 1740px; margin: 0 auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 
-    /* Control Bar */
-    .control-bar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .seg-group { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 7px; padding: 2px; }
-    .seg-btn { background: transparent; border: none; color: #94A3B8; padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 800; cursor: pointer; }
-    .seg-btn.active { background: var(--accent-blue); color: #FFF; }
+    /* Barra de control */
+    .control-bar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: var(--sombra-card); }
+    .seg-group { display: inline-flex; background: var(--fondo-hundido); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
+    .seg-btn { background: transparent; border: none; color: var(--texto-2); padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .seg-btn:hover { color: var(--texto-fuerte); }
+    .seg-btn.active { background: var(--bg-panel); color: var(--primario); box-shadow: var(--sombra-card); }
+    [data-tema="oscuro"] .seg-btn.active { background: var(--accent-blue); color: #FFFFFF; }
     .date-nav { display: flex; align-items: center; gap: 6px; }
-    .date-nav input[type="date"] { background: var(--bg-input); color: #FFF; border: 1px solid var(--border-light); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; font-weight: 700; }
+    .date-nav input[type="date"] { background: var(--bg-input); color: var(--texto-fuerte); border: 1px solid var(--border-light); border-radius: 8px; padding: 5px 9px; font-size: 12.5px; font-weight: 700; }
 
-    /* Material Pills & Fleet Strip */
-    .filter-strip { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; }
+    /* Materiales y estado de flota */
+    .filter-strip { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--sombra-card); }
     .filter-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .mat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mat-pill { background: var(--bg-card); border: 1px solid var(--border-light); color: #CBD5E1; padding: 5px 12px; border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; }
-    .mat-pill.active { background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%); border-color: #60A5FA; color: #FFF; }
+    .mat-pill { background: var(--bg-panel); border: 1px solid var(--border-light); color: var(--texto-2); padding: 5px 12px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; box-shadow: var(--sombra); font-family: inherit; }
+    .mat-pill:hover { border-color: var(--primario); color: var(--primario); }
+    .mat-pill.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #FFFFFF; }
+    .flota-bloque { border-top: 1px solid var(--border); padding-top: 9px; }
+    .flota-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .flota-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flota-titulo { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .fleet-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .fleet-chip { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .fleet-chip:hover { border-color: var(--accent-cyan); }
+    .fleet-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-main); }
+    .fleet-chip:hover { border-color: var(--primario); }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .dot-ok { background: #22C55E; }
-    .dot-prog { background: #38BDF8; }
-    .dot-maint { background: #F59E0B; }
-    .dot-aog { background: #EF4444; }
+    .dot-ok { background: var(--ok); }
+    .dot-prog { background: var(--primario); }
+    .dot-maint { background: var(--warn); }
+    .dot-aog { background: var(--err); }
 
-    /* Excel-like Grid */
-    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    /* Grilla tipo Excel */
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--sombra-card); }
     .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: #FFF; }
-    .grid-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 8px; background: var(--bg-input); }
+    .panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--texto-fuerte); }
+    .grid-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); }
     table.excel-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-    table.excel-grid th { background: #16233E; color: #94A3B8; font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 7px 8px; border-bottom: 1px solid var(--border-light); border-right: 1px solid rgba(51, 74, 122, 0.4); text-align: left; white-space: nowrap; }
-    table.excel-grid td { padding: 4px 5px; border-bottom: 1px solid rgba(38, 56, 94, 0.75); border-right: 1px solid rgba(38, 56, 94, 0.5); vertical-align: middle; }
-    table.excel-grid tr:hover td { background: rgba(30, 47, 84, 0.45); }
-    table.excel-grid tr.row-draft td { background: rgba(148, 163, 184, 0.06); }
+    table.excel-grid th { background: var(--th-bg); color: var(--text-muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 7px 8px; border-bottom: 1px solid var(--border-light); border-right: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    table.excel-grid td { padding: 4px 5px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); vertical-align: middle; }
+    table.excel-grid tr:hover td { background: var(--fila-hover); }
+    table.excel-grid tr.row-draft td { background: var(--neutro-tinte); }
     table.excel-grid tr.row-cancelled td { opacity: 0.55; text-decoration: line-through; }
-    table.excel-grid tr.new-entry-row td { background: rgba(37, 99, 235, 0.12); border-top: 2px solid var(--accent-blue); }
+    table.excel-grid tr.new-entry-row td { background: var(--primario-tinte); border-top: 2px solid var(--accent-blue); }
 
-    .cell-input, .cell-select { width: 100%; background: transparent; color: #F8FAFC; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; font-size: 12px; font-family: inherit; }
-    .cell-input:hover, .cell-select:hover { border-color: var(--border-light); background: rgba(15, 23, 42, 0.7); }
-    .cell-input:focus, .cell-select:focus { outline: none; border-color: var(--accent-cyan); background: #0B1324; }
-    .cell-select option { background: #0E172B; color: #F1F5F9; }
-    .cell-select option:disabled { color: #64748B; background: #090F1D; }
+    .cell-input, .cell-select { width: 100%; background: transparent; color: var(--texto-fuerte); border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; font-size: 12px; font-family: inherit; }
+    .cell-input:hover, .cell-select:hover { border-color: var(--border-light); background: var(--bg-input); }
+    .cell-input:focus, .cell-select:focus { outline: none; border-color: var(--primario); background: var(--bg-input); }
+    .cell-select option { background: var(--bg-input); color: var(--text-main); }
+    .cell-select option:disabled { color: var(--text-muted); background: var(--fondo-hundido); }
     .w-pov { width: 72px; font-weight: 800; }
     .w-st { width: 130px; font-weight: 700; }
     .w-mat { width: 96px; }
@@ -95,103 +240,122 @@
     .w-srv { width: 135px; }
     .w-obs { min-width: 150px; }
 
-    .ops-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 3px 7px; border-radius: 4px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #7DD3FC; font-weight: 800; font-size: 11px; letter-spacing: 0.4px; }
-    .ops-pill.empty { background: rgba(148, 163, 184, 0.08); border-color: rgba(148, 163, 184, 0.25); color: #64748B; }
-    .ac-unavail-hint { display: block; font-size: 10px; color: #F87171; font-weight: 700; margin-top: 2px; line-height: 1.2; }
-    .incomplete-tag { display: inline-block; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.4); color: #FBBF24; font-weight: 700; margin-left: 4px; }
+    .ops-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 3px 7px; border-radius: 5px; background: var(--primario-tinte); border: 1px solid var(--primario-borde); color: var(--primario-texto); font-weight: 800; font-size: 11px; letter-spacing: 0.4px; }
+    .ops-pill.empty { background: var(--neutro-tinte); border-color: var(--border); color: var(--text-muted); }
+    .ac-unavail-hint { display: block; font-size: 10px; color: var(--err); font-weight: 700; margin-top: 2px; line-height: 1.2; }
+    .incomplete-tag { display: inline-block; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; background: var(--warn-tinte); border: 1px solid var(--warn-borde); color: var(--warn-texto); font-weight: 700; margin-left: 4px; }
 
-    /* Validation Banner */
-    .val-bar { margin-top: 8px; padding: 7px 11px; border-radius: 7px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .val-ok { background: rgba(22, 163, 74, 0.16); border: 1px solid rgba(74, 222, 128, 0.35); color: #4ADE80; }
-    .val-warn { background: rgba(217, 119, 6, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); color: #FBBF24; }
-    .val-err { background: rgba(220, 38, 38, 0.20); border: 1px solid rgba(248, 113, 113, 0.5); color: #F87171; }
+    /* Barra de validación */
+    .val-bar { margin-top: 8px; padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .val-ok { background: var(--ok-tinte); border: 1px solid var(--ok-borde); color: var(--ok-texto); }
+    .val-warn { background: var(--warn-tinte); border: 1px solid var(--warn-borde); color: var(--warn-texto); }
+    .val-err { background: var(--err-tinte); border: 1px solid var(--err-borde); color: var(--err-texto); }
 
-    /* Timeline Gantt (Daily) */
-    .timeline-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); }
-    .tl-header { display: grid; grid-template-columns: 165px 1fr; border-bottom: 1px solid var(--border-light); background: #16233E; font-size: 10.5px; font-weight: 800; color: var(--text-muted); }
+    /* Línea de tiempo diaria */
+    .timeline-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); }
+    .tl-header { display: grid; grid-template-columns: 165px 1fr; border-bottom: 1px solid var(--border-light); background: var(--th-bg); font-size: 10.5px; font-weight: 800; color: var(--text-muted); }
     .tl-hours { display: grid; grid-template-columns: repeat(24, 1fr); }
-    .tl-hours div { padding: 5px 2px; text-align: center; border-left: 1px solid rgba(51, 74, 122, 0.35); }
-    .tl-row { display: grid; grid-template-columns: 165px 1fr; border-bottom: 1px solid rgba(38, 56, 94, 0.65); min-height: 34px; align-items: center; }
-    .tl-label { padding: 5px 10px; font-weight: 700; font-size: 11.5px; border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tl-track { position: relative; height: 32px; background-image: linear-gradient(to right, rgba(51, 74, 122, 0.22) 1px, transparent 1px); background-size: calc(100% / 24) 100%; }
-    .tl-bar { position: absolute; top: 4px; height: 24px; border-radius: 5px; padding: 0 7px; font-size: 11px; font-weight: 800; color: #FFF; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
-    .tl-bar-prog { background: linear-gradient(90deg, #2563EB, #0284C7); border: 1px solid #60A5FA; }
-    .tl-bar-conf { background: linear-gradient(90deg, #15803D, #0D9488); border: 1px solid #4ADE80; }
-    .tl-bar-draft { background: rgba(100, 116, 139, 0.45); border: 1px dashed #CBD5E1; }
-    .tl-bar-rest { background: rgba(245, 158, 11, 0.22); border: 1px dashed #FBBF24; color: #FDE68A; font-weight: 700; }
-    .tl-bar-maint { background: repeating-linear-gradient(45deg, rgba(220, 38, 38, 0.35), rgba(220, 38, 38, 0.35) 8px, rgba(127, 29, 29, 0.45) 8px, rgba(127, 29, 29, 0.45) 16px); border: 1px solid #F87171; color: #FECACA; }
+    .tl-hours div { padding: 5px 2px; text-align: center; border-left: 1px solid var(--border); }
+    .tl-row { display: grid; grid-template-columns: 165px 1fr; border-bottom: 1px solid var(--border); min-height: 34px; align-items: center; }
+    .tl-label { padding: 5px 10px; font-weight: 700; font-size: 11.5px; border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+    .tl-track { position: relative; height: 32px; background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: calc(100% / 24) 100%; }
+    .tl-bar { position: absolute; top: 4px; height: 24px; border-radius: 6px; padding: 0 7px; font-size: 11px; font-weight: 800; color: #FFFFFF; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.25); }
+    .tl-bar-prog { background: linear-gradient(90deg, #155DFC, #0B7BD3); border: 1px solid #155DFC; }
+    .tl-bar-conf { background: linear-gradient(90deg, #079455, #0E9384); border: 1px solid #079455; }
+    .tl-bar-draft { background: var(--neutro-tinte); border: 1px dashed var(--border-light); color: var(--texto-2); }
+    .tl-bar-rest { background: var(--warn-tinte); border: 1px dashed var(--warn); color: var(--warn-texto); font-weight: 700; box-shadow: none; }
+    .tl-bar-maint { background: repeating-linear-gradient(45deg, var(--err-tinte), var(--err-tinte) 8px, var(--err-borde) 8px, var(--err-borde) 16px); border: 1px solid var(--err); color: var(--err-texto); box-shadow: none; }
 
-    /* Weekly & Monthly Views */
+    /* Vistas semanal y mensual */
     .week-table { width: 100%; border-collapse: collapse; }
-    .week-table th { background: #16233E; padding: 8px; border: 1px solid var(--border); font-size: 11px; text-transform: uppercase; color: #CBD5E1; }
-    .week-table td { border: 1px solid var(--border); padding: 6px; vertical-align: top; min-width: 135px; background: var(--bg-input); }
-    .wk-pill { display: block; padding: 4px 6px; border-radius: 5px; margin-bottom: 4px; font-size: 11px; font-weight: 700; cursor: pointer; border-left: 3px solid #38BDF8; background: var(--bg-card); }
-    .wk-pill.rest { border-left-color: #FBBF24; background: rgba(217, 119, 6, 0.16); color: #FDE68A; }
-    .wk-pill.block { border-left-color: #C084FC; background: rgba(124, 58, 237, 0.18); color: #E9D5FF; }
+    .week-table th { background: var(--th-bg); padding: 8px; border: 1px solid var(--border); font-size: 11px; text-transform: uppercase; color: var(--texto-2); }
+    .week-table td { border: 1px solid var(--border); padding: 6px; vertical-align: top; min-width: 135px; background: var(--bg-panel); color: var(--text-main); }
+    .wk-pill { display: block; padding: 4px 6px; border-radius: 6px; margin-bottom: 4px; font-size: 11px; font-weight: 700; cursor: pointer; border-left: 3px solid var(--primario); background: var(--bg-card); color: var(--text-main); }
+    .wk-pill.rest { border-left-color: var(--warn); background: var(--warn-tinte); color: var(--warn-texto); }
+    .wk-pill.block { border-left-color: var(--morado); background: var(--morado-tinte); color: var(--morado-texto); }
+    /* Aeronave fuera de vuelo: solo matrícula + F/V; el detalle va en el globo */
+    .fv-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800;
+      background: var(--err-tinte); border: 1px solid var(--err-borde); color: var(--err-texto); cursor: help; white-space: nowrap; margin: 0 4px 4px 0; }
+    .fv-tag .fv { background: var(--err); color: #FFFFFF; border-radius: 3px; padding: 0 4px; font-size: 9.5px; letter-spacing: 0.4px; }
+    .fv-tag.parte { background: var(--warn-tinte); border-color: var(--warn-borde); color: var(--warn-texto); }
+    #fvGlobo { position: fixed; z-index: 400; max-width: 340px; background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 10px;
+      padding: 9px 11px; font-size: 12px; line-height: 1.45; color: var(--text-main); box-shadow: var(--sombra-modal); display: none; }
 
     .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .month-head { text-align: center; font-size: 11px; font-weight: 800; color: var(--text-muted); padding: 4px; text-transform: uppercase; }
-    .month-cell { background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; min-height: 105px; padding: 7px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
-    .month-cell:hover { border-color: var(--accent-cyan); }
-    .month-cell.today { border-color: #38BDF8; box-shadow: inset 0 0 0 1px #38BDF8; }
+    .month-cell { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; min-height: 105px; padding: 7px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; color: var(--text-main); }
+    .month-cell:hover { border-color: var(--primario); }
+    .month-cell.today { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
     .month-cell.other-month { opacity: 0.4; }
     .mc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 12px; }
-    .mc-badge { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: rgba(56, 189, 248, 0.18); color: #7DD3FC; }
+    .mc-badge { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--primario-tinte); color: var(--primario-texto); }
 
-    /* Sub-legs row */
-    .sublegs-box { background: #0B1324; padding: 8px 12px; border-left: 3px solid var(--accent-cyan); }
+    /* Detalle de tramos */
+    .sublegs-box { background: var(--fondo-hundido); padding: 8px 12px; border-left: 3px solid var(--primario); }
     .sublegs-box table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    .sublegs-box th { color: var(--accent-cyan); font-size: 10px; padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-    .sublegs-box td { padding: 3px 5px; border-bottom: 1px solid rgba(38,56,94,0.4); }
+    .sublegs-box th { color: var(--primario); font-size: 10px; padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; background: transparent; }
+    .sublegs-box td { padding: 3px 5px; border-bottom: 1px solid var(--border); }
 
-    /* Modal */
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(5, 10, 20, 0.82); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal-card { background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 12px; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; padding: 18px; }
+    /* Modales y formularios */
+    .modal-card { max-width: 720px; }
     .modal-card.wide { max-width: 960px; }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
-    .modal-head h3 { margin: 0; font-size: 15px; color: #FFF; }
     .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .form-field label { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
-    .form-field input, .form-field select { width: 100%; background: var(--bg-input); color: #FFF; border: 1px solid var(--border-light); border-radius: 6px; padding: 7px 9px; font-size: 12.5px; }
-    .form-field select option:disabled { color: #64748B; background: #090F1D; }
+    .form-field input, .form-field select { width: 100%; background: var(--bg-input); color: var(--texto-fuerte); border: 1px solid var(--border-light); border-radius: 8px; padding: 7px 9px; font-size: 12.5px; }
+    .form-field input:disabled { background: var(--fondo-hundido); color: var(--text-muted); }
+    .form-field select option:disabled { color: var(--text-muted); background: var(--fondo-hundido); }
 
-    /* Weekday Selector Pills for Copy/Repeat */
+    /* Selector de días para copiar / repetir */
     .dow-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .dow-pill { background: var(--bg-input); border: 1px solid var(--border-light); color: #CBD5E1; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 800; cursor: pointer; user-select: none; }
-    .dow-pill.active { background: var(--accent-blue); border-color: #60A5FA; color: #FFF; }
-    .cr-preview-box { background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 8px; padding: 10px; margin-top: 12px; }
+    .dow-pill { background: var(--bg-panel); border: 1px solid var(--border-light); color: var(--texto-2); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 800; cursor: pointer; user-select: none; font-family: inherit; }
+    .dow-pill.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #FFFFFF; }
+    .cr-preview-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 12px; }
     .cr-preview-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    .cr-preview-table th { background: #16233E; color: #94A3B8; font-size: 10px; text-transform: uppercase; padding: 6px; border-bottom: 1px solid var(--border-light); text-align: left; }
-    .cr-preview-table td { padding: 5px 6px; border-bottom: 1px solid rgba(38, 56, 94, 0.65); vertical-align: middle; }
+    .cr-preview-table th { background: var(--th-bg); color: var(--text-muted); font-size: 10px; text-transform: uppercase; padding: 6px; border-bottom: 1px solid var(--border-light); text-align: left; }
+    .cr-preview-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     .cr-preview-table tr.cr-dup-row { opacity: 0.55; }
-    .badge-ok { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; background: rgba(22, 163, 74, 0.18); color: #4ADE80; border: 1px solid rgba(74, 222, 128, 0.35); }
-    .badge-warn { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; background: rgba(217, 119, 6, 0.2); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.4); }
-    .badge-err { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; background: rgba(220, 38, 38, 0.22); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.45); }
-    .badge-muted { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; background: rgba(148, 163, 184, 0.14); color: #94A3B8; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .badge-ok, .badge-warn, .badge-err, .badge-muted { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700; border: 1px solid transparent; }
+    .badge-ok { background: var(--ok-tinte); color: var(--ok-texto); border-color: var(--ok-borde); }
+    .badge-warn { background: var(--warn-tinte); color: var(--warn-texto); border-color: var(--warn-borde); }
+    .badge-err { background: var(--err-tinte); color: var(--err-texto); border-color: var(--err-borde); }
+    .badge-muted { background: var(--neutro-tinte); color: var(--neutro-texto); border-color: var(--border); }
+
+    @media (max-width: 640px) {
+      .container { padding: 10px; }
+      .sync-status { max-width: 160px; }
+      .control-bar, .date-nav { gap: 6px; }
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
 
   <header class="topbar">
-    <div class="topbar-left">
-      <h1>AEROCARDAL — PLANIFICACIÓN OPERACIONAL</h1>
-      <nav class="nav-tabs">
-        <a href="planificacion.html" class="nav-link active">🗓️ Planificación</a>
+    <div class="topbar-fila">
+      <div class="marca">
+        <span class="marca-logos"><img data-logo="aerocardal" alt="Aerocardal" /></span>
+        <span class="marca-sep"></span>
+        <div class="marca-titulo">
+          <h1>Planificación Operacional <span class="app-version" data-app-version>v2.0</span></h1>
+          <div class="marca-sub">Programación de vuelos · Flota · Tripulaciones</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="syncStatus" class="sync-status">Listo</span>
+        <button class="btn-icono" id="btnTema" onclick="alternarTema()" title="Cambiar tema">🌙</button>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <nav class="nav-apps">
         <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+        <span class="nav-link active">🗓️ Planificación</span>
         <a href="index.html" class="nav-link">✈️ EFB Cabina</a>
       </nav>
-    </div>
-    <div class="topbar-right">
+      <span class="toolbar-sep"></span>
       <button class="btn btn-blue" onclick="syncDriveAll(false)">☁️ Sincronizar Drive (00_POV)</button>
       <button class="btn" onclick="openFleetModal()">🛠️ Estado Flota / Mantto</button>
       <button class="btn" onclick="openRulesModal()">⚙️ Parámetros</button>
-      <span id="syncStatus" style="font-size:11.5px; font-weight:700; color:var(--accent-cyan);">Listo</span>
-      <div class="brand-logo">
-        <div class="brand-triangle"></div>
-        <span>Aerocardal</span>
-      </div>
     </div>
   </header>
 
@@ -238,16 +402,25 @@
           <button class="mat-pill" onclick="setMaterialFilter('A109', this)">A109S/SP</button>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" id="globalSearch" placeholder="Buscar POV, matrícula, piloto, ruta, cliente..." style="width:260px; background:var(--bg-input); color:#FFF; border:1px solid var(--border-light); border-radius:6px; padding:5px 10px; font-size:12px;" oninput="renderAll()" />
+          <input type="text" id="globalSearch" placeholder="Buscar POV, matrícula, piloto, ruta, cliente..." style="width:260px; background:var(--bg-input); color:var(--texto-fuerte); border:1px solid var(--border-light); border-radius:8px; padding:6px 10px; font-size:12px;" oninput="renderAll()" />
         </div>
       </div>
-      <div class="fleet-chips" id="fleetStatusChips"></div>
+      <div class="flota-bloque" data-plegable="estado_flota">
+        <div class="flota-head">
+          <span class="flota-titulo" id="flotaTitulo">ESTADO DE FLOTA</span>
+          <div class="flota-acciones">
+            <span id="parteEstado"></span>
+            <button class="btn btn-sm" data-btn-parte onclick="actualizarParteDiario()" title="Busca el último parte diario en tu correo y en Drive, y lo aplica a la flota">🔄 Actualizar parte</button>
+          </div>
+        </div>
+        <div class="fleet-chips" id="fleetStatusChips"></div>
+      </div>
     </div>
 
     <!-- CONTENIDO DINÁMICO SEGÚN VISTA (DÍA / SEMANA / MES) -->
     <div id="viewContainerDAY">
       <!-- GRILLA TIPO EXCEL -->
-      <div class="panel" id="excelPanel">
+      <div class="panel" id="excelPanel" data-plegable="planilla_diaria">
         <div class="panel-head">
           <h2 id="dailyGridTitle">PROGRAMACIÓN OPERACIONAL — DÍA</h2>
           <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
@@ -286,7 +459,7 @@
       </div>
 
       <!-- TIMELINE VISUAL DIARIO -->
-      <div class="panel" id="timelinePanel" style="margin-top:12px;">
+      <div class="panel" id="timelinePanel" style="margin-top:12px;" data-plegable="timeline_diario">
         <div class="panel-head">
           <h2 id="dailyTimelineTitle">TIMELINE VISUAL DE FLOTA Y TRIPULACIONES</h2>
           <div style="display:flex; gap:10px; font-size:11px; color:var(--text-muted);">
@@ -302,7 +475,7 @@
 
     <!-- VISTA SEMANAL -->
     <div id="viewContainerWEEK" style="display:none;">
-      <div class="panel">
+      <div class="panel" data-plegable="vista_semanal">
         <div class="panel-head">
           <h2 id="weekTitle">PROGRAMACIÓN SEMANAL</h2>
           <div class="seg-group">
@@ -318,7 +491,7 @@
 
     <!-- VISTA MENSUAL -->
     <div id="viewContainerMONTH" style="display:none;">
-      <div class="panel">
+      <div class="panel" data-plegable="vista_mensual">
         <div class="panel-head">
           <h2 id="monthTitle">CALENDARIO MENSUAL DE OPERACIONES</h2>
           <span style="font-size:11.5px; color:var(--text-muted);">Haz clic en un día para abrir la planilla editable de esa fecha</span>
@@ -400,8 +573,9 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>🛠️ Maestro de Flota y Bloqueos de Mantenimiento</h3>
-        <div style="display:flex; gap:6px; margin-left:auto; margin-right:8px;">
-          <button class="btn btn-sm btn-blue" onclick="document.getElementById('partePdfInput').click()" title="Respaldo: si el script del correo no corrió, cargue aquí el PDF del parte diario">📄 Cargar parte diario (PDF)</button>
+        <div style="display:flex; gap:6px; margin-left:auto; margin-right:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button class="btn btn-sm btn-blue" data-btn-parte onclick="actualizarParteDiario()" title="Busca el último parte diario en tu correo y en Drive">🔄 Actualizar parte</button>
+          <button class="btn btn-sm" onclick="document.getElementById('partePdfInput').click()" title="Respaldo: si el script del correo no corrió, cargue aquí el PDF del parte diario">📄 Cargar parte diario (PDF)</button>
           <input type="file" id="partePdfInput" accept="application/pdf" style="display:none" onchange="cargarPartePdf(event)" />
         </div>
         <button class="btn btn-sm" onclick="closeModal('modalFleet')">✕</button>
@@ -480,7 +654,10 @@
       CLIENT_ID: "aerocardal_ops_google_client_id",
       TOKEN: "aerocardal_ops_drive_token",
       TOKEN_EXP: "aerocardal_ops_drive_token_exp",
-      HAS_AUTH: "aerocardal_ops_drive_has_auth"
+      HAS_AUTH: "aerocardal_ops_drive_has_auth",
+      GMAIL_TOKEN: "aerocardal_plan_gmail_token",
+      GMAIL_TOKEN_EXP: "aerocardal_plan_gmail_token_exp",
+      GMAIL_AUTH: "aerocardal_plan_gmail_has_auth"
     };
 
     
@@ -494,6 +671,9 @@
 
     const ESTADOS_CICLO = ["BORRADOR", "PROGRAMADO", "CONFIRMADO", "EN PREPARACIÓN", "EN EJECUCIÓN", "COMPLETADO", "REPROGRAMADO", "CANCELADO"];
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
+
+    /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
+    const APP_VERSION = "2.1";   // 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -2550,14 +2730,14 @@
       const blocks = getFleetBlocks();
 
       const filteredFleet = FLEET_MASTER.filter(f => materialFilter === "TODOS" || (materialFilter === "A109" ? f.model.startsWith("A109") : f.model === materialFilter));
-      document.getElementById("fleetStatusChips").innerHTML = `<span style="font-size:11px; font-weight:800; color:var(--text-muted);">FLOTA (${anchorDate}):</span>` +
-        filteredFleet.map(ac => {
+      document.getElementById("flotaTitulo").textContent = `ESTADO DE FLOTA — ${anchorDate.split("-").reverse().join("/")}`;
+      document.getElementById("fleetStatusChips").innerHTML = filteredFleet.map(ac => {
           const blk = blocks.find(b => b.aircraft === ac.mat && dayStart < b.endMs && dayEnd > b.startMs);
           const flt = opsToday.find(o => o.aircraft === ac.mat);
           let dotClass = "dot-ok", label = "Disponible";
           if (blk) {
             dotClass = blk.status === "FUERA_DE_SERVICIO" ? "dot-aog" : "dot-maint";
-            label = blk.status === "FUERA_DE_SERVICIO" ? "AOG / F. Serv." : "Mantto";
+            label = "F/V";
           } else if (flt) {
             dotClass = "dot-prog";
             const startStr = flt.startMs != null ? formatTimeByTz(flt.startMs) : "Sin hora";
@@ -2565,7 +2745,7 @@
           }
           const pa = parteDeAeronave(ac.mat);
           const rem = pa && pa.horas_remanentes != null ? pa.horas_remanentes : null;
-          const remHtml = rem != null ? ` <span style="color:${rem < 10 ? "#F87171" : (rem < 20 ? "#FBBF24" : "var(--text-muted)")}; font-size:10.5px;">⏱${String(rem).replace(".", ",")}h</span>` : "";
+          const remHtml = rem != null ? ` <span style="color:${rem < 10 ? "var(--err)" : (rem < 20 ? "var(--warn)" : "var(--text-muted)")}; font-size:10.5px;">⏱${String(rem).replace(".", ",")}h</span>` : "";
           const tip = [
             `${ac.mat} (${ac.model})`,
             blk ? blk.reason : "",
@@ -2575,12 +2755,13 @@
             "Clic para gestionar el estado"
           ].filter(Boolean).join("\n");
           return `<div class="fleet-chip" onclick="openFleetModal()" title="${esc(tip)}"><span class="dot ${dotClass}"></span><strong>${ac.mat}</strong> <span style="color:var(--text-muted);">(${ac.model})</span>: ${esc(label)}${remHtml}</div>`;
-        }).join("") + (() => {
+        }).join("");
+      document.getElementById("parteEstado").innerHTML = (() => {
           const p = getParteDiario(), h = edadParteHoras();
-          if (!p) return `<span style="font-size:11px; color:#FBBF24;">Sin parte diario cargado</span>`;
+          if (!p) return `<span style="font-size:11px; color:var(--warn);">Sin parte diario cargado</span>`;
           const txt = `Parte ${p.fecha_parte.split("-").reverse().join("/")} ${p.hora_envio || ""}`;
           return h > 36
-            ? `<span style="font-size:11px; color:#FBBF24; font-weight:700;" title="El último parte tiene más de 36 h">⚠ ${txt} (desactualizado)</span>`
+            ? `<span style="font-size:11px; color:var(--warn); font-weight:700;" title="El último parte tiene más de 36 h">⚠ ${txt} (desactualizado)</span>`
             : `<span style="font-size:11px; color:var(--text-muted);">${txt}</span>`;
         })();
     }
@@ -2605,7 +2786,7 @@
           ? `<option value="${currentAircraft}" selected disabled>⛔ ${currentAircraft} (No disp.)</option>`
           : "";
         return `<div>
-          <select ${selectId ? `id="${selectId}"` : ""} class="cell-select w-ac" style="border-color:#EF4444; color:#F87171;" onchange="${onChangeExpr}">
+          <select ${selectId ? `id="${selectId}"` : ""} class="cell-select w-ac" style="border-color:var(--err); color:var(--err);" onchange="${onChangeExpr}">
             <option value="" ${!currentAircraft ? "selected" : ""} disabled>Sin matrículas disp.</option>
             ${legacyOpt}
           </select>
@@ -2656,7 +2837,7 @@
         const issues = validateOperation(op, op.id);
         issues.forEach(i => allIssues.push(`POV ${op.pov}: ${i.msg}`));
         const rowClass = op.estado === "BORRADOR" ? "row-draft" : (op.estado === "CANCELADO" ? "row-cancelled" : "");
-        const stColor = op.estado === "CONFIRMADO" ? "#4ADE80" : (op.estado === "CANCELADO" ? "#F87171" : (op.estado === "REPROGRAMADO" ? "#FB923C" : "#60A5FA"));
+        const stColor = op.estado === "CONFIRMADO" ? "var(--ok)" : (op.estado === "CANCELADO" ? "var(--err)" : (op.estado === "REPROGRAMADO" ? "var(--naranjo)" : "var(--primario)"));
 
         const acSelectHtml = renderAircraftSelectorHtml(
           op.material,
@@ -2869,7 +3050,7 @@
         <tr class="new-entry-row" id="quickEntryRow">
           <td><input id="qPov" class="cell-input w-pov" value="${q.pov}" onchange="updateQuickField('pov', this.value)" /></td>
           <td>
-            <select id="qEstado" class="cell-select w-st" style="color:#60A5FA;" onchange="updateQuickField('estado', this.value)">
+            <select id="qEstado" class="cell-select w-st" style="color:var(--primario);" onchange="updateQuickField('estado', this.value)">
               ${ESTADOS_CICLO.map(st => `<option value="${st}" ${st === q.estado ? "selected" : ""}>${st}</option>`).join("")}
             </select>
           </td>
@@ -2986,7 +3167,7 @@
             ...acMnt.map(m => {
               const left = Math.max(0, ((m.startMs - dayStart) / 86400000) * 100);
               const width = Math.min(100 - left, ((Math.min(dayEnd, m.endMs) - Math.max(dayStart, m.startMs)) / 86400000) * 100);
-              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${esc(m.reason)}">🔧 ${esc(m.status)}: ${esc(m.reason)}</div>`;
+              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${esc(textoBloqueo(m))}" data-fv="${esc(textoBloqueo(m))}" onclick="mostrarGloboFV(event, this)">🔧 ${esc(m.aircraft)} F/V</div>`;
             }),
             ...acOps.map(o => {
               const left = Math.max(0, ((o.startMs - dayStart) / 86400000) * 100);
@@ -3049,7 +3230,7 @@
               const ops = allOps.filter(o => o.aircraft === ac.mat && o.date === d);
               const mnts = fleetBlocks.filter(b => b.aircraft === ac.mat && dStart < b.endMs && dEnd > b.startMs);
               return `<td>
-                ${mnts.map(m => `<span class="wk-pill block">🔧 ${esc(m.reason)}</span>`).join("")}
+                ${mnts.map(m => etiquetaFV(m)).join("")}
                 ${ops.map(o => {
                   const tStr = o.startMs != null ? `${formatTimeByTz(o.startMs)}-${formatTimeByTz(o.endMs)}` : "Sin hora";
                   return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${esc(o.pov)}</strong> · ${esc(o.route || 'Ruta pend.')}<br>${tStr} · ${o.picIni || '-'}/${o.sicIni || '-'}</span>`;
@@ -3113,9 +3294,11 @@
               <span>${+iso.slice(8)}</span>
               ${ops.length > 0 ? `<span class="mc-badge">${ops.length} vuelo(s)</span>` : ""}
             </div>
-            ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid #38BDF8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${esc(o.pov)} · ${o.aircraft || o.material || 'S/M'} · ${esc(o.route || 'Ruta pend.')}</div>`).join("")}
-            ${mnts.slice(0, 1).map(m => `<div style="font-size:10px; color:#FBBF24;">🔧 ${m.aircraft}: ${esc(m.reason)}</div>`).join("")}
-            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:#C084FC;">🟣 ${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
+            ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid var(--primario); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${esc(o.pov)} · ${o.aircraft || o.material || 'S/M'} · ${esc(o.route || 'Ruta pend.')}</div>`).join("")}
+            ${mnts.length ? `<div style="display:flex; flex-wrap:wrap;">${mnts
+              .filter(m => { const f = FLEET_MASTER.find(x => x.mat === m.aircraft); return !f || materialFilter === "TODOS" || (materialFilter === "A109" ? f.model.startsWith("A109") : f.model === materialFilter); })
+              .map(m => etiquetaFV(m)).join("")}</div>` : ""}
+            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:var(--morado);">🟣 ${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
           </div>
         `;
       }).join("");
@@ -3287,26 +3470,328 @@
       const p = getParteDiario();
       const resumen = document.getElementById("parteResumen");
       if (!p) {
-        resumen.innerHTML = `<div class="val-bar val-warn"><span>Sin parte diario. Se carga solo al sincronizar si el script del correo está instalado, o con "Cargar parte diario (PDF)".</span></div>`;
+        resumen.innerHTML = `<div class="val-bar val-warn"><span>Sin parte diario. Pulse «Actualizar parte» para buscarlo en su correo y en Drive, o use «Cargar parte diario (PDF)».</span></div>`;
       } else {
         const fuera = p.aeronaves.filter(a => a.aeronavegable === false && FLEET_MASTER.some(f => f.mat === a.matricula));
         const bajas = p.aeronaves.filter(a => a.aeronavegable !== false && a.horas_remanentes != null && a.horas_remanentes < 15 && FLEET_MASTER.some(f => f.mat === a.matricula));
         resumen.innerHTML = `
           <div style="background:var(--bg-input); border:1px solid var(--border-light); border-radius:8px; padding:9px 11px; font-size:12px;">
             <div style="font-weight:800; color:var(--accent-cyan); margin-bottom:5px;">PARTE DIARIO ${p.fecha_parte.split("-").reverse().join("/")} ${esc(p.hora_envio || "")} · ${p.fuente === "pdf" ? "cargado desde PDF" : "leído del correo"}</div>
-            <div><strong style="color:#F87171;">Fuera de servicio:</strong> ${fuera.length ? fuera.map(a => `${a.matricula}${a.fecha_termino && a.fecha_termino >= p.fecha_parte ? " (hasta " + a.fecha_termino.split("-").reverse().join("/") + ")" : (a.fecha_termino ? " (fecha " + a.fecha_termino.split("-").reverse().join("/") + " vencida, sin retorno)" : " (sin fecha)")}`).join(" · ") : "ninguna"}</div>
-            <div><strong style="color:#FBBF24;">Menos de 15 h para inspección:</strong> ${bajas.length ? bajas.map(a => `${a.matricula} ${String(a.horas_remanentes).replace(".", ",")} h`).join(" · ") : "ninguna"}</div>
+            <div><strong style="color:var(--err);">Fuera de servicio:</strong> ${fuera.length ? fuera.map(a => `${a.matricula}${a.fecha_termino && a.fecha_termino >= p.fecha_parte ? " (hasta " + a.fecha_termino.split("-").reverse().join("/") + ")" : (a.fecha_termino ? " (fecha " + a.fecha_termino.split("-").reverse().join("/") + " vencida, sin retorno)" : " (sin fecha)")}`).join(" · ") : "ninguna"}</div>
+            <div><strong style="color:var(--warn);">Menos de 15 h para inspección:</strong> ${bajas.length ? bajas.map(a => `${a.matricula} ${String(a.horas_remanentes).replace(".", ",")} h`).join(" · ") : "ninguna"}</div>
           </div>`;
       }
       const list = getFleetBlocks();
       document.getElementById("fleetModalList").innerHTML = list.length === 0
         ? `<div style="color:var(--text-muted); font-size:12px;">Sin mantenimientos o restricciones programadas.</div>`
         : list.map(b => `
-          <div style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid ${b.deParte ? "#F59E0B" : "#EF4444"}; border-radius:6px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="background:var(--bg-card); border:1px solid var(--border); border-left:3px solid ${b.deParte ? "var(--warn)" : "var(--err)"}; border-radius:6px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center;">
             <div><strong>${b.aircraft}</strong> — ${esc(b.status)}: ${esc(b.reason)}<br><span style="color:var(--text-muted); font-size:11px;">${formatCltDateTime(b.startMs)} → ${b.endMs - b.startMs > 300 * 86400000 ? "sin fecha de retorno" : formatCltDateTime(b.endMs)}</span></div>
-            ${b.deParte ? `<span style="font-size:10.5px; color:#FBBF24; font-weight:700;">Parte diario</span>` : `<button class="btn btn-sm" onclick="deleteFleetBlock('${escJs(b.id)}')">✕</button>`}
+            ${b.deParte ? `<span style="font-size:10.5px; color:var(--warn); font-weight:700;">Parte diario</span>` : `<button class="btn btn-sm" onclick="deleteFleetBlock('${escJs(b.id)}')">✕</button>`}
           </div>
         `).join("");
+    }
+
+    /* ---- Etiqueta compacta de aeronave fuera de vuelo (F/V) ----
+       Se muestra solo matrícula + F/V. El motivo completo aparece al pasar el
+       mouse (title) o al tocar la etiqueta en tablet/teléfono (globo). */
+    function textoBloqueo(b) {
+      const hasta = b.endMs - b.startMs > 300 * 86400000 ? "sin fecha de retorno"
+        : (b.deParte ? `hasta el ${cltISODate(b.endMs - 60000).split("-").reverse().join("/")}` : `hasta ${formatCltDateTime(b.endMs)}`);
+      const tipo = b.status === "FUERA_DE_SERVICIO" ? "Fuera de servicio" : (b.status === "MANTENIMIENTO" ? "Mantenimiento programado" : "Restricción operacional");
+      return `${b.aircraft} · ${tipo} (${hasta})\n${b.reason}`;
+    }
+    function etiquetaFV(b, conMatricula = true) {
+      const t = esc(textoBloqueo(b));
+      return `<span class="fv-tag ${b.deParte ? "parte" : ""}" title="${t}" data-fv="${t}" onclick="mostrarGloboFV(event, this)">${conMatricula ? esc(b.aircraft) + " " : ""}<span class="fv">F/V</span></span>`;
+    }
+    function mostrarGloboFV(ev, el) {
+      ev.stopPropagation();
+      let g = document.getElementById("fvGlobo");
+      if (!g) {
+        g = document.createElement("div"); g.id = "fvGlobo"; document.body.appendChild(g);
+        document.addEventListener("click", () => { g.style.display = "none"; });
+        window.addEventListener("scroll", () => { g.style.display = "none"; }, true);
+      }
+      g.textContent = el.getAttribute("data-fv");
+      g.style.whiteSpace = "pre-line";
+      g.style.display = "block";
+      const r = el.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - g.offsetWidth - 8, Math.max(8, r.left));
+      const top = r.bottom + 6 + g.offsetHeight > window.innerHeight ? r.top - g.offsetHeight - 6 : r.bottom + 6;
+      g.style.left = left + "px"; g.style.top = Math.max(8, top) + "px";
+    }
+
+    /* =========================================================================
+       ACTUALIZAR PARTE DIARIO (botón «🔄 Actualizar parte»)
+       1. Busca el último correo «Parte diario» en el Gmail de quien pulsa el
+          botón y lee su tabla de aeronaves.
+       2. Lee parte_diario.json de Drive (lo que dejó el script o otro puesto).
+       3. Aplica el más reciente. Si el del correo es más nuevo que el de Drive,
+          lo sube a Drive para que el resto del equipo también lo vea.
+       Si la cuenta no recibe el parte o no autorizó la lectura del correo,
+       igual se actualiza desde Drive.
+       ========================================================================= */
+    const PARTE_CORREO = { remitente: "noreply@aerocardal.com", asunto: "Parte diario", dias: 7 };
+    const SCOPE_DRIVE = "https://www.googleapis.com/auth/drive";
+    const SCOPE_GMAIL = "https://www.googleapis.com/auth/gmail.readonly";
+
+    function claveParte(p) { return p ? `${p.fecha_parte || ""} ${p.hora_envio || "00:00"}` : ""; }
+    function textoParte(p) { return `${p.fecha_parte.split("-").reverse().join("/")}${p.hora_envio ? " " + p.hora_envio : ""}`; }
+
+    function tokenEnCache(claveTok, claveExp) {
+      const t = sessionStorage.getItem(claveTok);
+      const exp = parseInt(sessionStorage.getItem(claveExp) || "0", 10);
+      return (t && Date.now() < exp - 60000) ? t : null;
+    }
+
+    // Pide un solo permiso que cubre Drive y la lectura del correo. Se llama
+    // directo desde el clic (sin esperas antes) para que el navegador no
+    // bloquee la ventana de Google.
+    function getGmailAccessToken(interactive = true) {
+      const cached = tokenEnCache(STORAGE.GMAIL_TOKEN, STORAGE.GMAIL_TOKEN_EXP);
+      if (cached) return Promise.resolve(cached);
+      if (!interactive) return Promise.reject(Object.assign(new Error("sin sesión de correo"), { codigo: "SIN_SESION" }));
+      return new Promise((resolve, reject) => {
+        if (typeof google === "undefined" || !google.accounts?.oauth2) { reject(new Error("Google Identity Services no cargado.")); return; }
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: getClientId(),
+          scope: `${SCOPE_DRIVE} ${SCOPE_GMAIL}`,
+          callback: (resp) => {
+            if (resp.error) { reject(new Error(resp.error)); return; }
+            const ttl = (parseInt(resp.expires_in, 10) || 3500) * 1000;
+            if (google.accounts.oauth2.hasGrantedAllScopes(resp, SCOPE_DRIVE)) {
+              sessionStorage.setItem(STORAGE.TOKEN, resp.access_token);
+              sessionStorage.setItem(STORAGE.TOKEN_EXP, String(Date.now() + ttl));
+              localStorage.setItem(STORAGE.HAS_AUTH, "1");
+            }
+            if (!google.accounts.oauth2.hasGrantedAllScopes(resp, SCOPE_GMAIL)) {
+              reject(Object.assign(new Error("no se autorizó la lectura del correo"), { codigo: "SIN_PERMISO" }));
+              return;
+            }
+            sessionStorage.setItem(STORAGE.GMAIL_TOKEN, resp.access_token);
+            sessionStorage.setItem(STORAGE.GMAIL_TOKEN_EXP, String(Date.now() + ttl));
+            localStorage.setItem(STORAGE.GMAIL_AUTH, "1");
+            resolve(resp.access_token);
+          },
+          error_callback: (e) => reject(new Error(e.type === "popup_closed" ? "se cerró la ventana de Google" : (e.type || "ventana de Google bloqueada")))
+        });
+        client.requestAccessToken({ prompt: localStorage.getItem(STORAGE.GMAIL_AUTH) === "1" ? "" : "consent" });
+      });
+    }
+
+    async function errorDeGmail(res) {
+      let msg = `HTTP ${res.status}`;
+      try { const j = await res.json(); msg = j.error?.message || msg; } catch {}
+      const err = new Error(msg);
+      if (/has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(msg)) {
+        err.codigo = "API_DESACTIVADA";
+        const m = msg.match(/https:\/\/console\.(?:developers|cloud)\.google\.com\/\S+/);
+        err.enlace = m ? m[0].replace(/[.)]+$/, "") : "https://console.cloud.google.com/apis/library/gmail.googleapis.com";
+      } else if (res.status === 401 || /insufficient|scope/i.test(msg)) {
+        err.codigo = "SIN_PERMISO";
+        sessionStorage.removeItem(STORAGE.GMAIL_TOKEN);
+      }
+      return err;
+    }
+
+    function decodificarB64Url(data, charset) {
+      const b64 = String(data).replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      try { return new TextDecoder(charset || "utf-8").decode(bytes); }
+      catch { return new TextDecoder("utf-8").decode(bytes); }
+    }
+
+    function parteMimeDelCorreo(part, mime) {
+      if (!part) return null;
+      if (part.mimeType === mime && part.body && part.body.data) {
+        const ct = (part.headers || []).find(h => h.name.toLowerCase() === "content-type")?.value || "";
+        const cs = (ct.match(/charset="?([^";]+)"?/i) || [])[1];
+        return decodificarB64Url(part.body.data, cs);
+      }
+      for (const p of part.parts || []) {
+        const r = parteMimeDelCorreo(p, mime);
+        if (r) return r;
+      }
+      return null;
+    }
+
+    function _normParte(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); }
+    function _numParte(t) { const n = parseFloat(String(t || "").replace(",", ".").replace(/[^\d.]/g, "")); return isNaN(n) ? null : n; }
+    function _fechaParte(t) {
+      const m = String(t || "").match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (!m || +m[1] === 0 || +m[2] === 0) return null;
+      return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${_pad2(+m[2])}-${_pad2(+m[1])}`;
+    }
+
+    // Tabla HTML del correo: una fila por aeronave (MAT · EN VUELO · AERONAVEGABILIDAD · HORAS · MOTIVO · FECHA · OBSERVACIÓN)
+    function leerTablaParteHtml(html) {
+      const doc = new DOMParser().parseFromString(String(html).replace(/<br\s*\/?>/gi, " "), "text/html");
+      const salida = [];
+      let idx = null;
+      doc.querySelectorAll("tr").forEach(tr => {
+        const celdas = Array.from(tr.cells).map(c => c.textContent.replace(/\s+/g, " ").trim());
+        if (celdas.length < 4) return;
+        const n = celdas.map(_normParte);
+        if (n.includes("AERONAVE") && n.some(c => c.startsWith("AERONAVEGAB"))) {
+          idx = {
+            reg: n.indexOf("AERONAVE"),
+            vuelo: n.findIndex(c => c.startsWith("EN VUELO")),
+            aero: n.findIndex(c => c.startsWith("AERONAVEGAB")),
+            horas: n.findIndex(c => c.startsWith("HORAS")),
+            motivo: n.findIndex(c => c.startsWith("MOTIVO")),
+            fecha: n.findIndex(c => c.startsWith("FECHA")),
+            obs: n.findIndex(c => c.startsWith("OBSERVAC"))
+          };
+          return;
+        }
+        const i = idx || { reg: 0, vuelo: 1, aero: 2, horas: 3, motivo: 4, fecha: 5, obs: 6 };
+        const reg = (n[i.reg] || "").replace(/^CC-?/, "");
+        if (!/^[A-Z]{3}$/.test(reg)) return;
+        const siNo = (v) => _normParte(v) === "SI" ? true : (_normParte(v) === "NO" ? false : null);
+        const aeronavegable = siNo(celdas[i.aero]);
+        salida.push({
+          matricula: "CC-" + reg,
+          en_vuelo: siNo(celdas[i.vuelo]),
+          aeronavegable,
+          horas_remanentes: _numParte(celdas[i.horas]),
+          motivo: i.motivo >= 0 ? (celdas[i.motivo] || "") : "",
+          fecha_termino: i.fecha >= 0 ? _fechaParte(celdas[i.fecha]) : null,
+          observacion: i.obs >= 0 ? (celdas[i.obs] || "") : ""
+        });
+      });
+      return salida;
+    }
+
+    function parteDesdeMensaje(msg) {
+      const asunto = (msg.payload?.headers || []).find(h => h.name.toLowerCase() === "subject")?.value || "";
+      const html = parteMimeDelCorreo(msg.payload, "text/html");
+      let aeronaves = html ? leerTablaParteHtml(html) : [];
+      if (!aeronaves.length) {
+        const txt = parteMimeDelCorreo(msg.payload, "text/plain");
+        if (txt) aeronaves = parsearLineasParte(txt.split(/\r?\n/));
+      }
+      if (!aeronaves.length) return null;
+      const recibido = Number(msg.internalDate) || Date.now();
+      const mF = asunto.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      const mH = asunto.match(/(\d{1,2}):(\d{2})/);
+      return {
+        fuente: "correo", asunto,
+        fecha_parte: mF ? `${mF[3]}-${_pad2(+mF[2])}-${_pad2(+mF[1])}` : cltISODate(recibido),
+        hora_envio: mH ? `${_pad2(+mH[1])}:${mH[2]}` : formatCltShortTime(recibido),
+        recibido: new Date(recibido).toISOString(),
+        procesado: new Date().toISOString(),
+        aeronaves
+      };
+    }
+
+    async function buscarParteEnGmail(token) {
+      const headers = { Authorization: `Bearer ${token}` };
+      const base = "https://gmail.googleapis.com/gmail/v1/users/me/messages";
+      const q = encodeURIComponent(`from:${PARTE_CORREO.remitente} subject:"${PARTE_CORREO.asunto}" newer_than:${PARTE_CORREO.dias}d`);
+      const r = await fetch(`${base}?q=${q}&maxResults=15`, { headers });
+      if (!r.ok) throw await errorDeGmail(r);
+      const ids = ((await r.json()).messages || []).map(m => m.id);
+      if (!ids.length) return null;
+      // Fecha y asunto de cada uno, para leer completo solo el más reciente.
+      const metas = await Promise.all(ids.map(async id => {
+        const rm = await fetch(`${base}/${id}?format=metadata&metadataHeaders=Subject`, { headers });
+        if (!rm.ok) return null;
+        const m = await rm.json();
+        const asunto = (m.payload?.headers || []).find(h => h.name.toLowerCase() === "subject")?.value || "";
+        return asunto.includes(PARTE_CORREO.asunto) ? { id, fecha: Number(m.internalDate) || 0 } : null;
+      }));
+      const ordenados = metas.filter(Boolean).sort((a, b) => b.fecha - a.fecha);
+      for (const m of ordenados.slice(0, 3)) {
+        const rf = await fetch(`${base}/${m.id}?format=full`, { headers });
+        if (!rf.ok) continue;
+        const parte = parteDesdeMensaje(await rf.json());
+        if (parte) return parte;
+      }
+      return null;
+    }
+
+    async function leerParteDesdeDrive(token) {
+      const headers = { Authorization: `Bearer ${token}` };
+      if (!driveRoot00PovId) driveRoot00PovId = await ensureFolder(token, "00_POV");
+      if (!driveOpsConfigId) driveOpsConfigId = await ensureFolder(token, "_OPS_CONFIG", driveRoot00PovId);
+      const q = encodeURIComponent(`'${driveOpsConfigId}' in parents and name = 'parte_diario.json' and trashed = false`);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!r.ok) throw new Error(`Drive HTTP ${r.status}`);
+      const id = (await r.json()).files?.[0]?.id;
+      if (!id) return null;
+      const rf = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, { headers });
+      if (!rf.ok) throw new Error(`Drive HTTP ${rf.status}`);
+      const p = await rf.json();
+      return (p && p.fecha_parte && Array.isArray(p.aeronaves)) ? p : null;
+    }
+
+    let _actualizandoParte = false;
+    let _avisoApiGmail = false;
+    async function actualizarParteDiario(opciones = {}) {
+      const silencioso = !!opciones.silencioso;
+      if (_actualizandoParte) return;
+      _actualizandoParte = true;
+      const lbl = document.getElementById("syncStatus");
+      const botones = Array.from(document.querySelectorAll("[data-btn-parte]"));
+      if (!silencioso) botones.forEach(b => { b.disabled = true; b.dataset.texto = b.textContent; b.textContent = "Buscando parte…"; });
+
+      // El permiso se pide antes de cualquier espera, para no perder el clic.
+      const promesaToken = getGmailAccessToken(!silencioso);
+      const notas = [];
+      try {
+        let deCorreo = null, errCorreo = null;
+        try {
+          deCorreo = await buscarParteEnGmail(await promesaToken);
+          if (!deCorreo && !silencioso) notas.push(`tu correo no tiene partes de los últimos ${PARTE_CORREO.dias} días`);
+        } catch (e) { errCorreo = e; }
+
+        let deDrive = null, tokDrive = tokenEnCache(STORAGE.TOKEN, STORAGE.TOKEN_EXP);
+        if (tokDrive) {
+          try { deDrive = await leerParteDesdeDrive(tokDrive); }
+          catch (e) { if (!silencioso) notas.push("no se pudo leer el parte en Drive (" + e.message + ")"); }
+        } else if (!silencioso) {
+          notas.push("sin sesión de Drive");
+        }
+
+        const actual = getParteDiario();
+        const mejor = [actual, deDrive, deCorreo].filter(Boolean).sort((a, b) => claveParte(b).localeCompare(claveParte(a)))[0] || null;
+        const esNuevo = mejor && claveParte(mejor) > claveParte(actual);
+
+        if (esNuevo) {
+          saveParteDiario(mejor);
+          renderAll();
+          if (document.getElementById("modalFleet")?.classList.contains("open")) renderFleetBlocksList();
+        }
+        // El del correo es más nuevo que el de Drive: se comparte con el resto.
+        if (mejor && mejor === deCorreo && tokDrive && claveParte(deCorreo) > claveParte(deDrive)) {
+          try { await saveConfigFileToDrive(tokDrive, "parte_diario.json", deCorreo); notas.push("compartido en Drive"); }
+          catch (e) { notas.push("no se pudo subir a Drive (" + e.message + ")"); }
+        }
+
+        if (errCorreo && !silencioso) {
+          if (errCorreo.codigo === "API_DESACTIVADA" && !_avisoApiGmail) {
+            _avisoApiGmail = true;
+            alert("Para buscar el parte en el correo desde aquí falta activar la Gmail API en el proyecto de Google Cloud del Client ID (una sola vez):\n\n" +
+              errCorreo.enlace + "\n\nMientras tanto, el botón actualiza el parte desde Drive.");
+          } else if (errCorreo.codigo !== "API_DESACTIVADA") {
+            notas.push("correo: " + errCorreo.message);
+          }
+        }
+
+        if (!silencioso || esNuevo) {
+          const origen = mejor === deCorreo ? "leído del correo" : (mejor === deDrive ? "leído de Drive" : "");
+          lbl.textContent = esNuevo
+            ? `✅ Parte ${textoParte(mejor)} aplicado (${origen})`
+            : (mejor ? `Sin parte nuevo · el último es del ${textoParte(mejor)}` : "No se encontró ningún parte diario");
+          if (notas.length) lbl.title = notas.join(" · ");
+          if (!silencioso && notas.length) lbl.textContent += ` · ${notas[0]}`;
+        }
+      } finally {
+        _actualizandoParte = false;
+        botones.forEach(b => { b.disabled = false; if (b.dataset.texto) b.textContent = b.dataset.texto; });
+      }
     }
 
     /* ---- Respaldo: leer el PDF del parte diario impreso desde Gmail ---- */
@@ -3456,11 +3941,15 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      iniciarInterfaz("planificacion", APP_VERSION);
       purgarPilotosRetirados();        // solo local; Drive se corrige al sincronizar
       purgarRetiradosDeBorradores();
       document.getElementById("anchorDateInput").value = anchorDate;
       quickFormState = createDefaultQuickDraft(anchorDate);
       renderAll();
+      // Sin ventanas: solo usa permisos ya otorgados en esta sesión del navegador.
+      setTimeout(() => actualizarParteDiario({ silencioso: true }), 1500);
+      setInterval(() => actualizarParteDiario({ silencioso: true }), 30 * 60000);
     });
   </script>
 </body>
