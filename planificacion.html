@@ -426,6 +426,8 @@
           <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
             <span style="font-size:11px; color:var(--text-muted);">Inicio deriva del 1er tramo · Horas de despegue vacías hasta ingreso</span>
             <button class="btn btn-sm btn-blue" onclick="createAnotherFlight()" title="Guarda el vuelo actual (aunque su ruta esté incompleta) e inicia uno nuevo limpio">+ Nuevo vuelo / Crear otro vuelo</button>
+            <button class="btn btn-sm" id="btnCapturaFact" onclick="document.getElementById('capturaFactInput').click()" title="Pegue con Ctrl+V una captura (Win+Shift+S) de la tabla de factibilidad de Ventas, o elija aquí una imagen. Llena el vuelo nuevo para revisarlo antes de guardar.">📋 Captura de factibilidad</button>
+            <input type="file" id="capturaFactInput" accept="image/*" style="display:none" onchange="leerCapturaFactibilidad(this.files[0]); this.value = '';" />
           </div>
         </div>
 
@@ -673,7 +675,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.1";   // 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.02";  // 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -3939,6 +3941,330 @@
       closeModal("modalRules");
       syncDriveAll(false);
     }
+
+    /* =========================================================================
+       CAPTURA DE FACTIBILIDAD (2.02)
+       Lee con OCR, en el propio equipo (Tesseract.js), la tabla del correo de
+       factibilidad de Ventas, pegada con Ctrl+V o elegida como imagen, y llena
+       el borrador del vuelo nuevo. Es una ayuda para digitar: todo se revisa
+       antes de guardar. No cambia el formato del Progreso.json.
+       ========================================================================= */
+    const OCR_CDN = "https://cdn.jsdelivr.net/npm/";
+    let _ocrWorker = null;
+    let _leyendoCaptura = false;
+
+    async function cargarOcr() {
+      if (_ocrWorker) return _ocrWorker;
+      if (typeof Tesseract === "undefined") {
+        await new Promise((ok, mal) => {
+          const s = document.createElement("script");
+          s.src = OCR_CDN + "tesseract.js@5.1.1/dist/tesseract.min.js";
+          s.onload = ok;
+          s.onerror = () => mal(new Error("no se pudo descargar el OCR (¿sin conexión?)"));
+          document.head.appendChild(s);
+        });
+      }
+      _ocrWorker = await Tesseract.createWorker("spa", 1, {
+        workerPath: OCR_CDN + "tesseract.js@5.1.1/dist/worker.min.js",
+        corePath: OCR_CDN + "tesseract.js-core@5.1.1",
+        langPath: OCR_CDN + "@tesseract.js-data/spa/4.0.0_best_int"
+      });
+      return _ocrWorker;
+    }
+
+    // OCR de un lienzo: devuelve el texto y las líneas con su posición vertical
+    async function ocrLineas(lienzo, psm, lista = "") {
+      const w = await cargarOcr();
+      await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: lista });
+      const { data } = await w.recognize(lienzo, {}, { blocks: true, text: true });
+      const lineas = [];
+      (data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => {
+        lineas.push({
+          t: l.text.trim(), y0: l.bbox.y0, y1: l.bbox.y1,
+          palabras: l.words.map(x => ({ t: x.text, x0: x.bbox.x0, x1: x.bbox.x1, y0: x.bbox.y0, y1: x.bbox.y1 }))
+        });
+      })));
+      return { texto: data.text || "", lineas };
+    }
+
+    // Escala de grises, texto oscuro sobre fondo claro y ancho fijo de 2188 px
+    function lienzoNormalizado(img) {
+      const ancho = 2188, alto = Math.round(img.height * ancho / img.width);
+      const c = document.createElement("canvas");
+      c.width = ancho; c.height = alto;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, ancho, alto);
+      ctx.drawImage(img, 0, 0, ancho, alto);
+      const d = ctx.getImageData(0, 0, ancho, alto), px = d.data;
+      const gris = new Uint8Array(ancho * alto), hist = new Uint32Array(256);
+      for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+        const v = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+        gris[j] = v; hist[v]++;
+      }
+      let acc = 0, mediana = 0;
+      for (; mediana < 255; mediana++) { acc += hist[mediana]; if (acc >= gris.length / 2) break; }
+      const invertir = mediana < 128;   // correo en tema oscuro
+      for (let i = 0, j = 0; i < px.length; i += 4, j++) {
+        const v = invertir ? 255 - gris[j] : gris[j];
+        gris[j] = v; px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255;
+      }
+      ctx.putImageData(d, 0, 0);
+      return { c, gris, ancho, alto };
+    }
+
+    function recorteLienzo(L, x0, y0, x1, y1) {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(x1 - x0)); c.height = Math.max(1, Math.round(y1 - y0));
+      c.getContext("2d").drawImage(L.c, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    // Recorte de una celda con fondo blanco y texto oscuro (umbral de Otsu), sin las líneas de borde
+    // que hayan quedado en las orillas. enGris = true conserva los grises del texto.
+    function recorteBinario(L, x0, y0, x1, y1, enGris = false) {
+      x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0));
+      x1 = Math.min(L.ancho, Math.round(x1)); y1 = Math.min(L.alto, Math.round(y1));
+      const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), n = w * h, hist = new Uint32Array(256);
+      const g = (x, y) => L.gris[(y0 + y) * L.ancho + x0 + x];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) hist[g(x, y)]++;
+      let suma = 0; for (let i = 0; i < 256; i++) suma += i * hist[i];
+      let sB = 0, wB = 0, mejor = 0, umbral = 128;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t]; if (!wB) continue;
+        const wF = n - wB; if (!wF) break;
+        sB += t * hist[t];
+        const dm = sB / wB - (suma - sB) / wF, v = wB * wF * dm * dm;
+        if (v > mejor) { mejor = v; umbral = t; }
+      }
+      let claros = 0;
+      for (let i = 0; i < 256; i++) if (i > umbral) claros += hist[i];
+      const fondoClaro = claros >= n / 2;
+      const tinta = (x, y) => (g(x, y) > umbral) !== fondoClaro;
+      // Columnas y filas de las orillas (20 %) casi enteras de tinta: son bordes de la tabla
+      const borrarX = new Uint8Array(w), borrarY = new Uint8Array(h);
+      for (let x = 0; x < w; x++) if (x < w * 0.2 || x > w * 0.8) { let k = 0; for (let y = 0; y < h; y++) k += tinta(x, y); if (k > h * 0.6) borrarX[x] = 1; }
+      for (let y = 0; y < h; y++) if (y < h * 0.2 || y > h * 0.8) { let k = 0; for (let x = 0; x < w; x++) k += tinta(x, y); if (k > w * 0.6) borrarY[y] = 1; }
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d"), img = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const k = (y * w + x) * 4;
+        let v = borrarX[x] || borrarY[y] ? 255 : enGris ? (fondoClaro ? g(x, y) : 255 - g(x, y)) : (tinta(x, y) ? 0 : 255);
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = v; img.data[k + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    }
+
+    // Bordes verticales de la tabla: píxeles que contrastan con sus vecinos a ±d px
+    function bordesVerticales(L, y0) {
+      const { gris, ancho, alto } = L, d = Math.max(2, Math.round(ancho / 360)), filas = alto - 3 - y0;
+      const cuenta = new Uint32Array(ancho);
+      for (let y = y0; y < alto - 3; y++) {
+        const f = y * ancho;
+        for (let x = d; x < ancho - d; x++) {
+          const v = gris[f + x], a = v - gris[f + x - d], b = v - gris[f + x + d];
+          if (Math.abs(a) > 40 && Math.abs(b) > 40 && Math.sign(a) === Math.sign(b)) cuenta[x]++;
+        }
+      }
+      const grupos = [];
+      for (let x = 0; x < ancho; x++) {
+        if (cuenta[x] <= filas * 0.5) continue;
+        const g = grupos[grupos.length - 1];
+        if (g && x - g[g.length - 1] <= d + 1) g.push(x); else grupos.push([x]);
+      }
+      return { d, xs: grupos.map(g => Math.round(g.reduce((s, v) => s + v, 0) / g.length)) };
+    }
+
+    async function extraerFactibilidad(L) {
+      const res = { cliente: "", matricula: "", tramos: [], avisos: [] };
+      const pag = await ocrLineas(L.c, "3");
+      const palabras = pag.lineas.flatMap(l => l.palabras)
+        .map(w => ({ ...w, u: w.t.replace(/[|\[\]]/g, "").toUpperCase(), cy: (w.y0 + w.y1) / 2 }));
+
+      // Cliente: primera fila de la tabla. Si la página completa no lo leyó, se relee solo esa franja.
+      let mC = pag.texto.match(/CLIENTE\s*:?\s*(.+)/i);
+      if (!mC) {
+        const tope = palabras.filter(w => ["FECHA", "SOLICITUD"].includes(w.u) && w.cy < L.alto * 0.3).sort((a, b) => a.y0 - b.y0)[0];
+        const yFin = tope ? tope.y0 - 5 : L.alto * 0.05;
+        if (yFin > 20) mC = (await ocrLineas(recorteBinario(L, 0, 0, L.ancho, yFin), "7")).texto.match(/CLIENTE\s*:?\s*(.+)/i);
+      }
+      if (mC) res.cliente = mC[1].replace(/[^0-9A-ZÁÉÍÓÚÑ)]+$/i, "").trim().toUpperCase(); else res.avisos.push("cliente");
+
+      // Aeronave: matrícula CC-XXX. Si no aparece, se relee la celda a la derecha de «AERONAVE».
+      // Con lectura dudosa («NEC-DPA») solo se acepta si las 3 letras son de una matrícula de la flota.
+      const matriculaEn = txt => {
+        const m = txt.match(/\bCC-?([A-Z]{3})\b/);
+        if (m) return "CC-" + m[1];
+        const f = [...txt.matchAll(/[-–—]\s?([A-Z]{3})\b/g)].map(x => "CC-" + x[1]).find(r => FLEET_REG_TO_MAT[r]);
+        return f || "";
+      };
+      res.matricula = matriculaEn(pag.texto);
+      const etiqueta = palabras.find(w => w.u === "AERONAVE");
+      if (!res.matricula && etiqueta) {
+        const alto = etiqueta.y1 - etiqueta.y0;
+        res.matricula = matriculaEn((await ocrLineas(recorteBinario(L, etiqueta.x1 + alto, etiqueta.y0 - alto / 2, L.ancho, etiqueta.y1 + alto / 2), "7")).texto);
+      }
+      if (!res.matricula) res.avisos.push("aeronave");
+
+      // Fila de encabezados de HORARIOS y su columna FECHA
+      const enc = palabras.filter(w => ["TRAMO", "DESDE", "HASTA", "HORARIO", "POR", "PASAJEROS"].includes(w.u));
+      if (!enc.length) { res.avisos.push("no encontré la tabla de horarios"); return res; }
+      const ys = enc.map(w => w.cy).sort((a, b) => a - b), ry = ys[Math.floor(ys.length / 2)];
+      const filaEnc = palabras.filter(w => Math.abs(w.cy - ry) < 150);
+      const y0 = Math.round(Math.max(...filaEnc.filter(w => enc.includes(w)).map(w => w.y1))) + 5;
+
+      const { d, xs } = bordesVerticales(L, y0);
+      const cols = [];
+      for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > L.ancho * 0.06) cols.push([xs[i - 1], xs[i]]);
+      // Cada título leído (FECHA, DESDE, HASTA, HORARIO, PASAJEROS/POR) vota por dónde empieza la columna FECHA
+      const desfase = { FECHA: 0, DESDE: 1, HASTA: 2, HORARIO: 3, PASAJEROS: 4, POR: 4 }, votos = {};
+      filaEnc.filter(w => w.u in desfase).forEach(w => {
+        const cx = (w.x0 + w.x1) / 2, k = cols.findIndex(c => c[0] <= cx && cx <= c[1]) - desfase[w.u];
+        if (k >= 0) votos[k] = (votos[k] || 0) + 1;
+      });
+      const i0 = Object.keys(votos).length ? +Object.keys(votos).sort((a, b) => votos[b] - votos[a])[0] : -1;
+      if (i0 < 0 || cols.length - i0 < 5) { res.avisos.push("no reconocí las columnas de la tabla"); return res; }
+      const [cF, cD, cH, cR, cP] = cols.slice(i0, i0 + 5);
+      const leerColumna = async c => (await ocrLineas(recorteLienzo(L, c[0] + d + 1, y0, c[1] - d - 1, L.alto - 3), "6"))
+        .lineas.map(l => ({ t: l.t, cy: (l.y0 + l.y1) / 2 + y0 }));
+
+      // Cada fecha de la columna FECHA marca una fila (tramo)
+      const lF = await leerColumna(cF);
+      const anclas = lF.filter(l => l.t.includes("/") && (l.t.match(/\d/g) || []).length >= 5).sort((a, b) => a.cy - b.cy);
+      if (!anclas.length) { res.avisos.push("no encontré tramos en la tabla"); return res; }
+      const filas = anclas.map((a, i) => ({
+        top: i ? (anclas[i - 1].cy + a.cy) / 2 : y0,
+        bot: i < anclas.length - 1 ? (a.cy + anclas[i + 1].cy) / 2 : L.alto,
+        fechaTxt: a.t
+      }));
+      const lD = await leerColumna(cD), lH = await leerColumna(cH), lR = await leerColumna(cR), lP = await leerColumna(cP);
+      const enFila = (ls, f) => ls.filter(l => l.cy >= f.top && l.cy < f.bot);
+      const codigo = ls => { for (const l of ls) { const m = l.t.toUpperCase().match(/^([A-Z0-9]{4})\s*\//); if (m) return m[1]; } return ""; };
+
+      let fechaPrevia = "";
+      for (let i = 0; i < filas.length; i++) {
+        const f = filas[i], n = i + 1;
+        const mF = f.fechaTxt.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/);
+        let fecha = mF && +mF[1] >= 1 && +mF[1] <= 31 && +mF[2] >= 1 && +mF[2] <= 12 ? `${mF[3]}-${_pad2(+mF[2])}-${_pad2(+mF[1])}` : "";
+        if (!fecha) { res.avisos.push(`fecha T${n}`); fecha = fechaPrevia; }
+        fechaPrevia = fecha || fechaPrevia;
+
+        const origen = codigo(enFila(lD, f)), destino = codigo(enFila(lH, f));
+        if (!origen) res.avisos.push(`desde T${n}`);
+        if (!destino) res.avisos.push(`hasta T${n}`);
+
+        // Horario: columna completa y celda sola; si no coinciden o falta una, queda marcado para revisar.
+        const celdaDe = c => recorteBinario(L, c[0] + d + 1, f.top + 4 * d, c[1] - d - 1, Math.min(f.bot, L.alto) - 4 * d);
+        const horaDe = txt => { const m = txt.match(/(\d{1,2})\s*[:.]\s*(\d{2})/); return m && +m[1] < 24 && +m[2] < 60 ? `${_pad2(+m[1])}:${m[2]}` : ""; };
+        let hora = "";
+        for (const l of enFila(lR, f)) {
+          if ((hora = horaDe(l.t))) break;
+          if (/DEF/i.test(l.t)) { hora = "OPS"; break; }
+        }
+        if (hora !== "OPS") {
+          const otra = horaDe((await ocrLineas(celdaDe(cR), "7", "0123456789:.")).texto);
+          if (!hora || !otra || otra !== hora) res.avisos.push(`horario T${n}`);
+          hora = hora || otra;
+        }
+
+        // Pasajeros: celda en blanco y negro, celda en grises y columna completa; vale si al menos dos coinciden
+        const mP = enFila(lP, f).map(l => l.t.match(/^\D{0,2}(\d{1,3})\D{0,2}$/)).find(Boolean);
+        const numDe = txt => { const m = txt.match(/\d{1,3}/); return m ? +m[0] : null; };
+        const gris = recorteBinario(L, cP[0] + d + 1, f.top + 4 * d, cP[1] - d - 1, Math.min(f.bot, L.alto) - 4 * d, true);
+        const lecturas = [
+          numDe((await ocrLineas(celdaDe(cP), "7", "0123456789")).texto),
+          numDe((await ocrLineas(gris, "7", "0123456789")).texto),
+          mP ? +mP[1] : null
+        ].filter(v => v !== null);
+        const pax = lecturas.length ? lecturas.reduce((a, b) => lecturas.filter(v => v === b).length > lecturas.filter(v => v === a).length ? b : a) : null;
+        if (pax === null || lecturas.filter(v => v === pax).length < 2) res.avisos.push(`pasajeros T${n}`);
+
+        res.tramos.push({ fecha, origen, destino, hora, pax });
+      }
+      return res;
+    }
+
+    function aplicarFactibilidadAlBorrador(datos) {
+      const lbl = document.getElementById("syncStatus");
+      if (!datos.tramos.length && !datos.cliente && !datos.matricula) {
+        lbl.textContent = "📋 No reconocí la tabla de factibilidad en la imagen";
+        lbl.title = datos.avisos.join(" · ");
+        return false;
+      }
+      const actual = ensureQuickFormState();
+      if (hasQuickDraftUserContent(actual) && !confirm(`El vuelo nuevo (POV ${actual.pov}) ya tiene datos. ¿Reemplazarlos con los de la captura?`)) {
+        lbl.textContent = "📋 Captura descartada: el vuelo nuevo quedó como estaba";
+        return false;
+      }
+      const dia = datos.tramos.find(t => t.fecha)?.fecha || anchorDate;
+      if (dia !== anchorDate || calendarView !== "DAY") jumpToDay(dia);
+
+      const q = createDefaultQuickDraft(anchorDate);
+      q.cliente = datos.cliente;
+      if (datos.tramos.length) {
+        // El horario de Ventas se toma como hora local de Chile, con cualquier modo LOCAL/UTC
+        q.legs = datos.tramos.map((t, i) => {
+          const lg = { leg: i + 1, fecha: t.fecha || anchorDate, origen: t.origen, destino: t.destino, etd_utc: "", eta_utc: "", pax_est: t.pax ?? 0 };
+          if (t.hora === "OPS") lg.etd_utc = "OPS";
+          else if (t.hora) {
+            const ms = cltToMs(lg.fecha, t.hora);
+            if (!isNaN(ms)) { lg.etd_utc = msToUtcHHMM(ms); lg.fecha = isoUtcDeMs(ms); }
+          }
+          return lg;
+        });
+        q.route = buildRouteStringFromLegs(q.legs);
+      }
+      recalculateFlightTimesFromLegs(q);
+
+      const avisos = datos.avisos.slice();
+      const flota = FLEET_MASTER.find(f => f.mat === datos.matricula);
+      if (flota) {
+        q.material = flota.model;
+        const slot = getAvailableAircraftForSlot(q.material, q.date, q.startMs, q.endMs, null);
+        if (slot.available.length === 0 || slot.available.some(a => a.mat === flota.mat)) q.aircraft = flota.mat;
+        else avisos.push(`${flota.mat} no disponible en ese horario`);
+      } else if (datos.matricula) {
+        avisos.push(`${datos.matricula} no está en la flota`);
+      }
+      quickFormState = q;
+      renderDailyView();
+
+      lbl.textContent = `📋 Captura leída: ${datos.tramos.length} tramo(s)` +
+        (avisos.length ? ` · revisar: ${avisos.join(", ")}` : "") + " · verifique antes de guardar";
+      lbl.title = lbl.textContent;
+      return true;
+    }
+
+    async function leerCapturaFactibilidad(archivo) {
+      if (!archivo || _leyendoCaptura) return;
+      _leyendoCaptura = true;
+      const lbl = document.getElementById("syncStatus");
+      const boton = document.getElementById("btnCapturaFact");
+      if (boton) boton.disabled = true;
+      try {
+        lbl.textContent = "📋 Leyendo captura… (la primera vez descarga el OCR, ~6 MB)";
+        const img = await createImageBitmap(archivo);
+        const datos = await extraerFactibilidad(lienzoNormalizado(img));
+        aplicarFactibilidadAlBorrador(datos);
+      } catch (e) {
+        lbl.textContent = "📋 No se pudo leer la captura: " + e.message;
+        console.warn("Captura de factibilidad:", e);
+      } finally {
+        _leyendoCaptura = false;
+        if (boton) boton.disabled = false;
+      }
+    }
+
+    // Ctrl+V con una imagen en el portapapeles (p. ej. un recorte Win+Shift+S)
+    document.addEventListener("paste", e => {
+      const it = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
+      if (!it) return;
+      e.preventDefault();
+      leerCapturaFactibilidad(it.getAsFile());
+    });
 
     window.addEventListener("DOMContentLoaded", () => {
       iniciarInterfaz("planificacion", APP_VERSION);
