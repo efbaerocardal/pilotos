@@ -426,6 +426,7 @@
           <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
             <span style="font-size:11px; color:var(--text-muted);">Inicio deriva del 1er tramo · Horas de despegue vacías hasta ingreso</span>
             <button class="btn btn-sm btn-blue" onclick="createAnotherFlight()" title="Guarda el vuelo actual (aunque su ruta esté incompleta) e inicia uno nuevo limpio">+ Nuevo vuelo / Crear otro vuelo</button>
+            <button class="btn btn-sm" id="btnPegarPantallazo" onclick="pegarPantallazo()" title="Pega la imagen copiada con Win+Shift+S de la tabla de factibilidad de Ventas (lo mismo que Ctrl+V). Llena el vuelo nuevo para revisarlo antes de guardar.">📋 Pegar pantallazo</button>
             <button class="btn btn-sm" id="btnCapturaFact" onclick="document.getElementById('capturaFactInput').click()" title="Pegue con Ctrl+V una captura (Win+Shift+S) de la tabla de factibilidad de Ventas, o elija aquí una imagen. Llena el vuelo nuevo para revisarlo antes de guardar.">📋 Captura de factibilidad</button>
             <input type="file" id="capturaFactInput" accept="image/*" style="display:none" onchange="leerCapturaFactibilidad(this.files[0]); this.value = '';" />
           </div>
@@ -675,7 +676,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.02";  // 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.04";  // 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -3274,7 +3275,6 @@
       const gridStartISO = addDaysToISODate(firstISO, -((diaSemanaISO(firstISO) + 6) % 7));
 
       const allOps = getAllCombinedOps().filter(o => o.estado !== "CANCELADO");
-      const fleetBlocks = getFleetBlocks();
       const crewBlocks = getCrewBlocks();
       const todayISO = cltTodayISO();
 
@@ -3287,7 +3287,6 @@
         const dEnd = dStart + 86400000;
 
         const ops = allOps.filter(o => o.date === iso && matchesFilters(o));
-        const mnts = fleetBlocks.filter(b => dStart < b.endMs && dEnd > b.startMs);
         const leaves = crewBlocks.filter(a => dStart < a.endMs && dEnd > a.startMs);
 
         return `
@@ -3297,9 +3296,6 @@
               ${ops.length > 0 ? `<span class="mc-badge">${ops.length} vuelo(s)</span>` : ""}
             </div>
             ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid var(--primario); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${esc(o.pov)} · ${o.aircraft || o.material || 'S/M'} · ${esc(o.route || 'Ruta pend.')}</div>`).join("")}
-            ${mnts.length ? `<div style="display:flex; flex-wrap:wrap;">${mnts
-              .filter(m => { const f = FLEET_MASTER.find(x => x.mat === m.aircraft); return !f || materialFilter === "TODOS" || (materialFilter === "A109" ? f.model.startsWith("A109") : f.model === materialFilter); })
-              .map(m => etiquetaFV(m)).join("")}</div>` : ""}
             ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:var(--morado);">🟣 ${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
           </div>
         `;
@@ -4265,6 +4261,26 @@
       e.preventDefault();
       leerCapturaFactibilidad(it.getAsFile());
     });
+
+    // Botón «Pegar pantallazo»: lee la imagen del portapapeles, igual que Ctrl+V.
+    // Chrome/Edge piden permiso la primera vez; Firefox y Safari muestran un «Pegar» que hay que tocar.
+    async function pegarPantallazo() {
+      const lbl = document.getElementById("syncStatus");
+      if (!navigator.clipboard?.read) {
+        lbl.textContent = "📋 Este navegador no deja leer el portapapeles desde un botón: presione Ctrl+V";
+        return;
+      }
+      try {
+        for (const item of await navigator.clipboard.read()) {
+          const tipo = item.types.find(t => t.startsWith("image/"));
+          if (tipo) { await leerCapturaFactibilidad(await item.getType(tipo)); return; }
+        }
+        lbl.textContent = "📋 No hay una imagen copiada: haga primero Win+Shift+S sobre la tabla de factibilidad";
+      } catch (e) {
+        lbl.textContent = "📋 El navegador no dio acceso al portapapeles: permítalo o presione Ctrl+V";
+        console.warn("Pegar pantallazo:", e);
+      }
+    }
 
     window.addEventListener("DOMContentLoaded", () => {
       iniciarInterfaz("planificacion", APP_VERSION);
