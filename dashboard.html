@@ -235,6 +235,7 @@
     .pilot-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; cursor: pointer; }
     .pilot-cell:hover .pilot-name { color: var(--primario); text-decoration: underline; }
     .pilot-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--navy), var(--accent-blue)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #FFFFFF; flex-shrink: 0; }
+    .pilot-avatar.sic { background: linear-gradient(135deg, #085D3A, #079455); }
     .pilot-name { font-weight: 700; color: var(--texto-fuerte); font-size: 13px; }
     .pilot-role { font-size: 11px; color: var(--text-muted); }
     .mat-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 155px; }
@@ -1110,7 +1111,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.0.1";   // 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.0.2";   // 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1790,7 +1791,7 @@
             <tr>
               <td>
                 <div class="pilot-cell" onclick="openPilotDetailModal('${e.pilot.ini}')" title="Ver ficha operacional completa">
-                  <div class="pilot-avatar">${e.pilot.ini}</div>
+                  <div class="pilot-avatar${e.effectiveRole.startsWith("SIC") ? " sic" : ""}">${e.pilot.ini}</div>
                   <div>
                     <div class="pilot-name">${e.pilot.displayName}</div>
                     <div class="pilot-role">(${e.effectiveRole}) · ${e.pilot.lic}</div>
