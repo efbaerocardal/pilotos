@@ -522,11 +522,20 @@
         <button class="mod-tab active" data-tab="TAB_MAIN" onclick="switchModuleTab('TAB_MAIN', this)">
           📊 Control Operacional
         </button>
+        <button class="mod-tab" data-tab="TAB_LIBRES" onclick="switchModuleTab('TAB_LIBRES', this)">
+          🏖️ Días Libres (12x2)
+        </button>
         <button class="mod-tab" data-tab="TAB_90D" onclick="switchModuleTab('TAB_90D', this)">
           ✈️ Entrenamiento 90d <span class="tab-badge tab-badge-ok" id="badgeTab90d">OK</span>
         </button>
         <button class="mod-tab" data-tab="TAB_QUALS" onclick="switchModuleTab('TAB_QUALS', this)">
           🪪 Habilitaciones <span class="tab-badge tab-badge-ok" id="badgeTabQuals">OK</span>
+        </button>
+        <button class="mod-tab" data-tab="TAB_CONSEC" onclick="switchModuleTab('TAB_CONSEC', this)">
+          📅 Jornadas Consecutivas (Ley 20.321) <span class="tab-badge tab-badge-ok" id="badgeTabConsec">5x2</span>
+        </button>
+        <button class="mod-tab" data-tab="TAB_IFR" onclick="switchModuleTab('TAB_IFR', this)">
+          🧭 Requisitos IFR
         </button>
         <button class="mod-tab" data-tab="TAB_RECURRENT" onclick="switchModuleTab('TAB_RECURRENT', this)">
           🖥️ Recurrent Simulador <span class="tab-badge tab-badge-ok" id="badgeTabRecurrent">OK</span>
@@ -534,11 +543,8 @@
         <button class="mod-tab" data-tab="TAB_SEGUROS" onclick="switchModuleTab('TAB_SEGUROS', this)">
           🛡️ Seguros <span class="tab-badge tab-badge-ok" id="badgeTabSeguros">OK</span>
         </button>
-        <button class="mod-tab" data-tab="TAB_CONSEC" onclick="switchModuleTab('TAB_CONSEC', this)">
-          📅 Jornadas Consecutivas (Ley 20.321) <span class="tab-badge tab-badge-ok" id="badgeTabConsec">5x2</span>
-        </button>
-        <button class="mod-tab" data-tab="TAB_LIBRES" onclick="switchModuleTab('TAB_LIBRES', this)">
-          🏖️ Días Libres (12x2)
+        <button class="mod-tab" data-tab="TAB_ESTAD" onclick="switchModuleTab('TAB_ESTAD', this)">
+          📈 Estadísticas
         </button>
       </div>
 
@@ -750,6 +756,80 @@
           <table>
             <thead><tr><th>PILOTO</th><th>FECHA DE CORTE</th><th>TOTALES</th><th>L-410</th><th>D-228</th><th>PC-12</th><th>PC-24</th><th>G-150</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th><th>SUMADO DESDE POV</th></tr></thead>
             <tbody id="segHorasBody"></tbody>
+          </table>
+        </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3D: PESTAÑA REQUISITOS IFR (TIEMPO IFR Y APROXIMACIONES POR PILOTO)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_IFR" data-plegable="requisitos_ifr" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🧭 REQUISITOS IFR — TIEMPO IFR Y APROXIMACIONES POR PILOTO</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label for="ifrDesde" style="font-size:11px; color:var(--text-muted); font-weight:700;">Desde:</label>
+            <input type="date" id="ifrDesde" style="width:150px; padding:5px 8px;" onchange="renderIfrTab()" />
+            <label for="ifrHasta" style="font-size:11px; color:var(--text-muted); font-weight:700;">Hasta:</label>
+            <input type="date" id="ifrHasta" style="width:150px; padding:5px 8px;" onchange="renderIfrTab()" />
+          </div>
+        </div>
+        <div class="info-banner" data-plegable="criterios_ifr">
+          <div class="info-head"><span>ℹ️ Criterio: tiempo IFR para PF y PM; aproximaciones solo para el PF</span></div>
+          <div class="info-body">
+            <strong>Tiempo IFR:</strong> por tramo, según "Reglas de vuelo" del EFB (desde la versión 2.37). IFR = todo el bloque, VFR = cero, MIX = bloque menos el VFR anotado. Se suma al PF y al PM del tramo.<br>
+            <strong>Sin dato IFR/VFR:</strong> tramos volados sin reglas de vuelo registradas (anteriores al EFB 2.37 o sin marcar) y tramos MIX con VFR vacío o mayor que el bloque. No se cuentan como IFR ni como VFR.<br>
+            <strong>Aproximaciones:</strong> P, NP y V (visual) de "Aterrizaje / APP" de cada tramo, contadas solo al PF. Se registran desde antes del EFB 2.37.<br>
+            <strong>Referencia DAN 61.1009 (d)(5):</strong> para volar IFR se exigen 6 aproximaciones por instrumentos en los 6 meses calendario anteriores al mes del vuelo, además de una espera y una interceptación de curso, que el EFB no registra. Por defecto el período parte el día 1 del sexto mes anterior. Los datos salen de cada sincronización con Drive y la tabla sigue el filtro de material de arriba.
+          </div>
+        </div>
+        <div class="section-label"><span>TIEMPO IFR Y APROXIMACIONES</span><span id="ifrResumen"></span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>PILOTO</th><th>TIEMPO IFR</th><th>COMO PF</th><th>COMO PM</th><th>APP P</th><th>APP NP</th><th>APP P + NP</th><th>APP VISUALES</th><th>SIN DATO IFR/VFR</th></tr></thead>
+            <tbody id="ifrBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3E: PESTAÑA ESTADÍSTICAS (OPERACIÓN Y MANTENIMIENTO POR MATERIAL)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_ESTAD" data-plegable="estadisticas" style="display:none;">
+        <div class="table-header-bar">
+          <h2>📈 ESTADÍSTICAS POR MATERIAL — OPERACIÓN Y MANTENIMIENTO (ECTM)</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label for="estDesde" style="font-size:11px; color:var(--text-muted); font-weight:700;">Desde:</label>
+            <input type="date" id="estDesde" style="width:150px; padding:5px 8px;" onchange="renderEstadisticasTab()" />
+            <label for="estHasta" style="font-size:11px; color:var(--text-muted); font-weight:700;">Hasta:</label>
+            <input type="date" id="estHasta" style="width:150px; padding:5px 8px;" onchange="renderEstadisticasTab()" />
+          </div>
+        </div>
+        <div class="info-banner" data-plegable="criterios_estadisticas">
+          <div class="info-head"><span>ℹ️ Criterio: parámetros de vuelo anotados en el EFB, tramo por tramo</span></div>
+          <div class="info-body">
+            <strong>Origen:</strong> "Parámetros de vuelo" de cada tramo del EFB (texto libre). De cada casilla se toma el primer número; la coma vale como punto decimal. Una casilla con texto sin número cuenta como "sin leer". Las unidades son las que anotan los pilotos.<br>
+            <strong>Operación:</strong> FF = suma de motor L y R de la lectura (en el <code>PC-12</code>, solo L); si en un bimotor falta un motor, la lectura queda incompleta y no se usa. GS tal cual. FL: un valor de 1.000 o más se toma como pies y se divide por 100.<br>
+            <strong>Mantenimiento (ECTM):</strong> ITT, N1, N2, FF, temperatura y presión de aceite por matrícula y motor. "Último" es la lectura más reciente del período. Sin fechas, se usa todo el historial. Los datos salen de cada sincronización con Drive y las tablas siguen el filtro de material de arriba.
+          </div>
+        </div>
+
+        <div class="sub-seccion" data-plegable="estadisticas_operacion">
+        <div class="section-label"><span>OPERACIÓN POR MATERIAL (FF, GS, FL)</span><span id="estResumen"></span></div>
+        <div class="table-scroll" style="margin-bottom:16px;">
+          <table>
+            <thead><tr><th>MATERIAL</th><th>PARÁMETRO</th><th>PROMEDIO</th><th>MÍN</th><th>MÁX</th><th>LECTURAS</th></tr></thead>
+            <tbody id="estOpBody"></tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="sub-seccion" data-plegable="estadisticas_ectm">
+        <div class="section-label"><span>MANTENIMIENTO · ECTM POR MATRÍCULA Y MOTOR</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>MATERIAL</th><th>MATRÍCULA</th><th>PARÁMETRO</th><th>L PROM</th><th>L MÍN</th><th>L MÁX</th><th>L ÚLTIMO</th><th>R PROM</th><th>R MÍN</th><th>R MÁX</th><th>R ÚLTIMO</th><th>LECTURAS L / R</th></tr></thead>
+            <tbody id="estEctmBody"></tbody>
           </table>
         </div>
         </div>
@@ -1200,7 +1280,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.0.4";   // 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.07";   // 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1327,6 +1407,55 @@
       } catch (e) {
         lbl.textContent = "Error OAuth";
         alert("Error iniciando Google Drive: " + e.message);
+      }
+    }
+
+    /* =========================================================================
+       SINCRONIZACIÓN AL ABRIR
+       Con sesión de Google vigente en esta pestaña (recarga, o al venir desde
+       Planificación) sincroniza sin abrir ninguna ventana. Sin sesión, y solo
+       si este equipo ya autorizó Drive antes, pide el permiso sin elegir
+       cuenta; si el navegador bloquea la ventana de Google, deja un aviso para
+       usar el botón «Sincronizar Drive (POV)», que funciona igual que antes.
+       Nunca muestra alertas.
+       ========================================================================= */
+    function esperarGoogleIdentity(maxMs) {
+      return new Promise(resolve => {
+        const inicio = Date.now();
+        (function revisar() {
+          if (typeof google !== "undefined" && google.accounts && google.accounts.oauth2) return resolve(true);
+          if (Date.now() - inicio >= maxMs) return resolve(false);
+          setTimeout(revisar, 200);
+        })();
+      });
+    }
+
+    async function sincronizarAlAbrir() {
+      const aviso = () => setSyncBanner("Drive sin conectar · pulse «Sincronizar Drive (POV)»", "warn");
+      const token = getCachedDriveToken();
+      if (token) { await fetchDriveProgresoFiles(token, false); return; }
+
+      const clientId = getEffectiveClientId();
+      if (!clientId || localStorage.getItem(KEYS.SESSION_HAS_AUTH) !== "1") { aviso(); return; }
+      if (!(await esperarGoogleIdentity(8000))) { aviso(); return; }
+
+      let respondio = false;
+      const plazo = setTimeout(() => { if (!respondio) aviso(); }, 20000);
+      try {
+        google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: "https://www.googleapis.com/auth/drive",
+          callback: async (resp) => {
+            respondio = true; clearTimeout(plazo);
+            if (resp.error) { aviso(); return; }
+            saveCachedDriveToken(resp.access_token, resp.expires_in);
+            await fetchDriveProgresoFiles(resp.access_token, false);
+          },
+          error_callback: () => { respondio = true; clearTimeout(plazo); aviso(); }
+        }).requestAccessToken({ prompt: "" });
+      } catch (e) {
+        respondio = true; clearTimeout(plazo); aviso();
+        console.warn("Drive · sincronización al abrir", e);
       }
     }
 
@@ -1555,6 +1684,7 @@
 
         const orderedFiles = [...targetFiles].reverse();
         const collectedEntries = [];
+        const tramosLeidos = [];
         let fallidos = 0;
 
         // Descarga por lotes en paralelo: antes eran cientos de peticiones encadenadas.
@@ -1585,12 +1715,14 @@
               const parsed = parseEfbProgressJson(json, folderPovHint, folderUrl);
               if (parsed.length > 0) collectedEntries.push(...parsed);
             } catch { fallidos++; }
+            try { const t = extraerTramosEfb(json, folderPovHint); if (t) tramosLeidos.push(t); } catch (e) { console.warn("Tramos EFB", e); }
           });
         }
 
         // Solo se reemplaza el conjunto completo si se leyo todo: una sincronizacion
         // parcialmente fallida ya no hace desaparecer vuelos en silencio.
         upsertFlights(collectedEntries, fallidos === 0);
+        guardarTramosEfb(tramosLeidos, fallidos === 0);
 
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
@@ -1680,7 +1812,7 @@
       activeModuleTab = tabId;
       document.querySelectorAll(".mod-tab").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
-      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_RECURRENT", "TAB_SEGUROS", "TAB_CONSEC", "TAB_LIBRES"].forEach(id => {
+      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_RECURRENT", "TAB_SEGUROS", "TAB_CONSEC", "TAB_LIBRES", "TAB_IFR", "TAB_ESTAD"].forEach(id => {
         const el = document.getElementById(`view_${id}`);
         if (el) el.style.display = (id === tabId) ? "block" : "none";
       });
@@ -1950,6 +2082,8 @@
       if (activeModuleTab === "TAB_SEGUROS") renderSegurosTab();
       if (activeModuleTab === "TAB_CONSEC") renderConsecutiveDaysTab(allEvaluated);
       if (activeModuleTab === "TAB_LIBRES") renderLibresTab();
+      if (activeModuleTab === "TAB_IFR") renderIfrTab();
+      if (activeModuleTab === "TAB_ESTAD") renderEstadisticasTab();
     }
 
     function updateModuleTabBadges(allEvaluated) {
@@ -3329,12 +3463,254 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
       renderDashboard();
       mostrarToast("Caché local vaciado. Sincroniza con Drive para recargar.", "ok");
+    }
+
+    /* =========================================================================
+       14B. REQUISITOS IFR Y ESTADÍSTICAS (DATOS POR TRAMO DEL EFB)
+       Se leen de los Progreso.json en cada sincronización con Drive y se guardan
+       solo en este navegador: no se suben a Drive ni cambian el Progreso.json.
+       ========================================================================= */
+    const TRAMOS_EFB_KEY = "aerocardal_ops_v1_tramos_efb";
+    const EST_CASILLAS = ["fl", "gspd", "ff", "ff_r", "n1", "n1_r", "n2", "n2_r", "oilt", "oilt_r", "oilp", "oilp_r", "itt", "itt_r"];
+    const EST_MONOMOTOR = ["PC-12"];
+    const EST_ECTM = [["itt", "ITT"], ["n1", "N1"], ["n2", "N2"], ["ff", "FF"], ["oilt", "Temp. aceite"], ["oilp", "Pres. aceite"]];
+    let ifrFechasIniciadas = false;
+
+    function getTramosEfb() { const t = cachedParse(TRAMOS_EFB_KEY, []); return Array.isArray(t) ? t : []; }
+
+    function _hhmmAMin(s) {
+      const m = String(s || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const h = Number(m[1]), mi = Number(m[2]);
+      return (h < 24 && mi < 60) ? h * 60 + mi : null;
+    }
+
+    // Un Progreso.json → { pov, tramos }, con lo que usan Requisitos IFR y Estadísticas.
+    function extraerTramosEfb(raw, folderPovHint = "") {
+      if (!raw || typeof raw !== "object") return null;
+      const g = (raw.globals && typeof raw.globals === "object") ? raw.globals : {};
+      const plan = (raw.planificacion && typeof raw.planificacion === "object") ? raw.planificacion : {};
+      const pov = String(g.m_pov || plan.pov_id || folderPovHint || "").trim();
+      if (!pov) return null;
+      if (plan.estado_ciclo === "CANCELADO") return { pov, tramos: [] };
+      const matRaw = String(g.m_matricula || "").trim().toUpperCase();
+      const aircraft = matRaw ? (matRaw.startsWith("CC-") ? matRaw : `CC-${matRaw}`) : "";
+      const material = normalizeMaterialCode(g.m_material || "", aircraft);
+      const ld = (raw.legData && typeof raw.legData === "object" && !Array.isArray(raw.legData)) ? raw.legData : {};
+      const tramos = [];
+      Object.keys(ld).sort((a, b) => Number(a) - Number(b)).forEach((k, i) => {
+        const leg = ld[k];
+        if (!leg || typeof leg !== "object") return;
+        const pref = (Object.keys(leg).map(x => x.match(/^m_t(\d+)_/)).find(Boolean) || [])[1];
+        if (!pref) return;
+        const v = c => { const o = leg[`m_t${pref}_${c}`]; return (o && typeof o === "object" && o.value != null) ? String(o.value).trim() : ""; };
+        const chk = c => { const o = leg[`m_t${pref}_${c}`]; return !!(o && typeof o === "object" && o.checked === true); };
+        const out = _hhmmAMin(v("time_out")), inn = _hhmmAMin(v("time_in"));
+        const blockMin = (out != null && inn != null) ? ((inn - out) + 1440) % 1440 : 0;
+        const prm = {};
+        EST_CASILLAS.forEach(c => { const x = v(c); if (x) prm[c] = x; });
+        const app = chk("pnp_p") ? "P" : chk("pnp_np") ? "NP" : chk("pnp_v") ? "V" : "";
+        if (blockMin <= 0 && !app && Object.keys(prm).length === 0) return;
+        tramos.push({
+          pov, tramo: i + 1, fecha: v("fecha") || String(g.m_fecha_gen || ""), material, aircraft,
+          pf: resolvePilotIni(v("pf")), pm: resolvePilotIni(v("pm")), blockMin,
+          rv: chk("rv_ifr") ? "IFR" : chk("rv_vfr") ? "VFR" : chk("rv_mix") ? "MIX" : "",
+          vfr: v("vfr"), app, prm
+        });
+      });
+      return { pov, tramos };
+    }
+
+    // Sincronización completa: reemplaza todo. Parcial: solo los POV leídos.
+    function guardarTramosEfb(leidos, completo) {
+      const porPov = new Map();
+      if (!completo) getTramosEfb().forEach(t => { if (!porPov.has(t.pov)) porPov.set(t.pov, []); porPov.get(t.pov).push(t); });
+      leidos.forEach(r => porPov.set(r.pov, r.tramos));
+      persist(TRAMOS_EFB_KEY, [...porPov.values()].flat());
+    }
+
+    function _enPeriodo(t, desde, hasta) {
+      const f = t.fecha || "";
+      if (desde && (!f || f < desde)) return false;
+      if (hasta && (!f || f > hasta)) return false;
+      return true;
+    }
+
+    function _fmtHM(min) {
+      const m = Math.round(min || 0);
+      return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} <span style="color:var(--text-muted);">(${(m / 60).toFixed(1).replace(".", ",")})</span>`;
+    }
+
+    function renderIfrTab() {
+      const dEl = document.getElementById("ifrDesde"), hEl = document.getElementById("ifrHasta");
+      if (!ifrFechasIniciadas) {
+        ifrFechasIniciadas = true;
+        const hoy = msToLocalISODate(Date.now());
+        let y = Number(hoy.slice(0, 4)), m = Number(hoy.slice(5, 7)) - 6;
+        if (m < 1) { m += 12; y -= 1; }
+        dEl.value = `${y}-${String(m).padStart(2, "0")}-01`;
+        hEl.value = hoy;
+      }
+      const todos = getTramosEfb();
+      const tramos = todos.filter(t => _enPeriodo(t, dEl.value, hEl.value) && materialMatchesFilter(t.material, selectedMaterial));
+      const acc = new Map();
+      const a = ini => { if (!acc.has(ini)) acc.set(ini, { pf: 0, pm: 0, p: 0, np: 0, v: 0, sdTramos: 0, sdMin: 0, noCuadra: 0 }); return acc.get(ini); };
+      let conRv = 0, volados = 0;
+      tramos.forEach(t => {
+        if (t.blockMin > 0) {
+          volados++;
+          let ifr = null, noCuadra = false;
+          if (t.rv === "IFR") ifr = t.blockMin;
+          else if (t.rv === "VFR") ifr = 0;
+          else if (t.rv === "MIX") { const vfr = _hhmmAMin(t.vfr); if (vfr != null && vfr <= t.blockMin) ifr = t.blockMin - vfr; else noCuadra = true; }
+          if (ifr != null) conRv++;
+          [["pf", t.pf], ["pm", t.pm]].forEach(([rol, ini]) => {
+            if (!ini) return;
+            const r = a(ini);
+            if (ifr != null) r[rol] += ifr;
+            else { r.sdTramos++; r.sdMin += t.blockMin; if (noCuadra) r.noCuadra++; }
+          });
+        }
+        if (t.pf && t.app) { const r = a(t.pf); if (t.app === "P") r.p++; else if (t.app === "NP") r.np++; else if (t.app === "V") r.v++; }
+      });
+      document.getElementById("ifrResumen").textContent = `${volados} tramo(s) volado(s) en el período · ${conRv} con reglas de vuelo registradas`;
+      const body = document.getElementById("ifrBody");
+      if (todos.length === 0) {
+        body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">Sin datos por tramo todavía: se cargan al sincronizar con Drive.</td></tr>`;
+        return;
+      }
+      const pilotos = PILOTOS_DB.filter(p => pilotMatchesMaterial(p, selectedMaterial))
+        .sort((x, y) => x.displayName.localeCompare(y.displayName, "es"));
+      body.innerHTML = pilotos.map(p => {
+        const r = acc.get(p.ini) || { pf: 0, pm: 0, p: 0, np: 0, v: 0, sdTramos: 0, sdMin: 0, noCuadra: 0 };
+        const sd = r.sdTramos ? `${r.sdTramos} tramo(s) · ${_fmtHM(r.sdMin)}${r.noCuadra ? `<br><span style="color:var(--err-texto); font-size:11px;">${r.noCuadra} MIX con VFR vacío o mayor al bloque</span>` : ""}` : `<span style="color:var(--text-muted);">—</span>`;
+        return `
+          <tr>
+            <td><strong>${esc(p.displayName)}</strong></td>
+            <td class="text-center"><strong>${_fmtHM(r.pf + r.pm)}</strong></td>
+            <td class="text-center">${_fmtHM(r.pf)}</td>
+            <td class="text-center">${_fmtHM(r.pm)}</td>
+            <td class="text-center">${r.p}</td>
+            <td class="text-center">${r.np}</td>
+            <td class="text-center"><strong>${r.p + r.np}</strong></td>
+            <td class="text-center">${r.v}</td>
+            <td class="text-center">${sd}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    // Primer número de una casilla de texto libre ("720 kg/h" → 720, "0,62" → 0.62).
+    function _numLibre(s) {
+      const m = String(s || "").replace(/,/g, ".").match(/-?\d+(?:\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
+    function _fmtNum(n) { return n == null ? "—" : (Math.round(n * 10) / 10).toLocaleString("es-CL", { maximumFractionDigits: 1 }); }
+
+    function _ordenTramo(a, b) { return (a.fecha || "").localeCompare(b.fecha || "") || (Number(a.pov) || 0) - (Number(b.pov) || 0) || a.tramo - b.tramo; }
+
+    // Lecturas [{ n, t }] → promedio, mínimo, máximo y la última (por fecha, POV y tramo).
+    function _resumenLecturas(lect) {
+      if (!lect.length) return null;
+      const ns = lect.map(x => x.n);
+      const ult = [...lect].sort((a, b) => _ordenTramo(a.t, b.t)).pop();
+      return { prom: ns.reduce((s, x) => s + x, 0) / ns.length, min: Math.min(...ns), max: Math.max(...ns), ult, n: ns.length };
+    }
+
+    function renderEstadisticasTab() {
+      const desde = document.getElementById("estDesde").value, hasta = document.getElementById("estHasta").value;
+      const tramos = getTramosEfb().filter(t => _enPeriodo(t, desde, hasta) && materialMatchesFilter(t.material, selectedMaterial) && t.prm && Object.keys(t.prm).length);
+      const mats = [...new Set(tramos.map(t => t.material || "SIN MATERIAL"))]
+        .sort((a, b) => ((MATERIALES_DISPONIBLES.indexOf(a) + 1) || 99) - ((MATERIALES_DISPONIBLES.indexOf(b) + 1) || 99) || a.localeCompare(b));
+      document.getElementById("estResumen").textContent = `${tramos.length} tramo(s) con parámetros en el período`;
+      const opBody = document.getElementById("estOpBody"), ectmBody = document.getElementById("estEctmBody");
+      if (!mats.length) {
+        const vacio = cols => `<tr><td colspan="${cols}" style="text-align:center; color:var(--text-muted); padding:20px;">Sin parámetros de vuelo en el período y material seleccionados. Los datos se cargan al sincronizar con Drive.</td></tr>`;
+        opBody.innerHTML = vacio(6); ectmBody.innerHTML = vacio(12);
+        return;
+      }
+      const leer = (lista, casilla) => {
+        const lect = []; let sinLeer = 0;
+        lista.forEach(t => { const x = t.prm[casilla]; if (!x) return; const n = _numLibre(x); if (n == null) sinLeer++; else lect.push({ n, t }); });
+        return { lect, sinLeer };
+      };
+      const celdaLect = (res, extra) => `${res ? res.n : 0}${extra ? ` <span style="color:var(--text-muted); font-size:11px;">(${extra})</span>` : ""}`;
+
+      // 1. Operación por material
+      opBody.innerHTML = mats.map(mat => {
+        const lista = tramos.filter(t => (t.material || "SIN MATERIAL") === mat);
+        const mono = EST_MONOMOTOR.includes(mat);
+        const ff = []; let ffInc = 0, ffSinLeer = 0;
+        lista.forEach(t => {
+          const xl = t.prm.ff, xr = t.prm.ff_r;
+          if (!xl && !xr) return;
+          const l = _numLibre(xl), r = _numLibre(xr);
+          if ((xl && l == null) || (xr && r == null)) { ffSinLeer++; return; }
+          if (mono) { if (l != null) ff.push({ n: l, t }); else ffInc++; }
+          else if (l != null && r != null) ff.push({ n: l + r, t });
+          else ffInc++;
+        });
+        const gs = leer(lista, "gspd");
+        const fl = leer(lista, "fl"); fl.lect.forEach(x => { if (x.n >= 1000) x.n = x.n / 100; });
+        const filas = [
+          ["FF", _resumenLecturas(ff), [ffSinLeer ? `${ffSinLeer} sin leer` : "", ffInc ? `${ffInc} incompleta(s)` : ""].filter(Boolean).join(" · ")],
+          ["GS", _resumenLecturas(gs.lect), gs.sinLeer ? `${gs.sinLeer} sin leer` : ""],
+          ["FL", _resumenLecturas(fl.lect), fl.sinLeer ? `${fl.sinLeer} sin leer` : ""]
+        ];
+        return filas.map(([nom, res, extra], i) => `
+          <tr>
+            ${i === 0 ? `<td rowspan="3"><span class="mat-tag">${esc(mat)}</span></td>` : ""}
+            <td><strong>${nom}</strong></td>
+            <td class="text-center"><strong>${_fmtNum(res && res.prom)}</strong></td>
+            <td class="text-center">${_fmtNum(res && res.min)}</td>
+            <td class="text-center">${_fmtNum(res && res.max)}</td>
+            <td class="text-center">${celdaLect(res, extra)}</td>
+          </tr>`).join("");
+      }).join("");
+
+      // 2. Mantenimiento (ECTM) por matrícula y motor
+      const ultimo = res => res ? `${_fmtNum(res.ult.n)}<br><span style="color:var(--text-muted); font-size:11px;">${esc(res.ult.t.fecha ? res.ult.t.fecha.split("-").reverse().join("/") : "")} · POV ${esc(res.ult.t.pov)}</span>` : "—";
+      ectmBody.innerHTML = mats.map(mat => {
+        const lista = tramos.filter(t => (t.material || "SIN MATERIAL") === mat);
+        const regs = [...new Set(lista.map(t => t.aircraft || "SIN MATRÍCULA"))].sort();
+        const bloques = regs.map(reg => {
+          const deReg = lista.filter(t => (t.aircraft || "SIN MATRÍCULA") === reg);
+          const filas = EST_ECTM.map(([c, nom]) => {
+            const L = leer(deReg, c), R = leer(deReg, c + "_r");
+            return { nom, L, R, rl: _resumenLecturas(L.lect), rr: _resumenLecturas(R.lect) };
+          }).filter(f => f.rl || f.rr || f.L.sinLeer || f.R.sinLeer);
+          return { reg, filas };
+        }).filter(b => b.filas.length);
+        const total = bloques.reduce((s, b) => s + b.filas.length, 0);
+        if (!total) return `<tr><td><span class="mat-tag">${esc(mat)}</span></td><td colspan="11" style="color:var(--text-muted);">Sin lecturas de motor en el período.</td></tr>`;
+        let primeraMat = true;
+        return bloques.map(b => b.filas.map((f, i) => {
+          const sl = [f.L.sinLeer ? `L: ${f.L.sinLeer} sin leer` : "", f.R.sinLeer ? `R: ${f.R.sinLeer} sin leer` : ""].filter(Boolean).join(" · ");
+          const fila = `
+          <tr>
+            ${primeraMat ? `<td rowspan="${total}"><span class="mat-tag">${esc(mat)}</span></td>` : ""}
+            ${i === 0 ? `<td rowspan="${b.filas.length}"><strong>${esc(b.reg)}</strong></td>` : ""}
+            <td><strong>${f.nom}</strong></td>
+            <td class="text-center"><strong>${_fmtNum(f.rl && f.rl.prom)}</strong></td>
+            <td class="text-center">${_fmtNum(f.rl && f.rl.min)}</td>
+            <td class="text-center">${_fmtNum(f.rl && f.rl.max)}</td>
+            <td class="text-center">${ultimo(f.rl)}</td>
+            <td class="text-center"><strong>${_fmtNum(f.rr && f.rr.prom)}</strong></td>
+            <td class="text-center">${_fmtNum(f.rr && f.rr.min)}</td>
+            <td class="text-center">${_fmtNum(f.rr && f.rr.max)}</td>
+            <td class="text-center">${ultimo(f.rr)}</td>
+            <td class="text-center">${f.rl ? f.rl.n : 0} / ${f.rr ? f.rr.n : 0}${sl ? `<br><span style="color:var(--text-muted); font-size:11px;">${sl}</span>` : ""}</td>
+          </tr>`;
+          primeraMat = false;
+          return fila;
+        }).join("")).join("");
+      }).join("");
     }
 
     /* =========================================================================
@@ -3410,6 +3786,7 @@
       setInterval(() => { if (useLiveClock) renderDashboard(); }, 30000);
 
       renderDashboard();
+      sincronizarAlAbrir();
     });
   </script>
 </body>
