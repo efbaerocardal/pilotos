@@ -676,7 +676,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.04";  // 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.07";  // 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -1152,11 +1152,17 @@
         const r90 = st.recent90d.perMaterial[material];
         const fullDayBlock = getCrewBlocks().find(a => a.pilotIni === pilot.ini && a.startMs <= dayStart && a.endMs >= dayEnd);
         const otro = getAllCombinedOps().find(o => o.id !== ignoreId && o.estado !== "CANCELADO" && [o.picIni, o.sicIni, o.refIni].includes(pilot.ini) && o.date === dateISO);
+        // Con hora de despegue y sin hora de término: también descanso y próximo despegue permitido.
+        const rDespegue = (startMs != null && !isNaN(startMs)) ? validarAsignacion(pilot, material, startMs, {
+          rol: roleType === "PIC" ? "PIC" : "SIC", ignorarPov,
+          vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
+        }) : null;
         if (st.quals.expiredClassAGlobal.length) res = { status: "RED", blocked: true, reason: `${st.quals.expiredClassAGlobal[0].label} vencido` };
         else if (st.quals.expiredTypeRatingMaterials.includes(material)) res = { status: "RED", blocked: true, reason: `Type Rating ${material} vencido` };
         else if (r90 && r90.status === "RED") res = { status: "RED", blocked: true, reason: `Experiencia reciente ${material} incompleta` };
         else if (fullDayBlock) res = { status: "RED", blocked: true, reason: `${fullDayBlock.type}${fullDayBlock.note ? ": " + fullDayBlock.note : ""}` };
         else if (st.consec.isBlocked) res = { status: "RED", blocked: true, reason: st.consec.blockReason };
+        else if (rDespegue && rDespegue.errors.length) res = { status: "RED", blocked: true, reason: rDespegue.errors[0], all: rDespegue.errors };
         else if (esDiaLibre(getDiasLibresStore(), pilot.ini, dateISO)) res = { status: "YELLOW", blocked: false, reason: "Día libre 12x2 (part-time)" };
         else if (otro) res = { status: "YELLOW", blocked: false, reason: `Asignado a POV ${otro.pov} el mismo día` };
         else res = { status: "GREEN", blocked: false, reason: "Disponible" };
@@ -1567,6 +1573,13 @@
     /* =========================================================================
        6. PARSEO DE RUTA Y PERSISTENCIA
        ========================================================================= */
+    // Códigos OACI escritos pegados en la ruta (SCELSCFASCEL) se separan con guion
+    // (SCEL-SCFA-SCEL). Solo se cortan seguidillas de 8, 12, 16… letras; todo lo
+    // demás queda exactamente como se escribió.
+    function separarOaciPegados(ruta) {
+      return String(ruta || "").replace(/\b(?:[A-Z]{4}){2,}\b/g, m => m.match(/.{4}/g).join("-"));
+    }
+
     function parseRouteToLegs(routeStr, dateISO, existingLegs = []) {
       const cleaned = (routeStr || "").toUpperCase().trim();
       const codes = cleaned ? cleaned.split(/[\s\-\/>]+/).filter(Boolean) : [];
@@ -1877,7 +1890,7 @@
       } else if (field === "picIni" || field === "sicIni" || field === "refIni") {
         q[field] = val;
       } else if (field === "route") {
-        q.route = val.toUpperCase().trim();
+        q.route = separarOaciPegados(val.toUpperCase().trim());
         q.legs = parseRouteToLegs(q.route, q.date, q.legs);
         recalculateFlightTimesFromLegs(q);
         if (q.material) applyAutoAircraftSelection(q, null);
@@ -2170,7 +2183,7 @@
         }
         applyAutoAircraftSelection(draft, draft.id);
       } else if (field === "route") {
-        draft.route = val.toUpperCase().trim();
+        draft.route = separarOaciPegados(val.toUpperCase().trim());
         draft.legs = parseRouteToLegs(draft.route, draft.date, draft.legs);
         recalculateFlightTimesFromLegs(draft);
         sanitizeAndEvaluateCopyResources(draft);
@@ -3324,7 +3337,7 @@
         recalculateFlightTimesFromLegs(updated);
         if (updated.material) applyAutoAircraftSelection(updated, updated.id);
       } else if (field === "route") {
-        updated.route = val.toUpperCase().trim();
+        updated.route = separarOaciPegados(val.toUpperCase().trim());
         updated.legs = parseRouteToLegs(updated.route, updated.date, updated.legs);
         recalculateFlightTimesFromLegs(updated);
       } else if (field === "material") {
@@ -3790,6 +3803,45 @@
         _actualizandoParte = false;
         botones.forEach(b => { b.disabled = false; if (b.dataset.texto) b.textContent = b.dataset.texto; });
       }
+    }
+
+    /* =========================================================================
+       SINCRONIZACIÓN AL ABRIR: Drive (00_POV) y luego el parte diario.
+       Con sesión de Google vigente en esta pestaña (recarga, o al venir desde
+       el Dashboard) no abre ninguna ventana. Sin sesión, y solo si este equipo
+       ya autorizó antes, pide el permiso sin elegir cuenta (Drive y correo si
+       el correo ya estaba autorizado). Si el navegador bloquea la ventana de
+       Google, deja un aviso para usar los botones, que funcionan igual que
+       antes. Nunca muestra alertas.
+       ========================================================================= */
+    function esperarGoogleIdentity(maxMs) {
+      return new Promise(resolve => {
+        const inicio = Date.now();
+        (function revisar() {
+          if (typeof google !== "undefined" && google.accounts && google.accounts.oauth2) return resolve(true);
+          if (Date.now() - inicio >= maxMs) return resolve(false);
+          setTimeout(revisar, 200);
+        })();
+      });
+    }
+
+    function conPlazo(promesa, ms) {
+      return Promise.race([promesa, new Promise((_, rej) => setTimeout(() => rej(new Error("sin respuesta de Google")), ms))]);
+    }
+
+    async function sincronizarAlAbrir() {
+      const lbl = document.getElementById("syncStatus");
+      let token = tokenEnCache(STORAGE.TOKEN, STORAGE.TOKEN_EXP);
+      if (!token && localStorage.getItem(STORAGE.HAS_AUTH) === "1" && await esperarGoogleIdentity(8000)) {
+        try {
+          if (localStorage.getItem(STORAGE.GMAIL_AUTH) === "1") await conPlazo(getGmailAccessToken(true), 20000);
+          else await conPlazo(getDriveAccessToken(false), 20000);
+        } catch (e) { console.warn("Drive · permiso al abrir", e.message); }
+        token = tokenEnCache(STORAGE.TOKEN, STORAGE.TOKEN_EXP);
+      }
+      if (token) await syncDriveAll(true);
+      else lbl.textContent = "Drive sin conectar · pulse «Sincronizar Drive»";
+      await actualizarParteDiario({ silencioso: true });
     }
 
     /* ---- Respaldo: leer el PDF del parte diario impreso desde Gmail ---- */
@@ -4289,8 +4341,8 @@
       document.getElementById("anchorDateInput").value = anchorDate;
       quickFormState = createDefaultQuickDraft(anchorDate);
       renderAll();
-      // Sin ventanas: solo usa permisos ya otorgados en esta sesión del navegador.
-      setTimeout(() => actualizarParteDiario({ silencioso: true }), 1500);
+      // Al abrir: sincroniza con Drive y después busca el parte (ver sincronizarAlAbrir).
+      setTimeout(() => sincronizarAlAbrir(), 1500);
       setInterval(() => actualizarParteDiario({ silencioso: true }), 30 * 60000);
     });
   </script>
