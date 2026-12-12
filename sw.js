@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerocardal-pwa-v11';
+const CACHE_NAME = 'aerocardal-pwa-v235';
 
 // Imprescindible: si falla, la instalación falla (así no queda una app "offline" rota)
 const CRITICAL = ['./index.html'];
