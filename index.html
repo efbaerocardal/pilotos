@@ -353,6 +353,11 @@ OPCIÓN 1: SWITCH SEGMENTADO ESTILO EFB / iOS (PÍLDORAS AGRUPADAS)
 .segmented-group-pnp {
   flex: 3;
 }
+.segmented-group-rv {
+  flex: 3;
+}
+.grid-3.grid-tramo-fin { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.8fr); }
+@media (max-width: 600px) { .grid-3.grid-tramo-fin { grid-template-columns: minmax(0, 1fr); } }
 .segmented-btn {
   flex: 1;
   height: 38px;
@@ -610,7 +615,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.35 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.37 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1413,7 +1418,7 @@ function aplicarEstadoCierre() {
         if (badge) {
             badge.innerHTML = vueloCerrado
                 ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.35 · TEST DICIEMBRE';
+                : '<span class="version-dot"></span>v2.37 · TEST DICIEMBRE';
         }
     }
 
@@ -1615,6 +1620,18 @@ async function accionGuardar() {
     mostrarCargando("Guardando progreso en Drive...");
     try { 
         let pov = val('m_pov'); let folderId = await getOrCreateFolder(pov); let file = await findFileInFolder('Progreso.json', folderId); 
+        if (file && !vueloCerrado) {
+            let resNube = await fetchWithAuth(`${DRIVE_API_URL}/${file.id}?alt=media&supportsAllDrives=true`);
+            if (!resNube.ok) throw new Error("No se pudo revisar el estado del vuelo en Drive. No se guardó.");
+            let nube = await resNube.json();
+            if (nube.globals && (nube.globals.vuelo_cerrado === true || nube.globals.vuelo_cerrado === "true")) {
+                let pwd = prompt(`⚠️ El P.O.V. ${pov} está CERRADO Y DESPACHADO en Drive.\n\nSi guardas, el cierre se reemplaza por esta versión abierta.\nSolo continúa si reabriste el vuelo con contraseña: ingrésala para guardar.\n\nCancela y usa 📂 Cargar para ver la versión cerrada.`);
+                if (pwd !== PASSWORD_REAPERTURA) {
+                    if (pwd !== null && pwd !== "") alert("❌ Contraseña incorrecta. No se guardó.");
+                    return;
+                }
+            }
+        }
         let dataBlob = new Blob([getAllData()], { type: "application/json" }); await uploadFileRaw(dataBlob, 'Progreso.json', folderId, file ? file.id : null); 
         haSidoGuardado = true;
         autoSave();
@@ -2233,9 +2250,8 @@ return `<details class="card" id="leg_card_${id}" open>
 </div></details>
 <input type="hidden" id="m_t${id}_horo_diff"><input type="hidden" id="m_t${id}_block_diff"><input type="hidden" id="m_t${id}_air_diff">
 <hr class="divider">
-<div class="grid-3">
+<div class="grid-3 grid-tramo-fin">
     <div class="form-group"><label>FOLIO BIT</label><input type="text" enterkeyhint="next" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
-    <div class="form-group"><label>Notas</label><input type="text" enterkeyhint="next" id="m_t${id}_winds" oninput="triggerUpdate()"></div>
     <div class="form-group"><label>Aterrizaje / APP</label>
         <div class="segmented-row">
             <div class="segmented-group segmented-group-dn" id="seg_dn_${id}" role="group" aria-label="Aterrizaje">
@@ -2249,7 +2265,22 @@ return `<details class="card" id="leg_card_${id}" open>
             </div>
         </div>
     </div>
+    <div class="form-group"><label>Reglas de vuelo</label>
+        <div class="segmented-row" style="align-items:center; flex-wrap:wrap; row-gap:8px;">
+            <div class="segmented-group segmented-group-rv" id="seg_rv_${id}" role="group" aria-label="Reglas de vuelo" style="min-width:190px;">
+                <label class="segmented-btn"><input type="radio" name="rv_${id}" id="m_t${id}_rv_ifr" value="IFR" onchange="triggerUpdate()"><span>IFR</span></label>
+                <label class="segmented-btn"><input type="radio" name="rv_${id}" id="m_t${id}_rv_vfr" value="VFR" onchange="triggerUpdate()"><span>VFR</span></label>
+                <label class="segmented-btn"><input type="radio" name="rv_${id}" id="m_t${id}_rv_mix" value="MIX" onchange="triggerUpdate()"><span>MIX</span></label>
+            </div>
+            <div id="ui_t${id}_rv_mix_box" data-show="flex" style="display:none; align-items:center; gap:6px;">
+                <label style="margin:0; font-size:0.78rem; font-weight:bold;">VFR</label><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_vfr" oninput="formatTime(this)" onblur="validateTime(this)" style="width:100px;">
+            </div>
+        </div>
+        <div id="ui_t${id}_rv_ifr_line" style="display:none; margin-top:6px; font-size:0.85rem; color:var(--text-muted);">IFR: <strong id="ui_t${id}_ifr_calc" style="color:var(--text-main);">--:--</strong></div>
+        <div id="ui_t${id}_rv_warn" style="font-size:0.74rem; color:var(--danger); margin-top:4px; font-weight:700;"></div>
+    </div>
 </div>
+<div class="form-group"><label>Notas</label><input type="text" enterkeyhint="next" id="m_t${id}_winds" oninput="triggerUpdate()"></div>
 </div></details>`;
 }
 
@@ -2771,6 +2802,30 @@ folioTableHtml += `<tr style="background:var(--overlay-bg); font-weight:bold; bo
 </tr></tbody></table>`;
 if(el('ui_resumen_diario')) el('ui_resumen_diario').innerHTML = folioTableHtml;
 
+const decStr = n => n.toFixed(1).replace('.', ',');
+legDetails.forEach(l => {
+    const rv = el(`m_t${l.id}_rv_ifr`)?.checked ? 'IFR' : el(`m_t${l.id}_rv_vfr`)?.checked ? 'VFR' : el(`m_t${l.id}_rv_mix`)?.checked ? 'MIX' : '';
+    const box = el(`ui_t${l.id}_rv_mix_box`); if (box) box.style.display = rv === 'MIX' ? (box.dataset.show || '') : 'none';
+    const ifrLine = el(`ui_t${l.id}_rv_ifr_line`); if (ifrLine) ifrLine.style.display = rv === 'MIX' ? '' : 'none';
+    let vfr = null, ifr = null, warn = '';
+    if (rv && l.bDiff > 0) {
+        if (rv === 'IFR') { vfr = 0; ifr = l.bDiff; }
+        else if (rv === 'VFR') { vfr = l.bDiff; ifr = 0; }
+        else {
+            const v = timeToMins(val(`m_t${l.id}_vfr`));
+            if (v !== null && v > l.bDiff) warn = `⚠️ El VFR (${minsToTime(v)}) supera el block time del tramo (${minsToTime(l.bDiff)})`;
+            else if (v !== null) { vfr = v; ifr = l.bDiff - v; }
+        }
+    }
+    l.rvWarn = warn;
+    if (vfr !== null) {
+        const bDec = Number(formatDec(l.bDiff / 60)), vDec = Number(formatDec(vfr / 60));
+        l.vfrStr = `${minsToTime(vfr)} (${decStr(vDec)})`;
+        l.ifrStr = `${minsToTime(ifr)} (${decStr(Math.round((bDec - vDec) * 10) / 10)})`;
+    } else { l.vfrStr = '--:--'; l.ifrStr = '--:--'; }
+    setTxt(`ui_t${l.id}_ifr_calc`, l.ifrStr);
+    setTxt(`ui_t${l.id}_rv_warn`, warn);
+});
 let bitacoraHtml = `<table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
 <thead><tr style="background:var(--overlay-bg); border-bottom:1px solid var(--border-color);"><th style="padding:6px; text-align:left; color:var(--text-muted); border-right:1px solid var(--border-color);">PARÁMETRO</th>`;
 legDetails.forEach((_, i) => { bitacoraHtml += `<th style="padding:6px; color:var(--accent); border-right:1px solid var(--border-color);">TRAMO ${i+1}</th>`; });
@@ -2778,8 +2833,8 @@ bitacoraHtml += `</tr></thead><tbody>`;
 
 const bitRows = [
     { label: 'FECHA', key: l => formatDatePdf(l.date) },
-    { label: 'CAPITAN', key: l => picIni || '--' },
-    { label: 'FO', key: l => [sicIni, sic2Ini].filter(Boolean).join('/') || '--' },
+    { label: 'PF', key: l => (l.pf || '').toUpperCase() || '--' },
+    { label: 'PM', key: l => (l.pm || '').toUpperCase() || '--' },
     { label: 'DESDE', key: l => l.desde },
     { label: 'DESTINO', key: l => l.dest },
     { label: 'AIR ON', key: l => l.tOn || '--:--' },
@@ -2787,7 +2842,9 @@ const bitRows = [
     { label: 'AIRTIME', key: l => l.aDiff > 0 ? minsToTime(l.aDiff) : '--:--' },
     { label: 'BLOCK IN', key: l => l.tIn || '--:--' },
     { label: 'BLOCK OUT', key: l => l.tOut || '--:--' },
-    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? minsToTime(l.bDiff) : '--:--' }
+    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? `${minsToTime(l.bDiff)} (${formatDec(l.bDiff/60).replace('.', ',')})` : '--:--' },
+    { label: 'BLOCK VFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.vfrStr },
+    { label: 'BLOCK IFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.ifrStr }
 ];
 
 bitRows.forEach(row => {
