@@ -402,15 +402,19 @@ function buildDefaultQualsForPilot(pilot) {
   pilot.hab.forEach(mat => {
     items.push({
       key: `TR_${mat}`,
-      label: `Type Rating ${mat}`,
+      label: mat === "PC-12" ? "Curso de PC-12" : `Type Rating ${mat}`,
       material: mat,
       category: "A",
       applies: true,
       examDate: subMonthsISO(3),
       expiryDate: addMonthsISO(9),
-      notes: `Habilitación de Tipo ${mat}`
+      notes: mat === "PC-12" ? "Curso de PC-12" : `Habilitación de Tipo ${mat}`
     });
   });
+  items.push(
+    { key: "MONO_TERRESTRE", label: "Monomotor terrestre", category: "B", applies: false, examDate: "", expiryDate: "", notes: "Habilitación de Clase" },
+    { key: "MULTI_TERRESTRE", label: "Multimotor terrestre", category: "B", applies: false, examDate: "", expiryDate: "", notes: "Habilitación de Clase" }
+  );
   return items;
 }
 
@@ -448,6 +452,18 @@ function getQualificationsStore() {
     const antes = store[p.ini].length;
     store[p.ini] = store[p.ini].filter(q => !q.key || !q.key.startsWith("TR_") || p.hab.includes(q.material || q.key.slice(3)));
     if (store[p.ini].length !== antes) changed = true;
+    // Habilitaciones de clase agregadas después: se suman al final, desmarcadas.
+    ["MONO_TERRESTRE", "MULTI_TERRESTRE"].forEach(k => {
+      if (!store[p.ini].some(q => q.key === k)) {
+        const def = buildDefaultQualsForPilot(p).find(q => q.key === k);
+        if (def) { store[p.ini].push(def); changed = true; }
+      }
+    });
+    // El PC-12 no tiene Type Rating: se conserva la clave TR_PC-12 (y con ella
+    // sus fechas y el bloqueo del material) y solo cambia el nombre visible.
+    store[p.ini].forEach(q => {
+      if (q.key === "TR_PC-12" && q.label !== "Curso de PC-12") { q.label = "Curso de PC-12"; changed = true; }
+    });
   });
 
   if (changed) localStorage.setItem(KEYS.QUALIFICATIONS, JSON.stringify(store));
