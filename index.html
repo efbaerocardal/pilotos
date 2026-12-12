@@ -497,7 +497,7 @@ ESTILOS DE IMPRESIÓN NATIVA Y PDF (SIEMPRE BLANCO Y NEGRO)
 #print-layout * { color: #000000 !important; -webkit-text-fill-color: #000000 !important; -webkit-font-smoothing: none !important; text-rendering: geometricPrecision !important; opacity: 1 !important; text-transform: uppercase !important; }
 #print-layout table, #print-layout td, #print-layout th { border-color: black !important; box-sizing: border-box; }
 
-.pdf-page { background: white; width: 100%; box-sizing: border-box; }
+.pdf-page { background: white; width: 100%; box-sizing: border-box; -webkit-text-size-adjust: none; text-size-adjust: none; }
 .print-table { width: 100%; border-collapse: collapse; border: 1px solid black; margin-bottom: 6px; page-break-inside: avoid; break-inside: avoid; table-layout: fixed; }
 .print-table th, .print-table td, .tramo-grid td { border: 1px solid black; padding: 3px 5px; vertical-align: middle; font-size: 9px; }
 .col-fecha { width: 23%; }
@@ -610,7 +610,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.34a · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.35 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1413,7 +1413,7 @@ function aplicarEstadoCierre() {
         if (badge) {
             badge.innerHTML = vueloCerrado
                 ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.34a · TEST DICIEMBRE';
+                : '<span class="version-dot"></span>v2.35 · TEST DICIEMBRE';
         }
     }
 
@@ -1676,7 +1676,12 @@ async function generarPdfSilencioso(selector) {
         html2canvas: { scale: 1.5, useCORS: true, logging: false, x: -20, scrollX: 0, width: 840, windowWidth: 800, letterRendering: true },
         jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }
     };
-    let worker = html2pdf().set(opt).from(pages[0]).toPdf();
+    let worker = html2pdf().set(opt).then(function () {
+        // html2pdf corta el canvas en hojas segun el ancho del canvas (width 840), pero calcula
+        // los saltos (avoid) con el ancho del contenedor (205.9 mm). Se iguala la altura de hoja
+        // para que el espaciador caiga donde ocurre el corte real y no parta filas.
+        this.prop.pageSize.inner.px.height = Math.floor(opt.html2canvas.width * opt.html2canvas.scale * this.prop.pageSize.inner.ratio) / opt.html2canvas.scale;
+    }).from(pages[0]).toPdf();
     for (let i = 1; i < pages.length; i++) {
         worker = worker.get('pdf').then(pdf => { pdf.addPage(); }).from(pages[i]).toContainer().toCanvas().toPdf();
     }
@@ -2965,7 +2970,7 @@ folioGroups.forEach(group => {
     absIndex += group.legs.length;
 
     let summaryHtml = `<table class="print-table" style="margin-top:0; border-top:none; text-transform:uppercase; table-layout: fixed; width: 100%;">
-        <tr><td colspan="${13 + (hasSic2 ? 1 : 0)}" class="summary-title-pdf"><b>CONSOLIDADO HOJA ${group.folioNum}</b></td></tr>
+        <tr><td colspan="${13 + pfCols}" class="summary-title-pdf"><b>CONSOLIDADO HOJA ${group.folioNum}</b></td></tr>
         <tr class="gray-bg compact-th">
         <td rowspan="2" style="width:9%; vertical-align:middle;" class="text-center"><b>FECHA</b></td>
         <td rowspan="2" style="width:4%; vertical-align:middle;" class="text-center"><b>PAX</b></td>
