@@ -331,7 +331,7 @@
       .table-header-bar { gap: 8px; }
       .table-header-bar h2 { font-size: 12.5px; }
       .table-header-bar > div:not(.titulo-plegable) { width: 100%; }
-      #searchPilotInput, #filter90dStatus, #search90dPilot, #qualPilotSelect, #valPilot, #valMaterial { width: 100% !important; }
+      #searchPilotInput, #filter90dStatus, #search90dPilot, #qualPilotSelect, #recPilotSelect, #valPilot, #valMaterial { width: 100% !important; }
       .qual-grid { grid-template-columns: 1fr; }
       .modal-backdrop { padding: 8px; }
       .modal-card { padding: 12px; max-height: 94vh; }
@@ -528,6 +528,12 @@
         <button class="mod-tab" data-tab="TAB_QUALS" onclick="switchModuleTab('TAB_QUALS', this)">
           🪪 Habilitaciones <span class="tab-badge tab-badge-ok" id="badgeTabQuals">OK</span>
         </button>
+        <button class="mod-tab" data-tab="TAB_RECURRENT" onclick="switchModuleTab('TAB_RECURRENT', this)">
+          🖥️ Recurrent Simulador <span class="tab-badge tab-badge-ok" id="badgeTabRecurrent">OK</span>
+        </button>
+        <button class="mod-tab" data-tab="TAB_SEGUROS" onclick="switchModuleTab('TAB_SEGUROS', this)">
+          🛡️ Seguros <span class="tab-badge tab-badge-ok" id="badgeTabSeguros">OK</span>
+        </button>
         <button class="mod-tab" data-tab="TAB_CONSEC" onclick="switchModuleTab('TAB_CONSEC', this)">
           📅 Jornadas Consecutivas (Ley 20.321) <span class="tab-badge tab-badge-ok" id="badgeTabConsec">5x2</span>
         </button>
@@ -675,6 +681,78 @@
         </div>
         <div id="qualPilotSummaryHeader" style="margin-bottom:10px;"></div>
         <div class="qual-grid" id="qualCardsGrid"></div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3B: PESTAÑA RECURRENT EN SIMULADOR
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_RECURRENT" data-plegable="recurrent_simulador" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🖥️ RECURRENT EN SIMULADOR Y VENCIMIENTOS DE TRIPULACIÓN</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:11px; color:var(--text-muted); font-weight:700;">Alerta anticipada (días):</label>
+            <input type="number" id="recAlertThresholdInput" min="1" max="180" value="30" style="width:72px; padding:5px 8px;" onchange="updateRecurrentThreshold(this.value)" />
+            <label for="recPilotSelect" style="font-size:11px; color:var(--text-muted); font-weight:700;">Piloto:</label>
+            <select id="recPilotSelect" style="width:230px; padding:5px 10px;" onchange="renderRecurrentTab()"></select>
+            <button class="btn btn-sm btn-blue" onclick="openRecurrentOverviewModal()">📋 Matriz Global Flota</button>
+          </div>
+        </div>
+        <div class="info-banner" data-plegable="criterios_recurrent">
+          <div class="info-head"><span>ℹ️ Criterio: recurrent en simulador por material</span></div>
+          <div class="info-body">
+            <strong>Materiales:</strong> <code>L-410</code>, <code>PC-12</code>, <code>PC-24</code> y <code>G-150</code>. El <code>D-228</code> no se controla en esta pestaña. Cada piloto tiene una tarjeta por cada uno de esos materiales que vuela.<br>
+            <strong>Control informativo:</strong> un recurrent vencido, por vencer o sin fecha genera alerta en esta pestaña, pero no bloquea la disponibilidad en el Control Operacional.
+          </div>
+        </div>
+        <div id="recPilotSummaryHeader" style="margin-bottom:10px;"></div>
+        <div class="qual-grid" id="recCardsGrid"></div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3C: PESTAÑA SEGUROS (REQUISITOS DE PÓLIZA POR MATERIAL)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_SEGUROS" data-plegable="seguros" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🛡️ SEGUROS — REQUISITOS DE PÓLIZA POR MATERIAL Y CUMPLIMIENTO DE TRIPULACIÓN</h2>
+        </div>
+        <div class="info-banner" data-plegable="criterios_seguros">
+          <div class="info-head"><span>ℹ️ Criterio: horas del piloto contra las horas mínimas de cada póliza</span></div>
+          <div class="info-body">
+            <strong>Horas del piloto:</strong> horas iniciales cargadas a la fecha de corte, más las horas de bloque (calzos fuera a calzos dentro) de cada vuelo posterior a esa fecha en que figura como PIC, SIC o refuerzo. Sin fecha de corte no se suma ningún vuelo.<br>
+            <strong>Tipo de motor:</strong> <code>L-410</code>, <code>D-228</code> y <code>PC-12</code> suman a Turbohélice; <code>PC-24</code> y <code>G-150</code> suman a Jet; todos salvo el <code>PC-12</code> suman a Multimotor. Los vuelos en A109 solo suman a las horas totales.<br>
+            <strong>Requisitos:</strong> un requisito en blanco no se exige. Control informativo: no bloquea la disponibilidad ni la asignación. La tabla de cumplimiento sigue el filtro de material de arriba.
+          </div>
+        </div>
+
+        <div class="sub-seccion" data-plegable="seguros_requisitos">
+        <div class="section-label"><span>REQUISITOS DE CADA PÓLIZA (HORAS MÍNIMAS)</span></div>
+        <div class="table-scroll" style="margin-bottom:16px;">
+          <table>
+            <thead><tr><th>MATERIAL</th><th>ROL</th><th>HORAS TOTALES</th><th>EN EL TIPO</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th></tr></thead>
+            <tbody id="segReqBody"></tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="sub-seccion" data-plegable="seguros_cumplimiento">
+        <div class="section-label"><span>CUMPLIMIENTO POR MATERIAL</span><span id="segCumplCount"></span></div>
+        <div class="table-scroll" style="margin-bottom:16px;">
+          <table>
+            <thead><tr><th>PILOTO</th><th>MATERIAL</th><th>ROL</th><th>HORAS TOTALES</th><th>EN EL TIPO</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th><th>PÓLIZA PIC</th><th>PÓLIZA SIC</th></tr></thead>
+            <tbody id="segCumplBody"></tbody>
+          </table>
+        </div>
+        </div>
+
+        <div class="sub-seccion" data-plegable="seguros_horas">
+        <div class="section-label"><span>HORAS INICIALES DE CADA PILOTO (A LA FECHA DE CORTE)</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>PILOTO</th><th>FECHA DE CORTE</th><th>TOTALES</th><th>L-410</th><th>D-228</th><th>PC-12</th><th>PC-24</th><th>G-150</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th><th>SUMADO DESDE POV</th></tr></thead>
+            <tbody id="segHorasBody"></tbody>
+          </table>
+        </div>
+        </div>
       </div>
 
       <!-- ===================================================================
@@ -987,6 +1065,17 @@
     </div>
   </div>
 
+  <!-- MODAL: MATRIZ GLOBAL RECURRENT SIMULADOR -->
+  <div class="modal-backdrop" id="modalRecurrentMatrix">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📋 Matriz Global de Recurrent en Simulador — Toda la Tripulación</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalRecurrentMatrix')">✕</button>
+      </div>
+      <div class="table-scroll" id="recurrentMatrixBody"></div>
+    </div>
+  </div>
+
   <!-- MODAL: INFORME EXCESO 96 HORAS -->
   <div class="modal-backdrop" id="modalExcess96">
     <div class="modal-card">
@@ -1111,7 +1200,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.0.2";   // 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.0.4";   // 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1511,6 +1600,15 @@
           const sharedQuals = await readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json");
           if (sharedQuals && typeof sharedQuals === "object") saveQualificationsStore(sharedQuals);
 
+          const sharedRecurrent = await readOpsConfigJson(headers, opsConfigFolderId, RECURRENT_ARCHIVO);
+          if (sharedRecurrent && typeof sharedRecurrent === "object" && !Array.isArray(sharedRecurrent)) saveRecurrentStore(sharedRecurrent);
+
+          const sharedSegReq = await readOpsConfigJson(headers, opsConfigFolderId, SEG_REQ_ARCHIVO);
+          if (sharedSegReq && typeof sharedSegReq === "object" && !Array.isArray(sharedSegReq)) persist(SEG_REQ_KEY, sharedSegReq);
+
+          const sharedSegHoras = await readOpsConfigJson(headers, opsConfigFolderId, SEG_HORAS_ARCHIVO);
+          if (sharedSegHoras && typeof sharedSegHoras === "object" && !Array.isArray(sharedSegHoras)) persist(SEG_HORAS_KEY, sharedSegHoras);
+
           const sharedLibres = await readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json");
           if (sharedLibres && typeof sharedLibres === "object" && !Array.isArray(sharedLibres)) persist(KEYS.DIAS_LIBRES, sharedLibres);
 
@@ -1582,7 +1680,7 @@
       activeModuleTab = tabId;
       document.querySelectorAll(".mod-tab").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
-      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_CONSEC", "TAB_LIBRES"].forEach(id => {
+      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_RECURRENT", "TAB_SEGUROS", "TAB_CONSEC", "TAB_LIBRES"].forEach(id => {
         const el = document.getElementById(`view_${id}`);
         if (el) el.style.display = (id === tabId) ? "block" : "none";
       });
@@ -1848,6 +1946,8 @@
       renderSidebarActivities(evalMs);
       if (activeModuleTab === "TAB_90D") renderRecent90dTab(allEvaluated);
       if (activeModuleTab === "TAB_QUALS") renderQualificationsTab();
+      if (activeModuleTab === "TAB_RECURRENT") renderRecurrentTab();
+      if (activeModuleTab === "TAB_SEGUROS") renderSegurosTab();
       if (activeModuleTab === "TAB_CONSEC") renderConsecutiveDaysTab(allEvaluated);
       if (activeModuleTab === "TAB_LIBRES") renderLibresTab();
     }
@@ -1866,6 +1966,33 @@
       if (expQ > 0) { bQ.className = "tab-badge tab-badge-err"; bQ.textContent = `${expQ} Venc.`; }
       else if (warnQ > 0) { bQ.className = "tab-badge tab-badge-warn"; bQ.textContent = `${warnQ} Alerta`; }
       else { bQ.className = "tab-badge tab-badge-ok"; bQ.textContent = "OK"; }
+
+      const bR = document.getElementById("badgeTabRecurrent");
+      const evalMsR = getEvalTimestampMs();
+      const evalR = PILOTOS_DB.map(p => evaluatePilotRecurrent(p, evalMsR)).flat().filter(i => i.applies);
+      const expR = evalR.filter(i => i.state === "EXPIRED").length;
+      const warnR = evalR.filter(i => i.state === "WARN").length;
+      const sinFechaR = evalR.filter(i => !i.expiryDate).length;
+      if (expR > 0) { bR.className = "tab-badge tab-badge-err"; bR.textContent = `${expR} Venc.`; }
+      else if (warnR > 0) { bR.className = "tab-badge tab-badge-warn"; bR.textContent = `${warnR} Alerta`; }
+      else if (sinFechaR > 0) { bR.className = "tab-badge tab-badge-warn"; bR.textContent = `${sinFechaR} Sin fecha`; }
+      else { bR.className = "tab-badge tab-badge-ok"; bR.textContent = "OK"; }
+
+      // Seguros: cada piloto se compara con la póliza del rol que ejerce en cada material.
+      const bS = document.getElementById("badgeTabSeguros");
+      let segNoCumple = 0, segConReq = 0;
+      PILOTOS_DB.forEach(p => {
+        const mats = SEG_MATERIALES.filter(m => p.hab.includes(m));
+        if (!mats.length) return;
+        const h = horasSeguroPiloto(p);
+        mats.forEach(m => {
+          const ev = evaluarSeguro(m, isPilotPicForMaterial(p, m) ? "PIC" : "SIC", h);
+          if (ev.exigidos) { segConReq++; if (!ev.cumple) segNoCumple++; }
+        });
+      });
+      if (segNoCumple > 0) { bS.className = "tab-badge tab-badge-err"; bS.textContent = `${segNoCumple} No cumple`; }
+      else if (segConReq === 0) { bS.className = "tab-badge tab-badge-warn"; bS.textContent = "Sin datos"; }
+      else { bS.className = "tab-badge tab-badge-ok"; bS.textContent = "OK"; }
 
       const bC = document.getElementById("badgeTabConsec");
       const blkC = allEvaluated.filter(e => e.consec.isBlocked).length;
@@ -2159,6 +2286,403 @@
         </table>
       `;
       openModal("modalQualMatrix");
+    }
+
+    /* --- Pestaña Recurrent en Simulador ---
+       Control informativo: no entra en computePilotStatus ni bloquea a nadie.
+       Se guarda en este equipo y en _OPS_CONFIG/recurrent_simulador.json, con
+       la forma { INI: { MATERIAL: { applies, lastDate, expiryDate, notes } } }.
+       Ningún otro archivo ni app lee este archivo. */
+    const RECURRENT_MATERIALES = ["L-410", "PC-12", "PC-24", "G-150"];
+    const RECURRENT_KEY = "aerocardal_ops_v1_recurrent_sim";
+    const RECURRENT_ARCHIVO = "recurrent_simulador.json";
+
+    function getRecurrentStore() {
+      const s = cachedParse(RECURRENT_KEY, {});
+      return (s && typeof s === "object" && !Array.isArray(s)) ? s : {};
+    }
+    function saveRecurrentStore(store) { persist(RECURRENT_KEY, store); }
+
+    function evaluatePilotRecurrent(pilot, evalMs) {
+      const delPiloto = getRecurrentStore()[pilot.ini] || {};
+      const umbralDias = getOpsSettings().recurrentAlertDays || 30;
+      const evalDayStart = isoDateStartMs(msToLocalISODate(evalMs));
+      return RECURRENT_MATERIALES.filter(m => pilot.hab.includes(m)).map(mat => {
+        const r = delPiloto[mat] || {};
+        const item = {
+          material: mat,
+          label: `Recurrent ${mat}`,
+          applies: r.applies !== false,
+          lastDate: r.lastDate || "",
+          expiryDate: r.expiryDate || "",
+          notes: r.notes || ""
+        };
+        if (!item.applies) return { ...item, daysRemaining: null, state: "NA", stateLabel: "NO APLICA" };
+        if (!item.expiryDate) return { ...item, daysRemaining: null, state: "NODATE", stateLabel: "SIN FECHA" };
+        const daysRemaining = Math.floor((isoDateStartMs(item.expiryDate) - evalDayStart) / 86400000);
+        if (daysRemaining < 0) return { ...item, daysRemaining, state: "EXPIRED", stateLabel: `VENCIDO (hace ${Math.abs(daysRemaining)}d)` };
+        if (daysRemaining <= umbralDias) return { ...item, daysRemaining, state: "WARN", stateLabel: `POR VENCER (${daysRemaining}d)` };
+        return { ...item, daysRemaining, state: "OK", stateLabel: `VIGENTE (${daysRemaining}d)` };
+      });
+    }
+
+    function updateRecurrentThreshold(val) {
+      const num = Math.max(1, Math.min(365, parseInt(val, 10) || 30));
+      const settings = getOpsSettings();
+      settings.recurrentAlertDays = num;
+      saveOpsSettings(settings);
+      renderDashboard();
+    }
+
+    // Mismas tarjetas que Habilitaciones; "sin fecha" se pinta en amarillo
+    // para que un recurrent sin registrar no parezca vigente.
+    function claseTarjetaRec(item) {
+      return !item.applies ? "q-na" : (item.state === "EXPIRED" ? "q-expired" : ((item.state === "WARN" || item.state === "NODATE") ? "q-warn" : "q-ok"));
+    }
+    function clasePillRec(item) {
+      return !item.applies ? "st-na" : (item.state === "EXPIRED" ? "st-alert" : ((item.state === "WARN" || item.state === "NODATE") ? "st-warn" : "st-ok"));
+    }
+
+    function actualizarTarjetaRec(grid, item) {
+      const card = grid.querySelector(`.qual-card[data-mat="${item.material}"]`);
+      if (!card) return;
+      card.className = `qual-card ${claseTarjetaRec(item)}`;
+      const pill = card.querySelector(".status-pill");
+      if (pill) { pill.className = `status-pill ${clasePillRec(item)}`; pill.textContent = item.stateLabel; }
+      card.querySelectorAll("[data-depende-aplica]").forEach(el => {
+        el.style.opacity = item.applies ? "" : "0.45";
+        el.style.pointerEvents = item.applies ? "" : "none";
+      });
+      card.querySelectorAll("input[data-campo]").forEach(inp => {
+        const v = item[inp.dataset.campo] || "";
+        if (document.activeElement !== inp && inp.value !== v) inp.value = v;
+      });
+    }
+
+    function renderRecurrentTab() {
+      const evalMs = getEvalTimestampMs();
+      const pilotIni = document.getElementById("recPilotSelect").value || PILOTOS_DB[0].ini;
+      const pilot = PILOTOS_DB.find(p => p.ini === pilotIni) || PILOTOS_DB[0];
+      const items = evaluatePilotRecurrent(pilot, evalMs);
+      const umbral = document.getElementById("recAlertThresholdInput");
+      if (document.activeElement !== umbral) umbral.value = getOpsSettings().recurrentAlertDays || 30;
+
+      const aplican = items.filter(i => i.applies);
+      const mats = (estado) => aplican.filter(i => i.state === estado).map(i => i.material).join(", ");
+      const statusHtml = items.length === 0
+        ? `<span class="status-pill st-na">NO VUELA MATERIALES CON RECURRENT EN SIMULADOR</span>`
+        : (mats("EXPIRED")
+          ? `<span class="status-pill st-alert">RECURRENT VENCIDO: ${mats("EXPIRED")}</span>`
+          : (mats("WARN")
+            ? `<span class="status-pill st-warn">POR VENCER: ${mats("WARN")}</span>`
+            : (mats("NODATE")
+              ? `<span class="status-pill st-warn">SIN FECHA: ${mats("NODATE")}</span>`
+              : `<span class="status-pill st-ok">TODOS LOS RECURRENT VIGENTES</span>`)));
+
+      document.getElementById("recPilotSummaryHeader").innerHTML = `
+        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:14px; color:var(--texto-fuerte);">${esc(pilot.displayName)}</strong> · Licencia: ${esc(pilot.lic)} · RUT: ${esc(pilot.rut)}
+            <div style="color:var(--text-muted); font-size:11.5px; margin-top:4px;">✏️ Edite las fechas directamente en cada tarjeta. Los cambios se guardan solos y se comparten en Drive.</div>
+          </div>
+          <div>${statusHtml}</div>
+        </div>
+      `;
+
+      const grid = document.getElementById("recCardsGrid");
+      if (grid.dataset.piloto === pilot.ini && document.activeElement && grid.contains(document.activeElement)) {
+        items.forEach(item => actualizarTarjetaRec(grid, item));
+        return;
+      }
+      grid.dataset.piloto = pilot.ini;
+      if (items.length === 0) {
+        grid.innerHTML = `<div style="color:var(--text-muted); font-size:12px; padding:8px 2px;">${esc(pilot.displayName)} no vuela L-410, PC-12, PC-24 ni G-150.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(item => {
+        const atenuado = !item.applies ? "opacity:0.45; pointer-events:none;" : "";
+        const ini = escJs(pilot.ini), mat = escJs(item.material);
+        return `
+          <div class="qual-card ${claseTarjetaRec(item)}" data-mat="${esc(item.material)}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div>
+                <div style="font-weight:800; font-size:13px; color:var(--texto-fuerte);">${esc(item.label)}</div>
+                <span style="font-size:10px; color:var(--text-muted); font-weight:800;">SIMULADOR · INFORMATIVO</span>
+              </div>
+              <span class="status-pill ${clasePillRec(item)}">${esc(item.stateLabel)}</span>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--texto-2); cursor:pointer;">
+              <input type="checkbox" style="width:auto;" ${item.applies ? "checked" : ""} onchange="updateRecurrentField('${ini}', '${mat}', 'applies', this.checked)" />
+              Recurrent aplicable a este piloto
+            </label>
+            <div data-depende-aplica style="display:grid; grid-template-columns:1fr 1fr; gap:6px; ${atenuado}">
+              <div class="form-field">
+                <label>Último Recurrent</label>
+                <input type="date" data-campo="lastDate" value="${esc(item.lastDate)}" onchange="updateRecurrentField('${ini}', '${mat}', 'lastDate', this.value)" />
+              </div>
+              <div class="form-field">
+                <label>Fecha Vencimiento</label>
+                <input type="date" data-campo="expiryDate" value="${esc(item.expiryDate)}" onchange="updateRecurrentField('${ini}', '${mat}', 'expiryDate', this.value)" />
+              </div>
+            </div>
+            <div class="form-field" data-depende-aplica style="${atenuado}">
+              <label>Observaciones</label>
+              <input type="text" data-campo="notes" value="${esc(item.notes)}" placeholder="Observaciones..." onchange="updateRecurrentField('${ini}', '${mat}', 'notes', this.value)" />
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateRecurrentField(pilotIni, mat, field, val) {
+      const store = getRecurrentStore();
+      if (!store[pilotIni]) store[pilotIni] = {};
+      if (!store[pilotIni][mat]) store[pilotIni][mat] = { applies: true, lastDate: "", expiryDate: "", notes: "" };
+      store[pilotIni][mat][field] = val;
+      saveRecurrentStore(store);
+      renderDashboard();
+      await writeOpsConfigJson(RECURRENT_ARCHIVO, store);
+    }
+
+    function openRecurrentOverviewModal() {
+      const evalMs = getEvalTimestampMs();
+      const rows = [...PILOTOS_DB]
+        .filter(p => RECURRENT_MATERIALES.some(m => p.hab.includes(m)))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, "es"))
+        .map(p => {
+          const items = evaluatePilotRecurrent(p, evalMs);
+          const celda = (mat) => {
+            const item = items.find(x => x.material === mat);
+            if (!item) return `<span style="color:var(--text-muted);">—</span>`;
+            if (!item.applies) return `<span style="color:var(--text-muted);">N/A</span>`;
+            return `<span class="status-pill ${clasePillRec(item)}">${item.expiryDate ? esc(item.expiryDate) : "Sin fecha"}</span>`;
+          };
+          return `
+            <tr>
+              <td><strong>${p.displayName}</strong></td>
+              ${RECURRENT_MATERIALES.map(m => `<td>${celda(m)}</td>`).join("")}
+            </tr>
+          `;
+        }).join("");
+
+      document.getElementById("recurrentMatrixBody").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>PILOTO</th>
+              ${RECURRENT_MATERIALES.map(m => `<th>${m}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+      openModal("modalRecurrentMatrix");
+    }
+
+    /* --- Pestaña Seguros ---
+       Control informativo de las horas mínimas que exige la póliza de cada
+       material. No entra en computePilotStatus ni en validarAsignacion.
+       Archivos en _OPS_CONFIG (solo los usa este dashboard):
+         seguros_requisitos.json      { MATERIAL: { PIC: { total, tipo, turbohelice, jet, multimotor }, SIC: { ... } } }
+         seguros_horas_iniciales.json { INI: { fecha, total, tipo: { MATERIAL: horas }, turbohelice, jet, multimotor } }
+       Horas del piloto = iniciales + horas de bloque de los vuelos posteriores
+       a la fecha de corte en que figura en la tripulación. */
+    const SEG_MATERIALES = ["L-410", "D-228", "PC-12", "PC-24", "G-150"];
+    const SEG_MOTOR = {
+      "L-410": ["turbohelice", "multimotor"],
+      "D-228": ["turbohelice", "multimotor"],
+      "PC-12": ["turbohelice"],
+      "PC-24": ["jet", "multimotor"],
+      "G-150": ["jet", "multimotor"]
+    };
+    const SEG_CAMPOS = [
+      { k: "total", c: "totales" },
+      { k: "tipo", c: "en el tipo" },
+      { k: "turbohelice", c: "turbohélice" },
+      { k: "jet", c: "jet" },
+      { k: "multimotor", c: "multimotor" }
+    ];
+    const SEG_REQ_KEY = "aerocardal_ops_v1_seguros_req";
+    const SEG_HORAS_KEY = "aerocardal_ops_v1_seguros_horas";
+    const SEG_REQ_ARCHIVO = "seguros_requisitos.json";
+    const SEG_HORAS_ARCHIVO = "seguros_horas_iniciales.json";
+
+    // Al confirmar un valor con Tab, Chrome dispara "change" con el foco fuera de
+    // la tabla: sin esta marca la tabla se reconstruía y se perdía el foco.
+    let segSoloCalculos = false;
+
+    function _objSeg(v) { return (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; }
+    function _numSeg(v) { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; }
+    function getSegReq() { return _objSeg(cachedParse(SEG_REQ_KEY, {})); }
+    function getSegHoras() { return _objSeg(cachedParse(SEG_HORAS_KEY, {})); }
+    function fmtHorasSeg(h) { return (Math.round(h * 10) / 10).toLocaleString("es-CL", { maximumFractionDigits: 1 }); }
+
+    function segPilotos() {
+      return [...PILOTOS_DB]
+        .filter(p => SEG_MATERIALES.some(m => p.hab.includes(m)))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
+    }
+
+    function horasSeguroPiloto(pilot) {
+      const ini = _objSeg(getSegHoras()[pilot.ini]);
+      const tipoIni = _objSeg(ini.tipo);
+      const h = {
+        fecha: ini.fecha || "",
+        total: _numSeg(ini.total), turbohelice: _numSeg(ini.turbohelice), jet: _numSeg(ini.jet), multimotor: _numSeg(ini.multimotor),
+        tipo: {}, povHoras: 0, povJornadas: 0
+      };
+      SEG_MATERIALES.forEach(m => { h.tipo[m] = _numSeg(tipoIni[m]); });
+      if (!h.fecha) return h;
+      const iniU = pilot.ini.toUpperCase();
+      getFlights().forEach(f => {
+        if (!(f.blockMin > 0) || !Array.isArray(f.crew) || !f.crew.some(c => String(c).toUpperCase() === iniU)) return;
+        if (msToLocalISODate(f.startMs) <= h.fecha) return;
+        const horas = f.blockMin / 60;
+        const mat = normalizeMaterialCode(f.material, f.aircraft);
+        h.total += horas; h.povHoras += horas; h.povJornadas++;
+        if (mat in h.tipo) h.tipo[mat] += horas;
+        (SEG_MOTOR[mat] || []).forEach(k => { h[k] += horas; });
+      });
+      return h;
+    }
+
+    function evaluarSeguro(mat, rol, h) {
+      const req = _objSeg(_objSeg(getSegReq()[mat])[rol]);
+      const faltan = [];
+      let exigidos = 0;
+      SEG_CAMPOS.forEach(c => {
+        const r = _numSeg(req[c.k]);
+        if (!r) return;
+        exigidos++;
+        const actual = c.k === "tipo" ? h.tipo[mat] : h[c.k];
+        if (actual < r) faltan.push(`${fmtHorasSeg(r - actual)} h ${c.c}`);
+      });
+      return { exigidos, cumple: exigidos > 0 && faltan.length === 0, faltan };
+    }
+
+    function pillSeguro(ev) {
+      if (!ev.exigidos) return `<span class="status-pill st-na">SIN REQUISITO</span>`;
+      if (ev.cumple) return `<span class="status-pill st-ok">CUMPLE</span>`;
+      return `<span class="status-pill st-alert">NO CUMPLE</span><div style="font-size:10.5px; color:var(--err); margin-top:3px; white-space:normal;">Faltan ${esc(ev.faltan.join(" · "))}</div>`;
+    }
+
+    function celdaPovSeg(h) {
+      if (!h.fecha) return `<span style="color:var(--text-muted);">Sin fecha de corte</span>`;
+      return `<strong>+${fmtHorasSeg(h.povHoras)} h</strong> <span style="color:var(--text-muted); font-size:10.5px;">(${h.povJornadas} jornadas)</span>`;
+    }
+
+    function renderSegurosTab() {
+      // 1. Requisitos de cada póliza (editable). No se reconstruye mientras se escribe en ella.
+      const reqBody = document.getElementById("segReqBody");
+      if (!segSoloCalculos && !reqBody.contains(document.activeElement)) {
+        const req = getSegReq();
+        reqBody.innerHTML = SEG_MATERIALES.map(mat => ["PIC", "SIC"].map((rol, i) => {
+          const r = _objSeg(_objSeg(req[mat])[rol]);
+          return `
+            <tr>
+              ${i === 0 ? `<td rowspan="2"><span class="mat-tag">${mat}</span></td>` : ""}
+              <td><strong>${rol}</strong></td>
+              ${SEG_CAMPOS.map(c => `<td><input type="number" min="0" step="any" inputmode="decimal" style="width:100px; padding:5px 8px;" value="${_numSeg(r[c.k]) ? esc(r[c.k]) : ""}" placeholder="—" onchange="updateSegReq('${mat}', '${rol}', '${c.k}', this.value)" /></td>`).join("")}
+            </tr>
+          `;
+        }).join("")).join("");
+      }
+
+      // 2. Cumplimiento: una fila por piloto y material, según el filtro de material.
+      const filas = [];
+      segPilotos().forEach(p => {
+        const h = horasSeguroPiloto(p);
+        SEG_MATERIALES.filter(m => p.hab.includes(m) && materialMatchesFilter(m, selectedMaterial)).forEach(m => filas.push({ p, m, h }));
+      });
+      filas.sort((a, b) => SEG_MATERIALES.indexOf(a.m) - SEG_MATERIALES.indexOf(b.m) || a.p.displayName.localeCompare(b.p.displayName, "es"));
+      let noCumplen = 0;
+      const cumplBody = document.getElementById("segCumplBody");
+      cumplBody.innerHTML = filas.length === 0
+        ? `<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:20px;">No hay pilotos de L-410, D-228, PC-12, PC-24 ni G-150 en el material seleccionado.</td></tr>`
+        : filas.map(({ p, m, h }) => {
+          const rol = isPilotPicForMaterial(p, m) ? "PIC" : "SIC";
+          const reqRol = _objSeg(_objSeg(getSegReq()[m])[rol]);
+          const evRol = evaluarSeguro(m, rol, h);
+          if (evRol.exigidos && !evRol.cumple) noCumplen++;
+          const celda = (k) => {
+            const actual = k === "tipo" ? h.tipo[m] : h[k];
+            const r = _numSeg(reqRol[k]);
+            const color = r ? (actual >= r ? "var(--ok)" : "var(--err)") : "var(--texto-2)";
+            return `<td class="text-center"><strong style="font-size:13px; color:${color};">${fmtHorasSeg(actual)}</strong>${r ? `<span style="color:var(--text-muted);"> / ${fmtHorasSeg(r)}</span>` : ""}</td>`;
+          };
+          return `
+            <tr>
+              <td><strong>${p.displayName}</strong> <span style="color:var(--text-muted);">(${p.ini})</span>${h.fecha ? "" : `<div style="font-size:10.5px; color:var(--warn);">Sin fecha de corte</div>`}</td>
+              <td><span class="mat-tag">${m}</span></td>
+              <td>${rol}</td>
+              ${SEG_CAMPOS.map(c => celda(c.k)).join("")}
+              <td>${pillSeguro(evaluarSeguro(m, "PIC", h))}</td>
+              <td>${pillSeguro(evaluarSeguro(m, "SIC", h))}</td>
+            </tr>
+          `;
+        }).join("");
+      document.getElementById("segCumplCount").textContent = `${filas.length} registro(s) · ${noCumplen} no cumple(n) en su rol`;
+
+      // 3. Horas iniciales (editable). Con el foco adentro solo se actualiza lo sumado desde POV.
+      const horasBody = document.getElementById("segHorasBody");
+      const pilotos = segPilotos();
+      if (segSoloCalculos || horasBody.contains(document.activeElement)) {
+        pilotos.forEach(p => {
+          const c = horasBody.querySelector(`[data-seg-pov="${p.ini}"]`);
+          if (c) c.innerHTML = celdaPovSeg(horasSeguroPiloto(p));
+        });
+        return;
+      }
+      const store = getSegHoras();
+      horasBody.innerHTML = pilotos.map(p => {
+        const ini = _objSeg(store[p.ini]);
+        const tipo = _objSeg(ini.tipo);
+        const iniJs = escJs(p.ini);
+        const tieneValor = (v) => v !== undefined && v !== null && v !== "";
+        const inp = (campo, val, mat) => `<input type="number" min="0" step="any" inputmode="decimal" style="width:90px; padding:5px 8px;" value="${tieneValor(val) ? esc(val) : ""}" placeholder="0" onchange="updateSegHoras('${iniJs}', '${campo}', this.value${mat ? `, '${mat}'` : ""})" />`;
+        return `
+          <tr>
+            <td><strong>${p.displayName}</strong> <span style="color:var(--text-muted);">(${p.ini})</span></td>
+            <td><input type="date" style="width:145px; padding:5px 8px;" value="${esc(ini.fecha || "")}" onchange="updateSegHoras('${iniJs}', 'fecha', this.value)" /></td>
+            <td>${inp("total", ini.total)}</td>
+            ${SEG_MATERIALES.map(m => `<td>${p.hab.includes(m) ? inp("tipo", tipo[m], m) : `<span style="color:var(--text-muted);">—</span>`}</td>`).join("")}
+            <td>${inp("turbohelice", ini.turbohelice)}</td>
+            <td>${inp("jet", ini.jet)}</td>
+            <td>${inp("multimotor", ini.multimotor)}</td>
+            <td data-seg-pov="${esc(p.ini)}">${celdaPovSeg(horasSeguroPiloto(p))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function updateSegReq(mat, rol, campo, val) {
+      const store = getSegReq();
+      store[mat] = _objSeg(store[mat]);
+      store[mat][rol] = _objSeg(store[mat][rol]);
+      const n = parseFloat(val);
+      store[mat][rol][campo] = isFinite(n) && n > 0 ? n : null;
+      persist(SEG_REQ_KEY, store);
+      segSoloCalculos = true;
+      try { renderDashboard(); } finally { segSoloCalculos = false; }
+      await writeOpsConfigJson(SEG_REQ_ARCHIVO, store);
+    }
+
+    async function updateSegHoras(pilotIni, campo, val, mat) {
+      const store = getSegHoras();
+      store[pilotIni] = _objSeg(store[pilotIni]);
+      const reg = store[pilotIni];
+      if (campo === "fecha") {
+        reg.fecha = val || "";
+      } else {
+        const n = parseFloat(val);
+        const v = isFinite(n) && n >= 0 ? n : null;
+        if (campo === "tipo") { reg.tipo = _objSeg(reg.tipo); reg.tipo[mat] = v; }
+        else reg[campo] = v;
+      }
+      persist(SEG_HORAS_KEY, store);
+      segSoloCalculos = true;
+      try { renderDashboard(); } finally { segSoloCalculos = false; }
+      await writeOpsConfigJson(SEG_HORAS_ARCHIVO, store);
     }
 
     /* --- Pestaña Jornadas Consecutivas (Ley 20.321 Art. 152 ter H) --- */
@@ -2805,7 +3329,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
@@ -2823,12 +3347,13 @@
       getQualificationsStore();
       const sortedPilots = [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
       const opts = sortedPilots.map(p => `<option value="${p.ini}">${p.displayName} (${p.hab.join("/")})</option>`).join("");
-      ["actPilot", "excPic", "excFo", "qualPilotSelect", "valPilot", "base90Pilot"].forEach(id => {
+      ["actPilot", "excPic", "excFo", "qualPilotSelect", "recPilotSelect", "valPilot", "base90Pilot"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = opts;
       });
       document.getElementById("actPilot").value = "JO";
       document.getElementById("qualPilotSelect").value = "JO";
+      document.getElementById("recPilotSelect").value = "JO";
       document.getElementById("valPilot").value = "JO";
       document.getElementById("base90Pilot").value = "JO";
       document.getElementById("excPic").value = "FE";
