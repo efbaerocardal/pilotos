@@ -35,7 +35,6 @@ const FLEET_REG_TO_MAT = {
 const PILOTOS_DB = [
   { ini: "JA", apellido: "Arellano", nombrePila: "José", displayName: "Arellano, José", full: "Arellano G., José", rut: "8.621.855-0", lic: "TLA 1641", hab: ["D-228", "PC-12", "A109S", "A109SP"] },
   { ini: "JPA", apellido: "Arevalo", nombrePila: "Juan Pablo", displayName: "Arevalo, Juan Pablo", full: "Arevalo, Juan Pablo", rut: "11.371.016-0", lic: "40", hab: ["A109S", "A109SP"] },
-  { ini: "CB", apellido: "Briones", nombrePila: "Cristobal", displayName: "Briones, Cristobal", full: "Briones B., Cristobal", rut: "10.345.076-4", lic: "TLA 2108", hab: ["PC-24"] },
   { ini: "FC", apellido: "Casasempere", nombrePila: "Felipe", displayName: "Casasempere, Felipe", full: "Casasempere G., Felipe", rut: "15.781.258-0", lic: "TLA 2114", hab: ["D-228", "L-410", "PC-12"] },
   { ini: "AC", apellido: "Castro", nombrePila: "Alfredo", displayName: "Castro, Alfredo", full: "Castro C., Alfredo", rut: "7.155.617-4", lic: "TLA 920", hab: ["D-228", "G-150"] },
   { ini: "RE", apellido: "Espinosa", nombrePila: "Ricardo", displayName: "Espinosa, Ricardo", full: "Espinosa U., Ricardo", rut: "6.827.727-2", lic: "TLA 674", hab: ["D-228", "G-150"] },
