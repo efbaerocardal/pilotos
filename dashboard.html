@@ -451,6 +451,7 @@
       <span class="toolbar-sep"></span>
       <button class="btn btn-blue" onclick="syncFromGoogleDrive()" id="btnDriveSync">☁️ Sincronizar Drive (POV)</button>
       <button class="btn" onclick="openPovsModal()" id="btnViewPovs">📋 POVs (0)</button>
+      <button class="btn" onclick="abrirEstadoEfb()" id="btnEstadoEfb">🧾 Llenado EFB (0)</button>
       <button class="btn" onclick="document.getElementById('jsonImportInput').click()">📥 Importar JSON</button>
       <input type="file" id="jsonImportInput" accept=".json" multiple style="display:none" onchange="handleJsonImport(event)" />
       <button class="btn" onclick="exportSigoCSV()">📑 Exportar SIGO</button>
@@ -1042,6 +1043,23 @@
     </div>
   </div>
 
+  <!-- MODAL: ESTADO DE LLENADO DEL EFB POR VUELO -->
+  <div class="modal-backdrop" id="modalEstadoEfb">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🧾 Estado de llenado del EFB por vuelo</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalEstadoEfb')">✕</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+        Según el Progreso.json de cada POV en Drive, leído en la última sincronización (horas en CLT). Lo que el piloto tenga en el iPad sin presionar 💾 Guardar no se ve aquí.
+      </div>
+      <div id="estadoEfbBody"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="closeModal('modalEstadoEfb')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: VALIDADOR / SIMULADOR DE ASIGNACIÓN OPERACIONAL -->
   <div class="modal-backdrop" id="modalAssignValidator">
     <div class="modal-card" style="max-width:650px;">
@@ -1280,7 +1298,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.07";   // 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.08";   // 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1685,6 +1703,7 @@
         const orderedFiles = [...targetFiles].reverse();
         const collectedEntries = [];
         const tramosLeidos = [];
+        const estadosLeidos = [];
         let fallidos = 0;
 
         // Descarga por lotes en paralelo: antes eran cientos de peticiones encadenadas.
@@ -1716,6 +1735,7 @@
               if (parsed.length > 0) collectedEntries.push(...parsed);
             } catch { fallidos++; }
             try { const t = extraerTramosEfb(json, folderPovHint); if (t) tramosLeidos.push(t); } catch (e) { console.warn("Tramos EFB", e); }
+            try { const s = extraerEstadoEfb(json, folderPovHint, folderUrl, f.modifiedTime); if (s) estadosLeidos.push(s); } catch (e) { console.warn("Estado EFB", e); }
           });
         }
 
@@ -1723,6 +1743,7 @@
         // parcialmente fallida ya no hace desaparecer vuelos en silencio.
         upsertFlights(collectedEntries, fallidos === 0);
         guardarTramosEfb(tramosLeidos, fallidos === 0);
+        guardarEstadoEfb(estadosLeidos, fallidos === 0);
 
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
@@ -1740,6 +1761,9 @@
 
           const sharedSegHoras = await readOpsConfigJson(headers, opsConfigFolderId, SEG_HORAS_ARCHIVO);
           if (sharedSegHoras && typeof sharedSegHoras === "object" && !Array.isArray(sharedSegHoras)) persist(SEG_HORAS_KEY, sharedSegHoras);
+
+          const sharedPovCancel = await readOpsConfigJson(headers, opsConfigFolderId, POV_CANCELADOS_ARCHIVO);
+          if (sharedPovCancel && typeof sharedPovCancel === "object" && !Array.isArray(sharedPovCancel)) persist(POV_CANCELADOS_KEY, sharedPovCancel);
 
           const sharedLibres = await readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json");
           if (sharedLibres && typeof sharedLibres === "object" && !Array.isArray(sharedLibres)) persist(KEYS.DIAS_LIBRES, sharedLibres);
@@ -1930,6 +1954,7 @@
 
       const validFlights = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
       document.getElementById("btnViewPovs").textContent = `📋 POVs (${validFlights.length})`;
+      actualizarBotonEstadoEfb();
 
       const allEvaluated = PILOTOS_DB.map(p => computePilotStatus(p, evalMs, selectedMaterial));
       const fleetEvaluated = allEvaluated.filter(e => pilotMatchesMaterial(e.pilot, selectedMaterial));
@@ -3463,12 +3488,226 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
       renderDashboard();
       mostrarToast("Caché local vaciado. Sincroniza con Drive para recargar.", "ok");
+    }
+
+    /* =========================================================================
+       14A. ESTADO DE LLENADO DEL EFB POR VUELO
+       Revisa los POV correlativos desde POV_INICIO_EFB hasta el más alto que
+       haya en Drive. El estado se lee de los Progreso.json en cada
+       sincronización y se guarda solo en este navegador: no se sube a Drive ni
+       cambia el Progreso.json.
+       · Sin llenar: no hay Progreso.json de ese número, o solo tiene lo que
+         escribe Planificación y la presentación planificada ya pasó.
+       · En progreso: el EFB ya lo guardó en Drive y falta la hora IN (calzos
+         llegada) en algún tramo.
+       · Terminado sin cerrar: todos los tramos tienen hora IN y el vuelo no está
+         cerrado.
+       No se listan los cerrados (vuelo_cerrado) ni los cancelados en
+       Planificación. Los que se marcan con el tick «Cancelado» se apartan y la
+       marca se comparte en _OPS_CONFIG (POV_CANCELADOS_ARCHIVO).
+       ========================================================================= */
+    const POV_INICIO_EFB = 9233;
+    const ESTADO_EFB_KEY = "aerocardal_ops_v1_estado_efb";
+    const POV_CANCELADOS_KEY = "aerocardal_ops_v1_pov_cancelados_efb";
+    const POV_CANCELADOS_ARCHIVO = "pov_cancelados_efb.json";
+    // Un salto mayor entre dos POV no se lista número por número: suele ser un POV mal digitado.
+    const POV_SALTO_MAX = 100;
+    // Campos de tramo que escribe el EFB y nunca Planificación (que solo pone fecha, origen, destino y pax).
+    const EFB_CAMPOS_PILOTO = ["time_out", "time_off", "time_on", "time_in", "horo_bot", "horo_top", "fuel_on", "fuel_off", "folio"];
+
+    function getEstadoEfb() { const t = cachedParse(ESTADO_EFB_KEY, []); return Array.isArray(t) ? t : []; }
+    function getPovCancelados() { const o = cachedParse(POV_CANCELADOS_KEY, {}); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; }
+
+    // Un Progreso.json → resumen de su llenado en el EFB.
+    function extraerEstadoEfb(raw, folderPovHint = "", folderUrl = "", modificado = "") {
+      if (!raw || typeof raw !== "object") return null;
+      const g = (raw.globals && typeof raw.globals === "object") ? raw.globals : {};
+      const plan = (raw.planificacion && typeof raw.planificacion === "object") ? raw.planificacion : {};
+      const pov = String(unwrapVal(g.m_pov) || plan.pov_id || folderPovHint || "").trim();
+      if (!pov) return null;
+      const ld = (raw.legData && typeof raw.legData === "object") ? raw.legData : {};
+      const tramos = [];
+      Object.keys(ld).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+        const leg = ld[k];
+        if (!leg || typeof leg !== "object") return;
+        const pref = (Object.keys(leg).map(x => x.match(/^m_t(\d+)_/)).find(Boolean) || [])[1];
+        if (!pref) return;
+        const v = c => unwrapVal(leg[`m_t${pref}_${c}`]);
+        tramos.push({ desde: v("desde").toUpperCase(), dest: v("dest").toUpperCase(), inn: v("time_in"), piloto: EFB_CAMPOS_PILOTO.some(c => v(c) !== "") });
+      });
+      // Un tramo sin destino ni datos del piloto (el que el EFB abre vacío) no cuenta.
+      const deVuelo = tramos.filter(t => t.dest || t.piloto);
+      // El EFB siempre escribe el checklist SMS y la firma; Planificación nunca.
+      const efbGuardo = g.haSidoGuardado === true || g.haSidoGuardado === "true"
+        || "m_sms_sin_obs" in g || "m_firma_data" in g || tramos.some(t => t.piloto);
+      let estado;
+      if (plan.estado_ciclo === "CANCELADO") estado = "CANCELADO";
+      else if (g.vuelo_cerrado === true || g.vuelo_cerrado === "true") estado = "CERRADO";
+      else if (!efbGuardo) estado = "SIN_LLENAR";
+      else if (deVuelo.length > 0 && deVuelo.every(t => t.inn)) estado = "TERMINADO";
+      else estado = "EN_PROGRESO";
+      const matRaw = unwrapVal(g.m_matricula).toUpperCase();
+      const aircraft = matRaw ? (matRaw.startsWith("CC-") ? matRaw : `CC-${matRaw}`) : "";
+      return {
+        pov, estado,
+        fecha: plan.fecha_plan || unwrapVal(g.m_fecha_gen) || "",
+        material: normalizeMaterialCode(unwrapVal(g.m_material), aircraft),
+        aircraft,
+        ruta: deVuelo.length > 0 ? [deVuelo[0].desde, ...deVuelo.map(t => t.dest)].filter(Boolean).join("-") : "",
+        picIni: resolvePilotIni(unwrapVal(g.m_pic_ini)),
+        sicIni: resolvePilotIni(unwrapVal(g.m_sic_ini)),
+        refIni: resolvePilotIni(unwrapVal(g.m_sic2_ini)),
+        tramosIn: deVuelo.filter(t => t.inn).length,
+        tramos: deVuelo.length,
+        modificado: modificado || "",
+        carpeta: folderUrl || ""
+      };
+    }
+
+    // Sincronización completa: reemplaza todo. Parcial: solo los POV leídos.
+    function guardarEstadoEfb(leidos, completo) {
+      const porPov = new Map();
+      if (!completo) getEstadoEfb().forEach(e => porPov.set(e.pov, e));
+      leidos.forEach(e => porPov.set(e.pov, e));
+      persist(ESTADO_EFB_KEY, [...porPov.values()]);
+    }
+
+    // Recorre los POV correlativos y los agrupa por estado. La presentación es
+    // el inicio de PSV con que el dashboard ya tiene cargado el vuelo; sin él,
+    // se usa la fecha del POV.
+    function clasificarEstadoEfb() {
+      const ahora = Date.now();
+      const hoy = cltTodayISO();
+      const inicioPorPov = new Map();
+      getFlights().forEach(f => {
+        if (isNaN(f.startMs)) return;
+        const k = String(f.pov);
+        if (!inicioPorPov.has(k) || f.startMs < inicioPorPov.get(k)) inicioPorPov.set(k, f.startMs);
+      });
+      const porNumero = new Map();
+      getEstadoEfb().forEach(e => {
+        const s = String(e.pov).trim();
+        if (/^\d+$/.test(s) && Number(s) >= POV_INICIO_EFB) porNumero.set(Number(s), e);
+      });
+      const cancelados = getPovCancelados();
+      const grupos = { SIN_LLENAR: [], EN_PROGRESO: [], TERMINADO: [], DESECHADOS: [] };
+      const saltos = [];
+      let cerrados = 0, canceladosPlan = 0, futuros = 0;
+      const numeros = [...porNumero.keys()].sort((a, b) => a - b);
+      const ultimo = numeros.length > 0 ? numeros[numeros.length - 1] : null;
+      const agregar = (item) => (cancelados[item.pov] ? grupos.DESECHADOS : grupos[item.estado]).push(item);
+      let previo = POV_INICIO_EFB - 1;
+      numeros.forEach(n => {
+        const faltan = n - previo - 1;
+        if (faltan > POV_SALTO_MAX) saltos.push({ desde: previo + 1, hasta: n - 1, cantidad: faltan });
+        else for (let m = previo + 1; m < n; m++) agregar({ pov: String(m), estado: "SIN_LLENAR", sinArchivo: true, inicioMs: null });
+        previo = n;
+        const e = porNumero.get(n);
+        if (e.estado === "CERRADO") { cerrados++; return; }
+        if (e.estado === "CANCELADO") { canceladosPlan++; return; }
+        if (!grupos[e.estado]) return;
+        const inicioMs = inicioPorPov.has(String(e.pov)) ? inicioPorPov.get(String(e.pov)) : null;
+        if (e.estado === "SIN_LLENAR") {
+          const yaDebia = inicioMs !== null ? inicioMs <= ahora : (e.fecha ? e.fecha <= hoy : true);
+          if (!yaDebia) { futuros++; return; }
+        }
+        agregar({ ...e, pov: String(n), inicioMs });
+      });
+      return {
+        grupos, saltos, cerrados, canceladosPlan, futuros, ultimo,
+        pendientes: grupos.SIN_LLENAR.length + grupos.EN_PROGRESO.length + grupos.TERMINADO.length
+      };
+    }
+
+    function actualizarBotonEstadoEfb() {
+      document.getElementById("btnEstadoEfb").textContent = `🧾 Llenado EFB (${clasificarEstadoEfb().pendientes})`;
+    }
+
+    function abrirEstadoEfb() {
+      renderEstadoEfb();
+      openModal("modalEstadoEfb");
+    }
+
+    // Tick «Cancelado»: aparta el POV del panel. Se comparte en _OPS_CONFIG.
+    async function marcarPovCancelado(pov, marcado) {
+      const store = { ...getPovCancelados() };
+      if (marcado) store[pov] = new Date().toISOString();
+      else delete store[pov];
+      persist(POV_CANCELADOS_KEY, store);
+      renderEstadoEfb();
+      actualizarBotonEstadoEfb();
+      await writeOpsConfigJson(POV_CANCELADOS_ARCHIVO, store);
+    }
+
+    function renderEstadoEfb() {
+      const body = document.getElementById("estadoEfbBody");
+      if (getEstadoEfb().length === 0) {
+        body.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">Sin datos todavía: se cargan al sincronizar con Drive.</div>`;
+        return;
+      }
+      const { grupos, saltos, cerrados, canceladosPlan, futuros, ultimo } = clasificarEstadoEfb();
+      const fmtMod = iso => { const ms = Date.parse(iso || ""); return isNaN(ms) ? "-" : formatCltDateTime(ms); };
+      const fmtFecha = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "-"; };
+      const tabla = (lista) => `
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>P.O.V.</th>
+                  <th>Inicio PSV (CLT)</th>
+                  <th>Material / Mat.</th>
+                  <th>Ruta</th>
+                  <th>Tripulación (PIC / SIC / Ref)</th>
+                  <th>Tramos con IN</th>
+                  <th>Último cambio en Drive</th>
+                  <th>Carpeta</th>
+                  <th title="Marca los POV que finalmente se cancelaron para sacarlos de la lista">Cancelado</th>
+                </tr>
+              </thead>
+              <tbody>${lista.length === 0
+                ? `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:12px;">Ninguno.</td></tr>`
+                : lista.map(e => e.sinArchivo ? `
+                <tr>
+                  <td><strong>${esc(e.pov)}</strong></td>
+                  <td colspan="7" style="color:var(--text-muted);">Sin Progreso.json en Drive</td>
+                  <td><input type="checkbox" style="width:auto;" ${getPovCancelados()[e.pov] ? "checked" : ""} onchange="marcarPovCancelado('${escJs(e.pov)}', this.checked)" /></td>
+                </tr>` : `
+                <tr>
+                  <td><strong>${esc(e.pov)}</strong></td>
+                  <td>${e.inicioMs !== null ? formatCltDateTime(e.inicioMs) : esc(fmtFecha(e.fecha))}</td>
+                  <td>${e.material ? `${esc(e.material)} · ` : ""}${esc(e.aircraft) || "-"}</td>
+                  <td>${esc(e.ruta) || "-"}</td>
+                  <td>${[e.picIni ? `PIC: ${esc(e.picIni)}` : "", e.sicIni ? `SIC: ${esc(e.sicIni)}` : "", e.refIni ? `Ref: ${esc(e.refIni)}` : ""].filter(Boolean).join(" · ") || "-"}</td>
+                  <td>${e.tramos > 0 ? `${e.tramosIn} / ${e.tramos}` : "-"}</td>
+                  <td>${fmtMod(e.modificado)}</td>
+                  <td>${e.carpeta ? `<a href="${escUrl(e.carpeta)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-blue">📂 Drive</a>` : "-"}</td>
+                  <td><input type="checkbox" style="width:auto;" ${getPovCancelados()[e.pov] ? "checked" : ""} onchange="marcarPovCancelado('${escJs(e.pov)}', this.checked)" /></td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      const seccion = (titulo, pillCls, nota, lista, extra = "") => `
+        <div style="margin-bottom:14px;">
+          <div class="section-label" style="justify-content:flex-start;">
+            <span class="status-pill ${pillCls}">${titulo} · ${lista.length}</span>
+            <span style="text-transform:none; letter-spacing:0; font-weight:600;">${nota}</span>
+          </div>${extra}${tabla(lista)}
+        </div>`;
+      const avisoSaltos = saltos.map(s =>
+        `<div style="font-size:11.5px; color:var(--warn-texto); margin-bottom:6px;">⚠ Del POV ${s.desde} al ${s.hasta} no hay ningún Progreso.json (${s.cantidad} números): no se listan uno por uno. Revisa si algún POV quedó mal digitado.</div>`).join("");
+      body.innerHTML =
+        `<div style="font-size:12px; font-weight:700; color:var(--texto-2); margin-bottom:10px;">POV correlativos desde el ${POV_INICIO_EFB}${ultimo !== null ? ` hasta el ${ultimo}` : ""}.</div>` +
+        seccion("Sin llenar", "st-alert", "No hay Progreso.json, o la presentación planificada ya pasó y el EFB no ha guardado nada en Drive.", grupos.SIN_LLENAR, avisoSaltos) +
+        seccion("En progreso", "st-psv", "El EFB ya guardó en Drive; falta la hora IN en algún tramo.", grupos.EN_PROGRESO) +
+        seccion("Terminado sin cerrar", "st-warn", "Todos los tramos tienen hora IN, pero el vuelo no se ha cerrado en el EFB.", grupos.TERMINADO) +
+        `<details style="margin-bottom:10px;"><summary style="cursor:pointer; font-size:12px; font-weight:700; color:var(--texto-2);">Desechados como cancelados · ${grupos.DESECHADOS.length} <span style="font-weight:600; color:var(--text-muted);">(quita el tick para devolverlos a la lista)</span></summary><div style="margin-top:8px;">${tabla(grupos.DESECHADOS)}</div></details>` +
+        `<div style="font-size:11px; color:var(--text-muted);">No se listan: ${cerrados} cerrado(s), ${canceladosPlan} cancelado(s) en Planificación y ${futuros} programado(s) cuya presentación aún no llega.</div>`;
     }
 
     /* =========================================================================
