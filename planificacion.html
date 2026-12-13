@@ -237,6 +237,9 @@
     .w-crew { width: 175px; }
     .w-route { width: 145px; text-transform: uppercase; font-weight: 700; }
     .w-time { width: 82px; text-align: center; font-weight: 700; }
+    .eta-sug::placeholder { color: var(--primario); font-style: italic; opacity: 0.9; }
+    .eta-sug-btn { padding: 1px 7px; font-size: 10px; vertical-align: middle; }
+    .eta-sug-det { font-size: 10px; font-weight: 400; color: var(--text-muted); margin-top: 2px; white-space: nowrap; }
     .w-srv { width: 135px; }
     .w-obs { min-width: 150px; }
 
@@ -676,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.07";  // 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.08";  // 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -966,6 +969,136 @@
       if (ms === null || ms === undefined || isNaN(ms)) return "";
       const d = new Date(ms);
       return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+    }
+
+    /* -------------------------------------------------------------------------
+       ETA SUGERIDA POR TRAMO (2.08)
+       Estimación = distancia en línea recta (ortodrómica) entre los aeródromos
+       ÷ velocidad crucero del material + margen fijo por salida, ruta ATS,
+       llegada y aproximación. No considera viento, ruta real ni peso.
+       Solo se sugiere en la celda ETA vacía. La ETA se guarda únicamente si el
+       programador presiona «Usar», igual que si la escribiera a mano.
+       Coordenadas: planilla Aeropuertos.xlsx, hoja «Aeródromos» (309 de Chile
+       según AIP y 95 de Sudamérica).
+       ------------------------------------------------------------------------- */
+    const VELOCIDAD_CRUCERO_KT = { "PC-24": 400, "G-150": 450, "PC-12": 275, "D-228": 200, "L-410": 190, "A109S": 150, "A109SP": 150 };
+    const MARGEN_TRAMO_MIN = 15;
+    const AERODROMOS_COORD = {
+      "SCAR": [-18.351189, -70.339714], "SCAE": [-18.510000, -70.289167], "SCDA": [-20.535278, -70.181389], "SCKP": [-20.751667, -68.680278], "SCFA": [-23.444444, -70.445000],
+      "SCLE": [-24.291111, -69.129722], "SCPA": [-24.639444, -70.348889], "SCCF": [-22.500000, -68.903056], "SCNE": [-22.307222, -69.705000], "SCSL": [-23.645000, -68.303056],
+      "SCSM": [-23.584444, -68.382778], "SCPE": [-22.921667, -68.158333], "SCOR": [-23.118333, -69.877778], "SCUA": [-25.096667, -69.510000], "SCTT": [-25.563889, -70.376667],
+      "SCBE": [-22.140833, -70.062500], "SCTQ": [-29.252778, -70.088889], "SCCL": [-27.078333, -70.795278], "SCAT": [-27.261667, -70.779167], "SCGV": [-29.084444, -71.467222],
+      "SCRA": [-26.332500, -70.607222], "SCHA": [-27.296667, -70.413611], "SCEI": [-26.380000, -69.474167], "SCES": [-26.311389, -69.765278], "SCFF": [-28.526389, -71.061944],
+      "SCHU": [-28.098811, -71.145442], "SCLL": [-28.596111, -70.755278], "SCCG": [-31.063889, -70.954444], "SCCB": [-31.220556, -71.070833], "SCIL": [-31.569722, -71.109167],
+      "SCNP": [-31.707500, -71.247222], "SCUU": [-31.653333, -71.243333], "SCSE": [-29.916389, -71.199444], "SCLV": [-32.138056, -71.395833], "SCOV": [-30.559444, -71.176111],
+      "SCOA": [-30.796111, -71.620556], "SCFJ": [-30.664722, -71.582500], "SCOT": [-30.676111, -71.399722], "SCDI": [-32.146111, -71.507778], "SCUN": [-31.008611, -71.351667],
+      "SCQT": [-30.096944, -71.362500], "SCXB": [-31.786111, -71.013333], "SCNK": [-31.873056, -70.618333], "SCVC": [-29.834444, -70.046111], "SCVN": [-30.032500, -70.741667],
+      "SCDL": [-32.471944, -70.993056], "SCRS": [-33.488889, -71.405556], "SCTW": [-33.320278, -71.331944], "SCFL": [-33.278889, -71.377500], "SCCS": [-33.277500, -71.456389],
+      "SCBL": [-33.273056, -71.522222], "SCIP": [-27.164722, -109.421667], "SCIR": [-33.665833, -78.929167], "SCLQ": [-32.448889, -71.258611], "SCAN": [-32.814167, -70.646667],
+      "SCOM": [-32.997500, -71.172222], "SCSP": [-32.223611, -70.800000], "SCQL": [-32.851111, -71.246389], "SCER": [-32.790278, -71.521667], "SCSF": [-32.745278, -70.705000],
+      "SCSN": [-33.656667, -71.615833], "SCRD": [-33.068333, -71.557500], "SCVM": [-32.949722, -71.478611], "SCCP": [-32.563611, -71.287778], "SCHC": [-33.270139, -70.650611],
+      "SCPD": [-33.117389, -70.683842], "SCVH": [-33.050833, -70.708889], "SCCV": [-33.412500, -71.166389], "SCBQ": [-33.559444, -70.685833], "SCTA": [-33.770833, -70.855000],
+      "SCHL": [-33.335667, -70.915194], "SCKL": [-33.336944, -70.851111], "SCTB": [-33.456944, -70.547222], "SCME": [-33.677222, -71.110278], "SCMP": [-33.676297, -71.192431],
+      "SCTS": [-33.575556, -71.260833], "SCAB": [-33.658889, -71.289167], "SCEP": [-33.725000, -70.510278], "SCZE": [-33.745000, -70.549444], "SCEL": [-33.394442, -70.793803],
+      "SCEG": [-33.710000, -70.913056], "SCOS": [-33.718333, -70.995833], "SCAD": [-33.716497, -70.976208], "SCSA": [-33.028417, -70.880000], "SCLC": [-33.380722, -70.582250],
+      "SCDG": [-34.193889, -71.568056], "SCMH": [-34.288628, -71.550936], "SCSO": [-34.120833, -71.527222], "SCMZ": [-34.155358, -71.455903], "SCRP": [-34.106111, -71.512500],
+      "SCTU": [-34.114444, -71.720000], "SCLT": [-34.112222, -71.938056], "SCVZ": [-34.698611, -71.563333], "SCLU": [-34.352500, -71.663889], "SCRW": [-34.548611, -72.045278],
+      "SCSV": [-34.448889, -71.385833], "SCPW": [-34.408889, -71.168889], "SCHG": [-34.398611, -71.371111], "SCMU": [-34.285278, -71.949167], "SCMN": [-34.263611, -71.967500],
+      "SCPM": [-34.395833, -72.019722], "SCPO": [-34.328056, -70.964167], "SCRG": [-34.173219, -70.775694], "SCRL": [-34.201111, -71.481667], "SCGL": [-34.169167, -71.531111],
+      "SCMR": [-34.153333, -71.514722], "SCSD": [-34.565833, -70.968333], "SCUZ": [-34.649167, -71.386111], "SCBD": [-34.680556, -71.287222], "SCPT": [-34.613056, -71.375833],
+      "SCCN": [-35.880278, -72.327222], "SCCA": [-35.970556, -72.225000], "SCCT": [-35.308056, -72.391111], "SCZR": [-35.095833, -71.732778], "SCIC": [-34.966667, -71.216389],
+      "SCKI": [-34.906944, -71.202778], "SCXA": [-35.238611, -71.070833], "SCAV": [-36.141944, -71.373889], "SCLN": [-35.860833, -71.547778], "SCMS": [-36.010278, -71.594444],
+      "SCMO": [-35.190278, -71.418611], "SCEO": [-36.130278, -71.857500], "SCVB": [-36.397500, -71.565556], "SCKE": [-35.854444, -72.645833], "SCUE": [-35.266389, -71.763056],
+      "SCBU": [-35.871667, -71.831944], "SCHP": [-36.077500, -71.779722], "SCYR": [-36.031667, -71.741111], "SCDS": [-36.005556, -71.766667], "SCGI": [-36.0, -71.828611],
+      "SCUM": [-35.300556, -71.330278], "SCBV": [-35.189722, -71.296667], "SCRO": [-34.958889, -71.032778], "SCED": [-35.155000, -71.585278], "SCSK": [-35.663056, -71.303611],
+      "SCSJ": [-35.626556, -71.699944], "SCMG": [-35.570556, -72.003889], "SCTL": [-35.377722, -71.601444], "SCLI": [-34.783333, -72.050833], "SCVQ": [-34.837222, -72.065000],
+      "SCVK": [-34.846028, -72.019917], "SCUL": [-36.796014, -72.417361], "SCFK": [-36.641389, -72.016667], "SCCH": [-36.582778, -72.031667], "SCQR": [-36.134444, -72.804444],
+      "SCPI": [-36.586667, -71.807778], "SCJS": [-36.234167, -72.059444], "SCIQ": [-36.274333, -71.897342], "SCAK": [-36.919444, -71.577500], "SCKA": [-36.493056, -71.896944],
+      "SCHI": [-36.418611, -72.033056], "SCNI": [-36.434444, -72.156944], "SCLY": [-37.216389, -73.233056], "SCNM": [-37.775139, -73.383200], "SCIE": [-36.771389, -73.062500],
+      "SCDK": [-37.025556, -72.982778], "SCIS": [-37.028611, -73.508056], "SCHE": [-37.199722, -71.896667], "SCIM": [-38.384897, -73.868567], "SCLB": [-37.657222, -73.628333],
+      "SCGH": [-37.469722, -72.138611], "SCGE": [-37.401944, -72.425556], "SCBB": [-37.587222, -72.503611], "SCDQ": [-37.523333, -71.726111], "SCQK": [-38.362500, -73.490000],
+      "SCHM": [-38.410000, -73.900833], "SCYB": [-37.133183, -72.413753], "SCGS": [-37.176361, -72.064361], "SCGO": [-37.793911, -72.687672], "SCKO": [-37.993889, -72.249167],
+      "SCIN": [-37.848069, -72.462914], "SCLK": [-39.057500, -72.074167], "SCGY": [-39.053056, -71.993611], "SCKC": [-38.906944, -72.215278], "SCKB": [-39.057500, -71.689722],
+      "SCAI": [-38.431389, -71.923056], "SCSU": [-38.919167, -72.366667], "SCQP": [-38.925833, -72.651667], "SCLS": [-38.548889, -72.145833], "SCMC": [-38.733194, -71.217722],
+      "SCCU": [-38.158056, -71.423889], "SCQY": [-38.448556, -71.357361], "SCML": [-38.856111, -71.812500], "SCTC": [-38.766944, -72.637222], "SCKQ": [-39.326944, -72.027222],
+      "SCPC": [-39.291389, -71.920833], "SCQC": [-38.333889, -72.586944], "SCHF": [-38.359722, -72.684722], "SCTR": [-38.271389, -72.662500], "SCVO": [-38.230000, -72.480278],
+      "SCTO": [-38.245556, -72.348611], "SCNH": [-38.683333, -72.243889], "SCMF": [-39.255833, -72.343333], "SCVI": [-39.317222, -72.228333], "SCGF": [-40.140833, -72.283611],
+      "SCIF": [-40.205833, -72.231389], "SCHK": [-40.158611, -73.654444], "SCVV": [-40.317222, -72.979444], "SCZB": [-40.205278, -72.568056], "SCAQ": [-40.198333, -72.029167],
+      "SCLF": [-40.244167, -72.236944], "SCPL": [-40.128889, -72.661667], "SCCM": [-39.825000, -72.082500], "SCPG": [-39.655278, -72.358333], "SCKN": [-40.027222, -71.720833],
+      "SCBN": [-40.400556, -72.661389], "SCUH": [-40.413333, -72.759722], "SCKD": [-40.467500, -72.684722], "SCRR": [-40.365278, -72.776667], "SCYL": [-40.636742, -72.413300],
+      "SCVL": [-39.795833, -73.241389], "SCVD": [-39.649444, -73.086389], "SCAC": [-41.903889, -73.797500], "SCST": [-42.490278, -73.774444], "SCAY": [-42.307500, -72.787778],
+      "SCIK": [-42.743889, -72.966667], "SCPN": [-42.546831, -72.494836], "SCYO": [-42.226667, -72.693611], "SCUI": [-42.695833, -72.833333], "SCTN": [-42.781944, -72.835000],
+      "SCHT": [-43.613056, -72.897500], "SCDH": [-42.488889, -72.350556], "SCRH": [-42.585556, -72.494444], "SCFS": [-42.678889, -73.896667], "SCKM": [-41.482778, -72.307500],
+      "SCBT": [-42.028889, -72.096111], "SCLD": [-41.871317, -71.937739], "SCPB": [-41.658611, -72.300278], "SCSR": [-42.083333, -71.863889], "SCPQ": [-42.340389, -73.715694],
+      "SCEV": [-41.051667, -73.351111], "SCFR": [-41.130833, -73.064722], "SCFT": [-43.185833, -71.850556], "SCHW": [-42.026944, -72.690556], "SCRN": [-41.962222, -72.453889],
+      "SCCK": [-41.800000, -72.721111], "SCIA": [-42.604722, -73.209444], "SCVG": [-39.829444, -72.488333], "SCRI": [-41.739722, -71.911667], "SCJO": [-40.611389, -73.060556],
+      "SCOP": [-40.553056, -73.128333], "SCAP": [-43.611667, -71.805278], "SCTE": [-41.438889, -73.093889], "SCPF": [-41.454444, -72.917778], "SCOC": [-40.993056, -72.659722],
+      "SCNO": [-40.892778, -72.880000], "SCJK": [-40.884444, -72.368889], "SCRY": [-41.402778, -72.943333], "SCDD": [-41.234722, -72.515000], "SCPV": [-41.349444, -72.946667],
+      "SCPU": [-41.056944, -72.013333], "SCPR": [-40.941667, -73.168889], "SCQX": [-42.893889, -73.473889], "SCQU": [-43.351667, -74.115833], "SCON": [-43.135278, -73.634444],
+      "SCQW": [-42.152778, -73.516944], "SCIB": [-42.308889, -73.141944], "SCAH": [-42.449444, -73.524722], "SCQE": [-42.465556, -73.334167], "SCAS": [-45.399167, -72.669722],
+      "SCQO": [-45.580556, -73.225556], "SCEX": [-46.353611, -73.327778], "SCIH": [-45.148889, -73.513333], "SCRF": [-46.639444, -73.861667], "SCMK": [-43.895000, -73.738889],
+      "SCBA": [-45.916389, -71.686944], "SCCC": [-46.583056, -71.686389], "SCFC": [-46.548889, -72.220000], "SCLO": [-46.765556, -72.818333], "SCHH": [-46.793019, -72.795761],
+      "SCLJ": [-43.977500, -72.413056], "SCOO": [-44.097500, -73.096944], "SCPH": [-44.383333, -72.593611], "SCPK": [-44.758611, -72.698056], "SCHR": [-47.243611, -72.587778],
+      "SCEB": [-47.166944, -71.991944], "SCCY": [-45.593611, -72.105278], "SCVE": [-44.229444, -71.851944], "SCEY": [-48.201389, -72.327778], "SCOH": [-48.468333, -72.564167],
+      "SCMA": [-43.787500, -72.951111], "SCSZ": [-46.591944, -72.586667], "SCRE": [-44.500000, -71.321667], "SCRC": [-44.640278, -71.664722], "SCRU": [-46.456667, -72.676944],
+      "SCII": [-46.293889, -71.949722], "SCNL": [-46.130000, -72.146389], "SCCR": [-47.786667, -73.532500], "SCRB": [-47.990278, -73.142500], "SCTP": [-48.228889, -73.299444],
+      "SCIO": [-48.928611, -72.793333], "SCPZ": [-80.318333, -81.308056], "SCGC": [-79.777778, -83.320833], "SCRM": [-62.190833, -58.986667], "SCSS": [-53.315833, -68.657778],
+      "SCNY": [-54.830853, -68.834708], "SCNT": [-51.670833, -72.528611], "SCFM": [-53.253611, -70.319167], "SCSB": [-52.736617, -69.333729], "SCGZ": [-54.931111, -67.626111],
+      "SCCI": [-53.003611, -70.853611], "SCID": [-52.880194, -70.749389], "SCDW": [-53.601944, -70.477222], "SCTH": [-52.525278, -70.723889], "SCMI": [-52.524722, -70.059722],
+      "SCAZ": [-54.479722, -68.936667], "SCBI": [-54.050000, -68.809444], "SCPY": [-51.262222, -72.337500], "SCGD": [-50.970000, -72.419444], "SABE": [-34.559167, -58.415833],
+      "SAEZ": [-34.822222, -58.535833], "SACO": [-31.323611, -64.207778], "SAME": [-32.831667, -68.792778], "SAZS": [-41.151111, -71.157500], "SARI": [-25.737222, -54.473333],
+      "SASA": [-24.855833, -65.486111], "SAZN": [-38.948889, -68.155556], "SAWH": [-54.843056, -68.295556], "SAWC": [-50.280278, -72.053056], "SANT": [-26.840833, -65.104722],
+      "SAVC": [-45.785278, -67.465278], "SASJ": [-24.392778, -65.097778], "SAAR": [-32.903611, -60.785000], "SAZY": [-40.075278, -71.137222], "SARP": [-27.385833, -55.970556],
+      "SAZM": [-37.934167, -57.573333], "SAVT": [-43.210278, -65.270278], "SAZB": [-38.724722, -62.169167], "SARE": [-27.449722, -59.056111], "SADF": [-34.455000, -58.591333],
+      "SBGR": [-23.435556, -46.473056], "SBSP": [-23.626111, -46.656389], "SBGL": [-22.810000, -43.250556], "SBBR": [-15.871111, -47.918611], "SBCF": [-19.624444, -43.971944],
+      "SBKP": [-23.006944, -47.134444], "SBRF": [-8.126333, -34.922833], "SBSV": [-12.908667, -38.322500], "SBPA": [-29.994722, -51.171111], "SBRJ": [-22.910000, -43.162500],
+      "SBCT": [-25.531667, -49.176167], "SBFZ": [-3.775833, -38.532167], "SBFL": [-27.670278, -48.552500], "SBBE": [-1.384722, -48.478889], "SBGO": [-16.632500, -49.221167],
+      "SBVT": [-20.258000, -40.286333], "SBEG": [-3.041167, -60.050500], "SBMO": [-9.510833, -35.791667], "SBCY": [-15.650000, -56.117500], "SBPS": [-16.438000, -39.083833],
+      "SBFI": [-25.600278, -54.485000], "SUMU": [-34.833890, -56.028060], "SULS": [-34.858330, -55.091670], "SUAA": [-34.789170, -56.264720], "SUSO": [-31.434720, -57.984170],
+      "SUCM": [-33.966110, -58.325280], "SURV": [-30.969440, -55.473330], "SUTB": [-31.750280, -55.923890], "SUPE": [-34.913060, -54.919170], "SUCA": [-34.451390, -57.766940],
+      "SUAG": [-30.399170, -56.510830], "SKBO": [4.701667, -74.146944], "SKRG": [6.164444, -75.423056], "SKCG": [10.441944, -75.512778], "SKCL": [3.543056, -76.381667],
+      "SKSM": [11.119722, -74.230556], "SKBQ": [10.888611, -74.781667], "SKPE": [4.812778, -75.739444], "SKSP": [12.583611, -81.711389], "SKBG": [7.126667, -73.184722],
+      "SKCC": [7.927500, -72.511667], "SPJC": [-12.021833, -77.114333], "SPZO": [-13.535667, -71.938833], "SPQU": [-16.340500, -71.570833], "SPST": [-6.508833, -76.373167],
+      "SPQT": [-3.784667, -73.308833], "SPUR": [-5.205833, -80.616333], "SPHI": [-6.787500, -79.828167], "SPRU": [-8.081667, -79.108667], "SPCL": [-8.378000, -74.574333],
+      "SPJR": [-7.139167, -78.489500], "SGAS": [-25.241167, -57.516833], "SGES": [-25.455333, -54.841833], "SGEN": [-27.226944, -55.837222], "SLVR": [-17.646167, -63.137833],
+      "SLCB": [-17.418167, -66.177167], "SLLP": [-16.512500, -68.192167], "SLAL": [-19.238667, -65.148000], "SLTJ": [-21.553833, -64.703000], "SLTR": [-14.819500, -64.918833],
+      "SLUY": [-20.442500, -66.858000], "SLCO": [-11.037833, -68.783333], "SLOR": [-17.955500, -67.075000], "SLRI": [-11.010000, -66.072833], "SEQM": [-0.122500, -78.358611],
+      "SEGU": [-2.157778, -79.883611], "SEGS": [-0.453889, -90.265833], "SECU": [-2.889444, -78.984444], "SEMT": [-0.945833, -80.678611], "SEST": [-0.910278, -89.617500],
+      "SECO": [-0.462778, -76.986667], "SECA": [-3.995833, -79.371944], "SERO": [-3.436333, -79.983833], "SENL": [0.092500, -76.869444]
+    };
+
+    function distanciaOrtodromicaNM(a, b) {
+      const R = 3440.065, rad = x => x * Math.PI / 180;
+      const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 +
+                Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    // {} = nada que mostrar · { aviso } = por qué no hay estimación · { eta, detalle } = hora sugerida en el modo activo (CLT o UTC)
+    function etaSugeridaTramo(lg, material, fechaOp) {
+      if (normalizeStoredTime(lg.eta_utc) !== "") return {};
+      const o = String(lg.origen || "").trim().toUpperCase();
+      const d = String(lg.destino || "").trim().toUpperCase();
+      if (!o || !d || o === d) return {};
+      const mat = normalizeMaterialCode(material || "");
+      if (!mat) return { aviso: "Elija material para estimar" };
+      const kt = VELOCIDAD_CRUCERO_KT[mat];
+      if (!kt) return { aviso: `Sin velocidad crucero para ${mat}` };
+      const faltan = [...new Set([o, d])].filter(c => !AERODROMOS_COORD[c]);
+      if (faltan.length) return { aviso: `${faltan.join(", ")} no está en la tabla de aeródromos` };
+      const nm = distanciaOrtodromicaNM(AERODROMOS_COORD[o], AERODROMOS_COORD[d]);
+      const vueloMin = Math.round(nm / kt * 60);
+      const detalle = `${Math.round(nm)} NM · ${formatHHMM(vueloMin)} + ${MARGEN_TRAMO_MIN} min`;
+      const etdMs = utcLegMs(lg.fecha || fechaOp, lg.etd_utc);
+      if (etdMs == null) return { aviso: `${detalle} — falta hora de despegue` };
+      return { eta: formatTimeByTz(etdMs + (vueloMin + MARGEN_TRAMO_MIN) * 60000), detalle };
+    }
+
+    function htmlEtaSugerida(sug, usarJs) {
+      if (sug.aviso) return `<div class="eta-sug-det">${esc(sug.aviso)}</div>`;
+      if (!sug.eta) return "";
+      return ` <button class="btn btn-sm eta-sug-btn" onclick="${usarJs}" title="Copiar la hora estimada al ETA">Usar</button>` +
+             `<div class="eta-sug-det" title="Distancia en línea recta ÷ velocidad crucero + ${MARGEN_TRAMO_MIN} min de margen. No considera viento.">${sug.detalle}</div>`;
     }
 
     /**
@@ -2977,6 +3110,7 @@
                   ${(op.legs || []).map((lg, i) => {
                     const dispEtd = utcHHMMToDisplayTz(lg.fecha || op.date, lg.etd_utc);
                     const dispEta = utcHHMMToDisplayTz(lg.fecha || op.date, lg.eta_utc);
+                    const sugEta = etaSugeridaTramo(lg, op.material, op.date);
                     return `
                       <tr>
                         <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Inicio)</span>' : ''}</td>
@@ -2987,7 +3121,7 @@
                           <input type="text" class="cell-input w-time" value="${dispEtd}" placeholder="HH:MM" title="Ingrese HH:MM (ej. 08:30) o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'etd', this.value)" />
                         </td>
                         <td>
-                          <input type="text" class="cell-input w-time" value="${dispEta}" placeholder="HH:MM" title="Ingrese HH:MM o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'eta', this.value)" />
+                          <input type="text" class="cell-input w-time${sugEta.eta ? " eta-sug" : ""}" value="${dispEta}" placeholder="${sugEta.eta ? "≈ " + sugEta.eta : "HH:MM"}" title="Ingrese HH:MM o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'eta', this.value)" />${htmlEtaSugerida(sugEta, "updateLegField('" + op.id + "', " + i + ", 'eta', '" + sugEta.eta + "')")}
                         </td>
                         <td><input type="number" class="cell-input" style="width:60px;" value="${lg.pax_est || 0}" onchange="updateLegField('${op.id}', ${i}, 'pax_est', this.value)" /></td>
                       </tr>
@@ -3128,6 +3262,7 @@
                 ${q.legs.map((lg, i) => {
                   const dispEtd = utcHHMMToDisplayTz(lg.fecha || q.date, lg.etd_utc);
                   const dispEta = utcHHMMToDisplayTz(lg.fecha || q.date, lg.eta_utc);
+                  const sugEta = etaSugeridaTramo(lg, q.material, q.date);
                   return `
                     <tr>
                       <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Define Inicio)</span>' : ''}</td>
@@ -3138,7 +3273,7 @@
                         <input type="text" class="cell-input w-time" value="${dispEtd}" placeholder="HH:MM" title="Ingrese HH:MM (ej. 08:30) o deje en blanco" onchange="updateQuickLegField(${i}, 'etd', this.value)" />
                       </td>
                       <td>
-                        <input type="text" class="cell-input w-time" value="${dispEta}" placeholder="HH:MM" title="Ingrese HH:MM o deje en blanco" onchange="updateQuickLegField(${i}, 'eta', this.value)" />
+                        <input type="text" class="cell-input w-time${sugEta.eta ? " eta-sug" : ""}" value="${dispEta}" placeholder="${sugEta.eta ? "≈ " + sugEta.eta : "HH:MM"}" title="Ingrese HH:MM o deje en blanco" onchange="updateQuickLegField(${i}, 'eta', this.value)" />${htmlEtaSugerida(sugEta, "updateQuickLegField(" + i + ", 'eta', '" + sugEta.eta + "')")}
                       </td>
                       <td><input type="number" class="cell-input" style="width:60px;" value="${lg.pax_est || 0}" onchange="updateQuickLegField(${i}, 'pax_est', this.value)" /></td>
                       <td>${q.legs.length > 1 ? `<button class="btn btn-sm" onclick="removeQuickLeg(${i})" title="Quitar tramo">✕</button>` : ""}</td>
