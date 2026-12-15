@@ -615,7 +615,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.37 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.45 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -626,6 +626,7 @@ Volver a la app
   </div>
 </header>
 <main id="mobile-ui" class="container">
+<div id="aviso-vuelo-descartado" class="preclose-item preclose-warn" style="display:none; justify-content:space-between; gap:12px; margin-bottom:12px;"><span id="aviso-vuelo-descartado-txt"></span><button type="button" class="btn" style="background: var(--warning); color: #FFFFFF; min-height: 38px; padding: 6px 14px; flex-shrink: 0;" onclick="recuperarVueloDescartado()">♻️ Recuperar</button></div>
 
 <!-- CABECERA GENERAL -->
 <details class="card" open>
@@ -854,6 +855,8 @@ function ejecutarDeshacer() {
         loadDataIntoApp(JSON.parse(snap.json));
     } else if (snap.type === 'flight_discarded') {
         loadDataIntoApp(JSON.parse(snap.json));
+        try { localStorage.removeItem('aerocardal_flight_backup'); } catch (e) {}
+        actualizarAvisoDescartado();
     } else if (snap.type === 'signature_cleared') {
         setVal('m_firma_data', snap.firmaData);
         if (snap.firmaData) {
@@ -868,6 +871,7 @@ function ejecutarDeshacer() {
 // ==========================================
 let vueloCerrado = false;
 let haSidoGuardado = false;
+let limpiandoVuelo = false;
 const PASSWORD_REAPERTURA = "aerocardal"; 
 
 const GOOGLE_CLIENT_ID = '564615812844-qm031dmrbmki9f3dc1kp6sc6m38ecfgh.apps.googleusercontent.com'; 
@@ -898,6 +902,7 @@ function initDrive() {
                 let expiresAt = Date.now() + (tokenResponse.expires_in * 1000) - 60000;
                 localStorage.setItem('gdrive_token', accessToken);
                 localStorage.setItem('gdrive_expires', expiresAt.toString());
+                actualizarTripulacionesDesdeDrive();
                 if (pendingAction) { pendingAction(); pendingAction = null; } 
             } 
         }
@@ -907,6 +912,7 @@ function initDrive() {
     let savedExpires = localStorage.getItem('gdrive_expires');
     if (savedToken && savedExpires && Date.now() < parseInt(savedExpires, 10)) {
         accessToken = savedToken;
+        actualizarTripulacionesDesdeDrive();
     }
 }
 
@@ -934,13 +940,19 @@ function ensureAuth(actionCallback) {
     }
 }
 
+let aviso403GmailMostrado = false;
 async function fetchWithAuth(url, options = {}) {
     if (!options.headers) options.headers = {};
     options.headers['Authorization'] = 'Bearer ' + accessToken;
     let res = await fetch(url, options);
     if (res.status === 401 || res.status === 403) {
         if (res.status === 403 && url.includes('gmail')) {
-            alert("❌ ERROR 403: La API de Gmail no está habilitada. Verifica tu Google Cloud Console.");
+            if (!aviso403GmailMostrado) {
+                aviso403GmailMostrado = true;
+                let detalle = '';
+                try { const j = await res.clone().json(); detalle = (j && j.error && j.error.message) || ''; } catch (e) {}
+                alert("❌ ERROR 403 de Gmail: " + (detalle || "Google rechazó el envío."));
+            }
         } else if (res.status === 401) {
             accessToken = null;
             localStorage.removeItem('gdrive_token');
@@ -1010,6 +1022,7 @@ async function getOrCreateFolder(povName) {
 async function findFileInFolder(filename, folderId) {
     const query = encodeURIComponent(`name='${filename}' and '${folderId}' in parents and trashed=false`);
     let res = await fetchWithAuth(`${DRIVE_API_URL}?q=${query}&fields=files(id, name, webViewLink)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    if (!res.ok) throw new Error("Error buscando archivo en Drive");
     let data = await res.json(); return (data.files && data.files.length > 0) ? data.files[0] : null;
 }
 
@@ -1111,6 +1124,7 @@ function despachosPendientes() {
 // uno y guarda despues de cada envio, para que un cierre forzado no borre el registro.
 async function enviarDespachos(pov, driveLink, pdfs) {
     if (!despachoEstado) despachoEstado = {};
+    aviso403GmailMostrado = false;
     const smsSinObs = el('m_sms_sin_obs')?.checked;
     let secSinObs = true;
     Object.values(secManualState).forEach(st => {
@@ -1156,8 +1170,8 @@ function mostrarModalDespachoParcial(link, pendientes) {
 async function actualizarProgresoEnDrive(pov, folderId) {
     try {
         if (!folderId) folderId = await getOrCreateFolder(pov);
-        const blob = new Blob([getAllData()], { type: "application/json" });
         const prev = await findFileInFolder('Progreso.json', folderId);
+        const blob = new Blob([await agregarPlanificacionDrive(getAllData(), prev ? prev.id : null)], { type: "application/json" });
         await uploadFileRaw(blob, 'Progreso.json', folderId, prev ? prev.id : null);
     } catch (e) {
         console.error('No se pudo actualizar Progreso.json con el registro de despacho:', e);
@@ -1193,6 +1207,7 @@ async function enviarRespaldoJson(pov) {
     try {
         const fecha = val('m_fecha_gen') || getLocalDateISO();
         const blob = new Blob([getAllData()], { type: "application/json" });
+        aviso403GmailMostrado = true; // silencioso: un 403 aqui no muestra la alerta (enviarDespachos la rearma)
         await sendGmailEmail('efbaerocardal@gmail.com',
             `POV_${pov} ${fecha} - RESPALDO DE DATOS`,
             `Respaldo automatico de los datos del vuelo POV ${pov} del ${fecha}.\nAdjunto el Progreso.json tal como quedo al cerrar.`,
@@ -1216,6 +1231,8 @@ async function reintentarDespachosPendientes() {
         prepareUiForPdf();
         uiPrepared = true;
         await new Promise(r => setTimeout(r, 800));
+        // El cierre no alcanzo a subir el PDF completo: se genera aqui para subirlo y mandar el link.
+        const pdfMaster = (despachoEstado && despachoEstado.driveLink) ? null : await generarPdfSilencioso('.pdf-page');
         const pdfs = {
             plan: pend.includes('plan') ? await generarPdfSilencioso('#print-folios-wrapper .pdf-page') : null,
             sms:  pend.includes('sms')  ? await generarPdfSilencioso('#print-sms-wrapper .pdf-page')     : null,
@@ -1223,6 +1240,22 @@ async function reintentarDespachosPendientes() {
         };
         restoreUiAfterPdf();
         uiPrepared = false;
+        if (pdfMaster) {
+            try {
+                mostrarCargando("Guardando respaldos en Google Drive...");
+                const folderId = await getOrCreateFolder(pov);
+                const filenameMaster = `POV_${pov}_${val('m_fecha_gen') || getLocalDateISO()}_COMPLETO.pdf`;
+                const existingPdf = await findFileInFolder(filenameMaster, folderId);
+                const uploadRes = await uploadFileRaw(pdfMaster, filenameMaster, folderId, existingPdf ? existingPdf.id : null);
+                const finalRes = await fetchWithAuth(`${DRIVE_API_URL}/${uploadRes.id}?fields=webViewLink&supportsAllDrives=true`);
+                despachoEstado.driveLink = (await finalRes.json()).webViewLink;
+                autoSave();
+            } catch (e) {
+                // Sin Drive, los correos salen igual que antes (sin link).
+                if (e.message === "SESIÓN_EXPIRADA") throw e;
+                console.error('No se pudo subir el PDF completo en el reintento:', e);
+            }
+        }
         const quedan = await enviarDespachos(pov, (despachoEstado && despachoEstado.driveLink) || '', pdfs);
         autoSave();
         triggerUpdate();
@@ -1285,7 +1318,6 @@ function toggleCerrarVuelo() {
         let pwd = prompt("🔓 Ingresa la contraseña para reabrir el vuelo:");
         if (pwd === PASSWORD_REAPERTURA) {
             vueloCerrado = false;
-            haSidoGuardado = false; 
             despachoEstado = null;
             aplicarEstadoCierre();
             autoSave();
@@ -1323,8 +1355,8 @@ async function despacharVueloCerrado() {
         fase = 'subiendo a Drive';
         mostrarCargando("Guardando respaldos en Google Drive...");
         let folderId = await getOrCreateFolder(pov);
-        let dataBlob = new Blob([getAllData()], { type: "application/json" });
         let backupFile = await findFileInFolder('Progreso.json', folderId);
+        let dataBlob = new Blob([await agregarPlanificacionDrive(getAllDataParaDrive(), backupFile ? backupFile.id : null)], { type: "application/json" });
         await uploadFileRaw(dataBlob, 'Progreso.json', folderId, backupFile ? backupFile.id : null);
         
         let filenameMaster = `POV_${pov}_${dateStr}_COMPLETO.pdf`;
@@ -1417,8 +1449,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO'
-                : '<span class="version-dot"></span>v2.37 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.45'
+                : '<span class="version-dot"></span>v2.45 · TEST DICIEMBRE';
         }
     }
 
@@ -1620,10 +1652,11 @@ async function accionGuardar() {
     mostrarCargando("Guardando progreso en Drive...");
     try { 
         let pov = val('m_pov'); let folderId = await getOrCreateFolder(pov); let file = await findFileInFolder('Progreso.json', folderId); 
+        let nube;
         if (file && !vueloCerrado) {
             let resNube = await fetchWithAuth(`${DRIVE_API_URL}/${file.id}?alt=media&supportsAllDrives=true`);
             if (!resNube.ok) throw new Error("No se pudo revisar el estado del vuelo en Drive. No se guardó.");
-            let nube = await resNube.json();
+            nube = await resNube.json();
             if (nube.globals && (nube.globals.vuelo_cerrado === true || nube.globals.vuelo_cerrado === "true")) {
                 let pwd = prompt(`⚠️ El P.O.V. ${pov} está CERRADO Y DESPACHADO en Drive.\n\nSi guardas, el cierre se reemplaza por esta versión abierta.\nSolo continúa si reabriste el vuelo con contraseña: ingrésala para guardar.\n\nCancela y usa 📂 Cargar para ver la versión cerrada.`);
                 if (pwd !== PASSWORD_REAPERTURA) {
@@ -1632,7 +1665,7 @@ async function accionGuardar() {
                 }
             }
         }
-        let dataBlob = new Blob([getAllData()], { type: "application/json" }); await uploadFileRaw(dataBlob, 'Progreso.json', folderId, file ? file.id : null); 
+        let dataBlob = new Blob([await agregarPlanificacionDrive(getAllDataParaDrive(), file ? file.id : null, nube)], { type: "application/json" }); await uploadFileRaw(dataBlob, 'Progreso.json', folderId, file ? file.id : null); 
         haSidoGuardado = true;
         autoSave();
         alert("✅ Progreso guardado exitosamente en la carpeta de Drive."); 
@@ -1740,7 +1773,7 @@ const el = id => document.getElementById(id);
 const val = id => el(id)?.value || '';
 const setVal = (id, v) => { if(el(id)) el(id).value = v; };
 const setTxt = (id, t) => { if(el(id)) el(id).innerHTML = t !== null && t !== undefined ? String(t) : ''; };
-const setTxtUpper = (id, t) => { if(el(id)) el(id).innerHTML = t !== null && t !== undefined ? String(t).toUpperCase() : ''; };
+const setTxtUpper = (id, t) => { if(el(id)) el(id).innerHTML = t !== null && t !== undefined ? String(t).toUpperCase().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; };
 let legIds = [], nextLegId = 1; let updateRAF = null; let secManualState = {}; 
 const ordinals = ["", "PRIMER", "SEGUNDO", "TERCER", "CUARTO", "QUINTO", "SEXTO", "SÉPTIMO", "OCTAVO", "NOVENO", "DÉCIMO", "UNDÉCIMO", "DUODÉCIMO"];
 const formatDec = val => Number(val || 0).toFixed(1);
@@ -1808,6 +1841,66 @@ updateFormFooters(); triggerUpdate();
 // MÓDULO AUTO-TAB / AVANCE INTELIGENTE DE FOCO
 // ==========================================
 const threeLetterPilots = Object.keys(pilotosDB).filter(k => k.length >= 3);
+
+// ==========================================
+// TRIPULACIONES COMPARTIDAS (00_POV/_OPS_CONFIG/tripulaciones.json)
+// Las edita Operaciones en el Dashboard. pilotosDB de arriba queda como respaldo:
+// el archivo agrega pilotos o corrige sus datos (nombre, RUT, licencia). Los
+// retirados se siguen reconociendo por sus iniciales. La última versión leída
+// queda guardada en el iPad para usarla sin conexión.
+// ==========================================
+const TRIPULACIONES_LOCAL = 'aerocardal_ops_v1_tripulaciones';
+const PILOTOS_EFB_BASE = JSON.parse(JSON.stringify(pilotosDB));
+
+function aplicarTripulacionesEfb(store) {
+    if (!store || typeof store !== 'object' || !Array.isArray(store.pilotos)) return false;
+    const limpio = (v) => String(v === null || v === undefined ? '' : v).replace(/[<>"'`&]/g, '').trim();
+    const nuevos = {};
+    for (const t of store.pilotos) {
+        if (!t || typeof t !== 'object') return false;
+        const ini = limpio(t.ini).toUpperCase();
+        if (!/^[A-ZÁÉÍÓÚÑ]{1,6}$/.test(ini) || nuevos[ini]) return false;
+        nuevos[ini] = {
+            nombre: limpio(t.nombreEfb) || `${limpio(t.nombrePila)} ${limpio(t.apellido)}`.trim(),
+            rut: limpio(t.rut),
+            licencia: limpio(t.lic)
+        };
+    }
+    if (Object.keys(nuevos).length === 0) return false;
+    Object.keys(pilotosDB).forEach(k => delete pilotosDB[k]);
+    Object.assign(pilotosDB, JSON.parse(JSON.stringify(PILOTOS_EFB_BASE)), nuevos);
+    threeLetterPilots.splice(0, threeLetterPilots.length, ...Object.keys(pilotosDB).filter(k => k.length >= 3));
+    return true;
+}
+
+// Al abrir: la última lista guardada en este iPad.
+try {
+    const guardada = JSON.parse(localStorage.getItem(TRIPULACIONES_LOCAL) || 'null');
+    if (guardada) aplicarTripulacionesEfb(guardada);
+} catch (e) { console.warn('Tripulaciones guardadas ilegibles', e); }
+
+// Con sesión de Drive: trae la versión vigente, la guarda y refresca los nombres en pantalla.
+async function actualizarTripulacionesDesdeDrive() {
+    if (!accessToken || !navigator.onLine) return;
+    try {
+        const qCfg = encodeURIComponent(`name='_OPS_CONFIG' and '${SHARED_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+        let r = await fetchWithAuth(`${DRIVE_API_URL}?q=${qCfg}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+        if (!r.ok) return;
+        const cfgId = ((await r.json()).files || [])[0]?.id;
+        if (!cfgId) return;
+        const qArch = encodeURIComponent(`name='tripulaciones.json' and '${cfgId}' in parents and trashed=false`);
+        r = await fetchWithAuth(`${DRIVE_API_URL}?q=${qArch}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+        if (!r.ok) return;
+        const archId = ((await r.json()).files || [])[0]?.id;
+        if (!archId) return;
+        r = await fetchWithAuth(`${DRIVE_API_URL}/${archId}?alt=media&supportsAllDrives=true`);
+        if (!r.ok) return;
+        const store = await r.json();
+        if (!aplicarTripulacionesEfb(store)) { console.warn('tripulaciones.json no es válido: se mantiene la lista anterior'); return; }
+        localStorage.setItem(TRIPULACIONES_LOCAL, JSON.stringify(store));
+        if (val('m_pic_ini') || val('m_sic_ini') || val('m_sic2_ini')) lookupPilots();
+    } catch (e) { console.warn('No se pudo leer tripulaciones.json', e); }
+}
 
 function isPilotInitialComplete(rawVal, allowSlash) {
     const clean = (rawVal || '').trim().toUpperCase();
@@ -1905,6 +1998,20 @@ function initGuardaPov() {
     inp.addEventListener('change', () => {
         const anterior = (previo || '').trim().toUpperCase();
         const nuevo = inp.value.trim().toUpperCase();
+        // Vuelo ya guardado: la copia del P.O.V. anterior queda en Drive y el Dashboard la sumaría.
+        if (anterior && anterior !== nuevo && !vueloCerrado && haSidoGuardado) {
+            const cambiar = confirm(
+                `⚠️ Este vuelo ya está guardado en Google Drive como P.O.V. ${anterior}.\n\n` +
+                `Si corriges el número y vuelves a guardar, la copia del P.O.V. ${anterior} queda en Drive con los mismos datos y el Dashboard cuenta sus horas dos veces. En ese caso pide a Operaciones que borre el Progreso.json de la carpeta POV_${anterior}.\n\n` +
+                `¿Deseas cambiar el P.O.V.?`);
+            if (!cambiar) {
+                inp.value = previo;
+                triggerUpdate();
+                return;
+            }
+            previo = inp.value;
+            return;
+        }
         if (!anterior || anterior === nuevo || vueloCerrado || haSidoGuardado || !vueloTieneDatos()) {
             previo = inp.value;
             return;
@@ -2884,6 +2991,7 @@ syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, 
 
 aplicarEstadoCierre();
 autoSave(); 
+actualizarAvisoDescartado();
 }
 
 let renderedSecDatesSig = "";
@@ -3180,7 +3288,59 @@ legIds.forEach(id => {
 return JSON.stringify(data);
 }
 
-function autoSave() { localStorage.setItem('aerocardal_flight_data', getAllData()); }
+// Progreso.json que se sube a Drive: ya cuenta como guardado. Se armaba antes de marcar
+// haSidoGuardado, y el primer Guardar (o un cierre sin Guardar previo) lo subía en false.
+function getAllDataParaDrive() {
+    const data = JSON.parse(getAllData());
+    data.globals.haSidoGuardado = true;
+    return JSON.stringify(data);
+}
+
+// Bloque de Operaciones (cliente, servicio, observaciones, fecha y versión del plan). El EFB
+// no lo muestra, pero no debe borrarlo al subir: se toma del Progreso.json que está en Drive.
+// Los tramos pasan a ser los del piloto, con el despegue (OFF) como ETD y el aterrizaje (ON)
+// como ETA; la hora planificada queda en etd_plan_utc / eta_plan_utc para comparar plan contra
+// ejecutado. El estado pasa a EN EJECUCIÓN o COMPLETADO. Si Drive no responde, se sube como
+// antes, sin el bloque.
+async function agregarPlanificacionDrive(json, fileId, nube) {
+    if (nube === undefined) {
+        nube = null;
+        if (fileId) {
+            try {
+                const res = await fetchWithAuth(`${DRIVE_API_URL}/${fileId}?alt=media&supportsAllDrives=true`);
+                if (res.ok) nube = await res.json();
+            } catch (e) { nube = null; }
+        }
+    }
+    const plan = nube && nube.planificacion;
+    if (!plan || typeof plan !== 'object') return json;
+    const data = JSON.parse(json);
+    const previos = Array.isArray(plan.tramos_planificados) ? plan.tramos_planificados : [];
+    data.planificacion = Object.assign({}, plan, {
+        estado_ciclo: data.globals.vuelo_cerrado === true ? 'COMPLETADO' : 'EN EJECUCIÓN',
+        tramos_planificados: Object.keys(data.legData).map((id, i) => {
+            const v = c => String((data.legData[id][`m_t${id}_${c}`] || {}).value || '').trim();
+            const previo = previos[i];
+            const tramo = {
+                leg: i + 1,
+                fecha: v('fecha'),
+                origen: v('desde').toUpperCase(),
+                destino: v('dest').toUpperCase(),
+                etd_utc: v('time_off'),
+                eta_utc: v('time_on'),
+                pax_est: Number(v('pax')) || Number((previo || {}).pax_est) || 0
+            };
+            if (previo) {
+                tramo.etd_plan_utc = previo.etd_plan_utc !== undefined ? previo.etd_plan_utc : (previo.etd_utc || '');
+                tramo.eta_plan_utc = previo.eta_plan_utc !== undefined ? previo.eta_plan_utc : (previo.eta_utc || '');
+            }
+            return tramo;
+        })
+    });
+    return JSON.stringify(data);
+}
+
+function autoSave() { if (limpiandoVuelo) return; localStorage.setItem('aerocardal_flight_data', getAllData()); }
 
 function clearAllData() { 
     if(vueloCerrado) { 
@@ -3188,6 +3348,7 @@ function clearAllData() {
     } else {
         if(!confirm("⚠️ ¿Estás seguro de LIMPIAR TODOS los datos? Perderás el progreso local no guardado.")) return; 
     }
+    limpiandoVuelo = true;
     localStorage.removeItem('aerocardal_flight_data'); 
     window.location.reload(); 
 }
@@ -3300,6 +3461,75 @@ async function verificarEstadoNube() {
     }
 }
 
+// ==========================================
+// VUELO GUARDADO CON DATOS Y VUELO DESCARTADO RECUPERABLE
+// Un vuelo recien empezado tambien queda guardado (fecha de hoy, SCEL, "Sin
+// observaciones" marcado): eso no cuenta como datos. Cualquier otra cosa, si.
+// ==========================================
+function vueloGuardadoTieneDatos(data) {
+    if (!data) return false;
+    const g = data.globals || {};
+    if (g.vuelo_cerrado === true || g.vuelo_cerrado === "true" || g.haSidoGuardado === true || g.haSidoGuardado === "true") return true;
+    if (data.despacho) return true;
+    if ((data.legs || 1) > 1) return true;
+    const ignorar = ['m_fecha_gen', 'm_sms_sin_obs', 'vuelo_cerrado', 'haSidoGuardado'];
+    for (const k in g) {
+        if (ignorar.includes(k)) continue;
+        if (g[k] === true || g[k] === "true" || (typeof g[k] === 'string' && g[k].trim() !== '')) return true;
+    }
+    if (g.m_sms_sin_obs === false || g.m_sms_sin_obs === "false") return true;
+    const sec = data.secManualState || {};
+    for (const d in sec) { for (const f in (sec[d] || {})) { if (sec[d][f] === true) return true; } }
+    const ids = Object.keys(data.legData || {});
+    for (let i = 0; i < ids.length; i++) {
+        const leg = data.legData[ids[i]] || {};
+        for (const campo in leg) {
+            const c = leg[campo] || {};
+            if (c.checked === true) return true;
+            const v = String(c.value || '').trim();
+            if (!v || campo.endsWith('_fecha')) continue;
+            if (i === 0 && campo.endsWith('_desde') && v.toUpperCase() === 'SCEL') continue;
+            return true;
+        }
+    }
+    return false;
+}
+
+function leerVueloDescartado() {
+    try {
+        const s = localStorage.getItem('aerocardal_flight_backup');
+        if (!s) return null;
+        const d = JSON.parse(s);
+        return vueloGuardadoTieneDatos(d) ? d : null;
+    } catch (e) { return null; }
+}
+
+function actualizarAvisoDescartado() {
+    const aviso = el('aviso-vuelo-descartado');
+    if (!aviso) return;
+    let mostrar = false;
+    try {
+        const d = vueloGuardadoTieneDatos(JSON.parse(getAllData())) ? null : leerVueloDescartado();
+        if (d) {
+            const g = d.globals || {};
+            const pov = String(g.m_pov || '').trim().toUpperCase();
+            const fecha = g.m_fecha_gen ? formatDatePdf(g.m_fecha_gen) : '';
+            el('aviso-vuelo-descartado-txt').textContent = `♻️ Hay un vuelo descartado en este iPad: ${pov ? 'P.O.V. ' + pov : 'sin P.O.V.'}${fecha ? ' del ' + fecha : ''}.`;
+            mostrar = true;
+        }
+    } catch (e) {}
+    aviso.style.display = mostrar ? 'flex' : 'none';
+}
+
+function recuperarVueloDescartado() {
+    const d = leerVueloDescartado();
+    if (d && !vueloGuardadoTieneDatos(JSON.parse(getAllData()))) {
+        loadDataIntoApp(d);
+        try { localStorage.removeItem('aerocardal_flight_backup'); } catch (e) {}
+    }
+    actualizarAvisoDescartado();
+}
+
 function startFreshFlight() {
     setVal('m_fecha_gen', getLocalDateISO());
     addLeg('SCEL');
@@ -3307,14 +3537,17 @@ function startFreshFlight() {
     lookupPilots();
 }
 
-window.onload = () => { 
+document.addEventListener('DOMContentLoaded', () => { 
     buildForms(); 
     initSignaturePad();
     let saved = localStorage.getItem('aerocardal_flight_data'); 
     if (saved) { 
         try {
             const parsed = JSON.parse(saved);
-            if(confirm("Se encontró un vuelo en progreso guardado localmente en este iPad. ¿Deseas recuperarlo?")) { 
+            if (!vueloGuardadoTieneDatos(parsed)) {
+                // Vuelo recien empezado y sin datos: se parte uno nuevo sin preguntar.
+                startFreshFlight();
+            } else if(confirm("Se encontró un vuelo en progreso guardado localmente en este iPad. ¿Deseas recuperarlo?")) { 
                 loadDataIntoApp(parsed); 
             } else { 
                 // BUG 5: Cancelar no destruye el vuelo. Queda en una clave de
@@ -3338,5 +3571,5 @@ window.onload = () => {
             .then(reg => console.log('✅ Service Worker registrado'))
             .catch(err => console.error('❌ Error Service Worker:', err));
     }
-};
+});
 </script></body></html>
