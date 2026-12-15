@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerocardal-pwa-v237';
+const CACHE_NAME = 'aerocardal-pwa-v245';
 
 // Imprescindible: si falla, la instalación falla (así no queda una app "offline" rota)
 const CRITICAL = ['./index.html'];
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   // El dashboard de Control Operacional y Planificacion trabajan SOLO EN LINEA:
   // se dejan pasar directo a la red para que nunca se sirva una version cacheada
   // ni el fallback a index.html del EFB cuando no hay conexion.
-  const SOLO_ONLINE = ['dashboard.html', 'planificacion.html'];
+  const SOLO_ONLINE = ['dashboard.html', 'planificacion.html', 'aerocardal_comun.js'];
   if (SOLO_ONLINE.some((n) => req.url.includes(n))) return;
 
   event.respondWith((async () => {
