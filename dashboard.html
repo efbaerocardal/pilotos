@@ -230,6 +230,8 @@
     th.sortable { cursor: pointer; }
     th.sortable:hover { color: var(--primario); }
     th.sorted-col { color: var(--texto-fuerte); border-bottom-color: var(--primario); }
+    .th-sub-sort { cursor: pointer; padding: 6px 4px; margin: -6px -4px; }
+    .th-sub-sort:hover, .th-sub-sort.sorted-col { color: var(--primario); }
     td { padding: 9px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tr:hover td { background: var(--fila-hover); }
     .pilot-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; cursor: pointer; }
@@ -457,6 +459,7 @@
       <button class="btn" onclick="exportSigoCSV()">📑 Exportar SIGO</button>
       <button class="btn" onclick="openModal('modalExcess96')">⚠️ Informe 96h</button>
       <button class="btn" onclick="abrirReporteFinanzas()">💰 Reporte Finanzas</button>
+      <button class="btn" onclick="abrirTripulaciones()">👥 Tripulaciones</button>
     </div>
   </header>
 
@@ -561,53 +564,19 @@
           </div>
         </div>
 
-        <div class="sort-bar" id="sortBar">
-          <span class="sort-bar-label">Ordenar por:</span>
-          <button class="sort-btn active" data-sort="AVAIL" onclick="setSort('AVAIL')">
-            Próximo Despegue <span class="sort-arrow" id="arrow-AVAIL">▲</span>
-          </button>
-          <button class="sort-btn" data-sort="NAME" onclick="setSort('NAME')">
-            Apellido <span class="sort-arrow" id="arrow-NAME"></span>
-          </button>
-          <button class="sort-btn" data-sort="AIR_MES" onclick="setSort('AIR_MES')">
-            Airtime Mes <span class="sort-arrow" id="arrow-AIR_MES"></span>
-          </button>
-          <button class="sort-btn" data-sort="PT_MES" onclick="setSort('PT_MES')">
-            Part-time Mes <span class="sort-arrow" id="arrow-PT_MES"></span>
-          </button>
-          <button class="sort-btn" data-sort="REM_MONTH" onclick="setSort('REM_MONTH')">
-            Horas Disp. Mes (100h) <span class="sort-arrow" id="arrow-REM_MONTH"></span>
-          </button>
-          <button class="sort-btn" data-sort="REM_5D" onclick="setSort('REM_5D')">
-            Horas Disp. 5d (34h) <span class="sort-arrow" id="arrow-REM_5D"></span>
-          </button>
-          <button class="sort-btn" data-sort="REM_10D" onclick="setSort('REM_10D')">
-            Horas Disp. 10d (68h) <span class="sort-arrow" id="arrow-REM_10D"></span>
-          </button>
-          <button class="sort-btn" data-sort="REST_7D" onclick="setSort('REST_7D')">
-            Descanso 36h/7d <span class="sort-arrow" id="arrow-REST_7D"></span>
-          </button>
-          <button class="sort-btn" data-sort="CONSEC" onclick="setSort('CONSEC')">
-            Días Consecutivos <span class="sort-arrow" id="arrow-CONSEC"></span>
-          </button>
-          <button class="sort-btn" data-sort="ROLE" onclick="setSort('ROLE')">
-            Función (PIC/SIC) <span class="sort-arrow" id="arrow-ROLE"></span>
-          </button>
-        </div>
-
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th class="sortable" data-th="NAME" onclick="setSort('NAME')">APELLIDO, NOMBRE / FUNCIÓN <span id="th-arrow-NAME"></span></th>
+                <th class="sortable" data-th="NAME" onclick="setSort('NAME')">APELLIDO, NOMBRE <span id="th-arrow-NAME"></span> / <span class="th-sub-sort" data-th="ROLE" onclick="event.stopPropagation(); setSort('ROLE')">FUNCIÓN <span id="th-arrow-ROLE"></span></span></th>
                 <th>MATERIALES</th>
                 <th class="sortable" data-th="STATUS" onclick="setSort('STATUS')">ESTADO ACTUAL <span id="th-arrow-STATUS"></span></th>
                 <th class="sortable sorted-col" data-th="AVAIL" onclick="setSort('AVAIL')">PRÓXIMO DESPEGUE <span id="th-arrow-AVAIL">▲</span></th>
                 <th>RELOJ / DETALLES DE JORNADA</th>
-                <th>CUMPLIMIENTO (90d / HAB / JORN.)</th>
+                <th class="sortable" data-th="CONSEC" onclick="setSort('CONSEC')">CUMPLIMIENTO (90d / HAB / JORN.) <span id="th-arrow-CONSEC"></span></th>
                 <th class="sortable" data-th="AIR_MES" onclick="setSort('AIR_MES')" title="Airtime (despegue a aterrizaje) en el mes en curso">AIRTIME MES <span id="th-arrow-AIR_MES"></span></th>
                 <th class="sortable" data-th="PT_MES" onclick="setSort('PT_MES')" title="Airtime volado en días libres de la grilla 12x2, mes en curso">PART-TIME MES <span id="th-arrow-PT_MES"></span></th>
-                <th class="sortable" data-th="REM_5D" onclick="setSort('REM_5D')">TV 5d / 10d (SALDO DISP.) <span id="th-arrow-REM_5D"></span></th>
+                <th class="sortable" data-th="REM_5D" onclick="setSort('REM_5D')">TV 5d <span id="th-arrow-REM_5D"></span> / <span class="th-sub-sort" data-th="REM_10D" onclick="event.stopPropagation(); setSort('REM_10D')">10d <span id="th-arrow-REM_10D"></span></span> (SALDO DISP.)</th>
                 <th class="sortable" data-th="REM_MONTH" onclick="setSort('REM_MONTH')">TV MES (SALDO DISP. 100h) <span id="th-arrow-REM_MONTH"></span></th>
                 <th class="sortable" data-th="REST_7D" onclick="setSort('REST_7D')">DESC. 36h/7d <span id="th-arrow-REST_7D"></span></th>
               </tr>
@@ -914,7 +883,7 @@
           <div class="info-body">
             <strong>Patrón 12x2:</strong> elija en cada piloto su primer fin de semana libre del mes; el sistema marca ese fin de semana y repite el ciclo cada 14 días, también en los meses siguientes.
             <strong>Ajustes:</strong> haga clic en un día para marcarlo o quitarlo, o arrastre sobre varios días.
-            Los días libres aparecen como FRANCO en la tabla principal; si se asigna un vuelo ese día, el validador avisa y las horas cuentan como part-time.
+            Los días libres aparecen como LIBRE en la tabla principal; si se asigna un vuelo ese día, el validador avisa y las horas cuentan como part-time.
           </div>
         </div>
         <div class="dl-legend">
@@ -1269,6 +1238,28 @@
     </div>
   </div>
 
+  <!-- MODAL: TRIPULACIONES (ALTA, EDICIÓN Y RETIRO DE PILOTOS) -->
+  <div class="modal-backdrop" id="modalTripulaciones">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👥 Tripulaciones</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalTripulaciones')">✕</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+        Pilotos, materiales y cargo (PIC/SIC) que usan el Dashboard, Planificación y el EFB. Se guarda en Drive, en _OPS_CONFIG/tripulaciones.json. Quitar no borra: el piloto pasa a retirado con todos sus registros y se puede reactivar.
+        <div id="tripFuente" style="margin-top:4px;"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+        <button class="btn btn-blue" onclick="nuevoTripulante()">➕ Agregar piloto</button>
+      </div>
+      <div id="tripForm" style="display:none;"></div>
+      <div class="table-scroll" id="tripTabla"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="closeModal('modalTripulaciones')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIGURACIÓN GOOGLE DRIVE -->
   <div class="modal-backdrop" id="modalConfig">
     <div class="modal-card" style="max-width:500px;">
@@ -1298,7 +1289,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.08";   // 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.12";   // 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1492,6 +1483,32 @@
       enVuelo: 0
     };
 
+    // Cambios de _OPS_CONFIG que no llegaron a Drive (sin sesión, error al subir o
+    // conflicto sin resolver). Quedan guardados en el equipo y se suben al sincronizar.
+    const PENDIENTES_DRIVE_KEY = "aerocardal_ops_v1_drive_pendientes";
+    const REVISIONES_DRIVE_KEY = "aerocardal_ops_v1_drive_revisiones";
+    function leerJsonLocal(clave) { try { return JSON.parse(localStorage.getItem(clave) || "{}") || {}; } catch { return {}; } }
+    function getPendientesDrive() { return leerJsonLocal(PENDIENTES_DRIVE_KEY); }
+    function marcarPendienteDrive(fileName, payloadObj) {
+      const p = getPendientesDrive();
+      // La versión de Drive sobre la que se hizo el primer cambio sin subir.
+      const rev = p[fileName] ? p[fileName].rev
+        : (opsSync.revisions[fileName] !== undefined ? opsSync.revisions[fileName] : (leerJsonLocal(REVISIONES_DRIVE_KEY)[fileName] || null));
+      p[fileName] = { rev, payload: payloadObj, ts: new Date().toISOString() };
+      try { localStorage.setItem(PENDIENTES_DRIVE_KEY, JSON.stringify(p)); } catch (e) { console.warn("Pendientes Drive", e); }
+    }
+    function quitarPendienteDrive(fileName) {
+      const p = getPendientesDrive();
+      if (!(fileName in p)) return;
+      delete p[fileName];
+      localStorage.setItem(PENDIENTES_DRIVE_KEY, JSON.stringify(p));
+    }
+    function recordarRevisionDrive(fileName, rev) {
+      const r = leerJsonLocal(REVISIONES_DRIVE_KEY);
+      r[fileName] = rev;
+      try { localStorage.setItem(REVISIONES_DRIVE_KEY, JSON.stringify(r)); } catch (e) { console.warn("Revisiones Drive", e); }
+    }
+
     function setSyncBanner(texto, tipo) {
       const lbl = document.getElementById("syncStatusLabel");
       if (!lbl) return;
@@ -1523,6 +1540,23 @@
         const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,headRevisionId)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        // Cambios de este equipo que no llegaron a Drive: se suben antes de leer.
+        const pend = getPendientesDrive()[fileName];
+        if (pend) {
+          const meta0 = (data.files && data.files[0]) || null;
+          const remota = meta0 ? (meta0.headRevisionId || null) : null;
+          const subir = !meta0 || (pend.rev && remota === pend.rev) || confirm(
+            `"${fileName}" tiene cambios de este equipo que no se subieron, y la versión de Drive no es la que este equipo leyó por última vez: otro puesto pudo editarla.\n\n` +
+            `Aceptar sube tus cambios y se pierden los del otro puesto.\n` +
+            `Cancelar deja la versión de Drive y se pierden tus cambios sin subir.`
+          );
+          if (subir) {
+            if (meta0) { opsSync.fileIds[fileName] = meta0.id; opsSync.revisions[fileName] = remota; }
+            await _subirOpsConfig(fileName, pend.payload);
+            return pend.payload;
+          }
+          quitarPendienteDrive(fileName);
+        }
         if (data.files && data.files.length > 0) {
           const meta = data.files[0];
           const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${meta.id}?alt=media&supportsAllDrives=true`, { headers });
@@ -1530,6 +1564,7 @@
           const contenido = await fRes.json();
           opsSync.fileIds[fileName] = meta.id;
           opsSync.revisions[fileName] = meta.headRevisionId || null;
+          recordarRevisionDrive(fileName, meta.headRevisionId || null);
           return contenido;
         }
         opsSync.revisions[fileName] = null;
@@ -1591,6 +1626,7 @@
     async function _subirOpsConfig(fileName, payloadObj) {
       const token = getCachedDriveToken();
       if (!token) {
+        marcarPendienteDrive(fileName, payloadObj);
         setSyncBanner("Sin conexión a Drive · cambios solo en este equipo", "warn");
         mostrarToast("Cambios guardados solo en este equipo: no hay sesión de Drive. Pulsa «Sincronizar Drive» para compartirlos.", "warn");
         return;
@@ -1618,6 +1654,7 @@
             `Cancelar deja tus cambios solo en este equipo; vuelve a sincronizar para traer su versión.`
           );
           if (!seguir) {
+            marcarPendienteDrive(fileName, payloadObj);
             setSyncBanner("Conflicto sin resolver · cambios solo locales", "warn");
             mostrarToast(`No se sobrescribió ${fileName}. Sincroniza para traer la versión del otro puesto.`, "warn");
             return;
@@ -1641,12 +1678,15 @@
         const nuevo = await up.json().catch(() => ({}));
         if (nuevo.id) opsSync.fileIds[fileName] = nuevo.id;
         opsSync.revisions[fileName] = nuevo.headRevisionId || null;
+        recordarRevisionDrive(fileName, nuevo.headRevisionId || null);
+        quitarPendienteDrive(fileName);
 
         if (!hayEscriturasPendientes()) {
           setSyncBanner(`Guardado en Drive · ${formatCltShortTime(Date.now())} CLT`, "ok");
           mostrarToast("Guardado y compartido en Drive", "ok");
         }
       } catch (e) {
+        marcarPendienteDrive(fileName, payloadObj);
         setSyncBanner("⚠ Error al guardar en Drive", "error");
         mostrarToast(`No se pudo guardar ${fileName} en Drive: ${e.message}. Tus cambios siguen en este equipo.`, "error");
         console.warn("Drive · escritura", fileName, e);
@@ -1690,6 +1730,16 @@
               povFolderLinkMap.set(sf.id, sf.webViewLink || `https://drive.google.com/drive/folders/${sf.id}`);
             }
           });
+
+          // Base de pilotos compartida: se lee antes que los POV, para que nombres e
+          // iniciales se resuelvan con la lista vigente.
+          if (opsConfigFolderId && typeof guardarTripulaciones === "function") {
+            const sharedTrip = await readOpsConfigJson(headers, opsConfigFolderId, TRIPULACIONES_ARCHIVO);
+            if (sharedTrip) {
+              if (guardarTripulaciones(sharedTrip)) refrescarListasPilotos();
+              else mostrarToast("tripulaciones.json en Drive no es válido: se mantiene la lista de pilotos anterior.", "warn");
+            }
+          }
 
           const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
           const allProg = await driveListAll(headers, qProg, "id,name,parents,modifiedTime");
@@ -1747,31 +1797,34 @@
 
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
-          const sharedActs = await readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json");
+          // Los 9 archivos se leen en paralelo y se aplican en el mismo orden de antes.
+          const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90] = await Promise.all([
+            readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json"),
+            readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json"),
+            readOpsConfigJson(headers, opsConfigFolderId, RECURRENT_ARCHIVO),
+            readOpsConfigJson(headers, opsConfigFolderId, SEG_REQ_ARCHIVO),
+            readOpsConfigJson(headers, opsConfigFolderId, SEG_HORAS_ARCHIVO),
+            readOpsConfigJson(headers, opsConfigFolderId, POV_CANCELADOS_ARCHIVO),
+            readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json"),
+            readOpsConfigJson(headers, opsConfigFolderId, "jornadas_consecutivas_auth.json"),
+            readOpsConfigJson(headers, opsConfigFolderId, "entrenamiento_90d_base.json")
+          ]);
           if (Array.isArray(sharedActs)) saveActivities(sharedActs);
 
-          const sharedQuals = await readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json");
           if (sharedQuals && typeof sharedQuals === "object") saveQualificationsStore(sharedQuals);
 
-          const sharedRecurrent = await readOpsConfigJson(headers, opsConfigFolderId, RECURRENT_ARCHIVO);
           if (sharedRecurrent && typeof sharedRecurrent === "object" && !Array.isArray(sharedRecurrent)) saveRecurrentStore(sharedRecurrent);
 
-          const sharedSegReq = await readOpsConfigJson(headers, opsConfigFolderId, SEG_REQ_ARCHIVO);
           if (sharedSegReq && typeof sharedSegReq === "object" && !Array.isArray(sharedSegReq)) persist(SEG_REQ_KEY, sharedSegReq);
 
-          const sharedSegHoras = await readOpsConfigJson(headers, opsConfigFolderId, SEG_HORAS_ARCHIVO);
           if (sharedSegHoras && typeof sharedSegHoras === "object" && !Array.isArray(sharedSegHoras)) persist(SEG_HORAS_KEY, sharedSegHoras);
 
-          const sharedPovCancel = await readOpsConfigJson(headers, opsConfigFolderId, POV_CANCELADOS_ARCHIVO);
           if (sharedPovCancel && typeof sharedPovCancel === "object" && !Array.isArray(sharedPovCancel)) persist(POV_CANCELADOS_KEY, sharedPovCancel);
 
-          const sharedLibres = await readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json");
           if (sharedLibres && typeof sharedLibres === "object" && !Array.isArray(sharedLibres)) persist(KEYS.DIAS_LIBRES, sharedLibres);
 
-          const sharedAuth = await readOpsConfigJson(headers, opsConfigFolderId, "jornadas_consecutivas_auth.json");
           if (Array.isArray(sharedAuth)) saveConsecAuthList(sharedAuth);
 
-          const sharedBase90 = await readOpsConfigJson(headers, opsConfigFolderId, "entrenamiento_90d_base.json");
           if (sharedBase90 && typeof sharedBase90 === "object") saveBaseline90dStore(sharedBase90);
 
           // Pilotos retirados: se borran sus registros y se suben los archivos corregidos.
@@ -1863,7 +1916,7 @@
         const arrowEl = document.getElementById(`arrow-${key}`);
         if (arrowEl) arrowEl.textContent = isActive ? arrowChar : "";
       });
-      document.querySelectorAll("th.sortable").forEach(th => {
+      document.querySelectorAll("th.sortable, .th-sub-sort").forEach(th => {
         const key = th.getAttribute("data-th");
         const isActive = key === currentSortKey;
         th.classList.toggle("sorted-col", isActive);
@@ -1953,7 +2006,9 @@
       const query = document.getElementById("searchPilotInput").value.trim().toLowerCase();
 
       const validFlights = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
-      document.getElementById("btnViewPovs").textContent = `📋 POVs (${validFlights.length})`;
+      const crucesPov = povsQueSeCruzan(validFlights);
+      const nCruzados = new Set(validFlights.filter(f => crucesPov.has(f.id)).map(f => String(f.pov))).size;
+      document.getElementById("btnViewPovs").textContent = `📋 POVs (${validFlights.length})${nCruzados ? ` · ⚠️ ${nCruzados} cruzados` : ""}`;
       actualizarBotonEstadoEfb();
 
       const allEvaluated = PILOTOS_DB.map(p => computePilotStatus(p, evalMs, selectedMaterial));
@@ -2023,8 +2078,9 @@
           const qExpA = e.quals.expiredClassAGlobal.length + e.quals.expiredTypeRatings.length;
           const qExpB = e.quals.expiredClassB.length;
           const qWarn = e.quals.upcomingExpirations.length;
+          const qPendA = e.quals.expiredClassAGlobal.filter(habPendiente).length + e.quals.expiredTypeRatings.filter(habPendiente).length;
           const chipQual = qExpA > 0
-            ? `<span class="c-chip c-chip-err">Hab: ${qExpA} vencida(s)</span>`
+            ? `<span class="c-chip c-chip-err">Hab: ${qPendA === 0 ? `${qExpA} vencida(s)` : (qPendA === qExpA ? `${qPendA} pendiente(s)` : `${qExpA - qPendA} vencida(s) · ${qPendA} pendiente(s)`)}</span>`
             : (qExpB > 0
               ? `<span class="c-chip c-chip-warn">Restr: ${e.quals.expiredClassB.map(x => x.label).join("/")}</span>`
               : (qWarn > 0
@@ -2382,10 +2438,8 @@
       const store = getQualificationsStore();
       if (store[pilotIni] && store[pilotIni][idx]) {
         store[pilotIni][idx].applies = checked;
-        if (checked && !store[pilotIni][idx].expiryDate) {
-          const t = cltParts(Date.now());
-          store[pilotIni][idx].expiryDate = `${t.year + 1}-${_pad2(t.month)}-${_pad2(t.day)}`;
-        }
+        // Sin fecha cargada: queda PENDIENTE (bloquea) hasta que se ingrese la real, sin inventar un vencimiento.
+        if (checked && !store[pilotIni][idx].expiryDate) store[pilotIni][idx].pendiente = true;
         saveQualificationsStore(store);
         renderDashboard();
         await writeOpsConfigJson("habilitaciones.json", store);
@@ -3169,6 +3223,263 @@
     }
 
     /* =========================================================================
+       10d. TRIPULACIONES: ALTA, EDICIÓN Y RETIRO DE PILOTOS
+       Se guarda en _OPS_CONFIG/tripulaciones.json (común 12). Quitar no borra:
+       el piloto queda retirado, con sus registros, y se puede reactivar. Lo que
+       se agrega (piloto o material) nace con habilitaciones PENDIENTES.
+       ========================================================================= */
+    // Nombres con que el EFB 2.41 imprime a cada piloto. Solo sirven para armar
+    // el archivo la primera vez; después manda lo que se edite aquí.
+    const NOMBRES_EFB_INICIAL = {
+      JA: "José Arellano G.", SS: "Sebastian Saez X.", CG: "Claudio González L.", JPA: "Juan Pablo Arévalo A.",
+      FC: "Felipe Casasempere G.", AC: "Alfredo Castro C.", RE: "Ricardo Espinosa U.", IF: "Iván Fabry R.",
+      FG: "Felipe Guínez A.", EI: "Esteban Inostroza L.", AK: "Alexander Kaufmann R.", EM: "Enrique Mancini A.",
+      NM: "Nicolás Mohr S.", CM: "Claudio Muñoz P.", FE: "Francisco Esquivel C.", JO: "José Oyarzún M.",
+      MS: "Mauricio Solano P.", CV: "Cristhian Vázquez F.", MV: "Matías Vega C.", KW: "Klaus Wobbe S.",
+      CB: "Cristobal Briones B."
+    };
+    // CB salió del común en la versión 11 pero sigue en el EFB: entra como retirado.
+    const CB_COMUN10 = { ini: "CB", apellido: "Briones", nombrePila: "Cristobal", displayName: "Briones, Cristobal", full: "Briones B., Cristobal", rut: "10.345.076-4", lic: "TLA 2108", hab: ["PC-24"] };
+
+    let tripEdicion = null;   // { ini: null } al agregar; { ini } al editar
+
+    function semillaTripulaciones() {
+      const pilotos = PILOTOS_DB_CODIGO.map(p => ({ ...JSON.parse(JSON.stringify(p)), nombreEfb: NOMBRES_EFB_INICIAL[p.ini] || `${p.nombrePila} ${p.apellido}`, activo: true }));
+      if (!pilotos.some(p => p.ini === "CB")) pilotos.push({ ...JSON.parse(JSON.stringify(CB_COMUN10)), nombreEfb: NOMBRES_EFB_INICIAL.CB, activo: false });
+      return { formato: 1, actualizado: null, pilotos };
+    }
+
+    function tripulacionesActual() {
+      const s = getTripulacionesStore();
+      return tripulacionValida(s) ? JSON.parse(JSON.stringify(s)) : semillaTripulaciones();
+    }
+
+    function rolEnMaterial(t, mat) {
+      if (!Array.isArray(t.hab) || !t.hab.includes(mat)) return "";
+      const pic = Array.isArray(t.picHab) ? t.picHab : t.hab;
+      return pic.includes(mat) ? "PIC" : "SIC";
+    }
+
+    function abrirTripulaciones() {
+      if (typeof guardarTripulaciones !== "function") {
+        mostrarToast("Falta la versión 12 de aerocardal_comun.js. Recarga la página para traerla.", "error");
+        return;
+      }
+      tripEdicion = null;
+      renderTripulaciones();
+      openModal("modalTripulaciones");
+    }
+
+    function nuevoTripulante() { tripEdicion = { ini: null }; renderTripulaciones(); const el = document.getElementById("tripIni"); if (el) el.focus(); }
+    function editarTripulante(ini) { tripEdicion = { ini }; renderTripulaciones(); }
+    function cancelarEdicionTripulante() { tripEdicion = null; renderTripulaciones(); }
+
+    function htmlFormTripulante(t, esNuevo) {
+      const campo = (id, label, valor, extra = "") => `<div class="form-field"><label for="${id}">${label}</label><input type="text" id="${id}" value="${esc(valor || "")}" ${extra} /></div>`;
+      const mats = MATERIALES_DISPONIBLES.map((m, i) => {
+        const r = rolEnMaterial(t, m);
+        return `<div class="form-field"><label for="tripMat_${i}">${esc(m)}</label><select id="tripMat_${i}">
+          <option value=""${!r ? " selected" : ""}>—</option><option value="PIC"${r === "PIC" ? " selected" : ""}>PIC</option><option value="SIC"${r === "SIC" ? " selected" : ""}>SIC</option></select></div>`;
+      }).join("");
+      return `
+        <div style="border:1px solid var(--primario-borde); background:var(--primario-tinte); border-radius:10px; padding:12px; margin-bottom:12px;">
+          <div style="font-weight:800; margin-bottom:8px; color:var(--texto-fuerte);">${esNuevo ? "➕ Agregar piloto" : `✏️ Editar ${esc(t.displayName)}`}</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px;">
+            ${campo("tripIni", "Iniciales", t.ini, esNuevo ? 'maxlength="3" style="text-transform:uppercase;"' : "disabled")}
+            ${campo("tripNombre", "Nombre", t.nombrePila)}
+            ${campo("tripApellido", "Apellido", t.apellido)}
+            ${campo("tripFull", "Nombre completo", t.full, 'placeholder="Arellano G., José"')}
+            ${campo("tripEfb", "Nombre en EFB y PDF", t.nombreEfb, 'placeholder="José Arellano G."')}
+            ${campo("tripRut", "RUT", t.rut)}
+            ${campo("tripLic", "Licencia", t.lic)}
+          </div>
+          <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin:10px 0 4px;">Materiales y cargo</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:8px;">${mats}</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Un piloto o material agregado queda con sus habilitaciones PENDIENTES (bloquean) hasta cargar sus fechas en la pestaña Habilitaciones.</div>
+          <div id="tripError" style="color:var(--err); font-size:12px; font-weight:700; margin-top:8px;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+            <button class="btn" onclick="cancelarEdicionTripulante()">Cancelar</button>
+            <button class="btn btn-blue" onclick="guardarTripulante()">💾 Guardar</button>
+          </div>
+        </div>`;
+    }
+
+    function renderTripulaciones() {
+      const store = tripulacionesActual();
+      const enArchivo = tripulacionValida(getTripulacionesStore());
+      document.getElementById("tripFuente").textContent = enArchivo
+        ? `Última modificación: ${store.actualizado ? formatCltDateTime(Date.parse(store.actualizado)) : "—"}`
+        : "Todavía no existe tripulaciones.json: se muestra la lista actual del código y el archivo se crea en Drive al guardar el primer cambio.";
+
+      const form = document.getElementById("tripForm");
+      if (tripEdicion) {
+        const t = tripEdicion.ini === null ? {} : (store.pilotos.find(x => x.ini === tripEdicion.ini) || {});
+        form.innerHTML = htmlFormTripulante(t, tripEdicion.ini === null);
+        form.style.display = "block";
+      } else {
+        form.innerHTML = "";
+        form.style.display = "none";
+      }
+
+      const porNombre = (a, b) => String(a.displayName).localeCompare(String(b.displayName), "es");
+      const fila = (t) => {
+        const ret = t.activo === false;
+        const sic = getPilotRoleForMaterial(pilotoDesdeTripulacion(t), "TODOS").startsWith("SIC");
+        const mats = (t.hab || []).map(m => `<span class="mat-tag">${esc(m)} · ${rolEnMaterial(t, m)}</span>`).join("") || `<span style="color:var(--text-muted); font-size:11px;">Sin materiales</span>`;
+        const acciones = ret
+          ? `<button class="btn btn-sm" onclick="reactivarTripulante('${escJs(t.ini)}')">↩️ Reactivar</button>`
+          : `<button class="btn btn-sm" onclick="editarTripulante('${escJs(t.ini)}')">✏️ Editar</button> <button class="btn btn-sm" onclick="quitarTripulante('${escJs(t.ini)}')">Quitar</button>`;
+        return `
+          <tr data-trip="${esc(t.ini)}"${ret ? ' style="opacity:0.6;"' : ""}>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px; min-width:190px;">
+                <div class="pilot-avatar${sic ? " sic" : ""}">${esc(t.ini)}</div>
+                <div>
+                  <div class="pilot-name">${esc(t.displayName)}</div>
+                  <div class="pilot-role">${esc(t.full)} · EFB: ${esc(t.nombreEfb || "—")}</div>
+                </div>
+              </div>
+            </td>
+            <td style="white-space:nowrap;">${esc(t.rut)}</td>
+            <td style="white-space:nowrap;">${esc(t.lic)}</td>
+            <td><div class="mat-tags" style="max-width:260px;">${mats}</div></td>
+            <td style="white-space:nowrap;">${acciones}</td>
+          </tr>`;
+      };
+      const activos = store.pilotos.filter(t => t.activo !== false).sort(porNombre);
+      const retirados = store.pilotos.filter(t => t.activo === false).sort(porNombre);
+      document.getElementById("tripTabla").innerHTML = `
+        <table>
+          <thead><tr><th>PILOTO (${activos.length} ACTIVOS)</th><th>RUT</th><th>LICENCIA</th><th>MATERIALES · CARGO</th><th></th></tr></thead>
+          <tbody>
+            ${activos.map(fila).join("")}
+            ${retirados.length ? `<tr><td colspan="5" style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--text-muted); background:var(--th-bg);">Retirados (${retirados.length})</td></tr>${retirados.map(fila).join("")}` : ""}
+          </tbody>
+        </table>`;
+    }
+
+    // Habilitaciones de lo agregado: sin fechas y PENDIENTES (bloquean hasta cargarlas).
+    function marcarHabilitacionesPendientes(pend) {
+      const p = PILOTOS_DB.find(x => x.ini === pend.ini);
+      if (!p) return false;
+      const store = getQualificationsStore();
+      const pendiente = (q) => ({ ...q, examDate: "", expiryDate: "", ...(q.applies ? { pendiente: true } : {}) });
+      if (pend.todo) {
+        store[p.ini] = buildDefaultQualsForPilot(p).map(pendiente);
+      } else {
+        let hubo = false;
+        pend.materiales.forEach(mat => {
+          const i = (store[p.ini] || []).findIndex(q => q.key === `TR_${mat}`);
+          if (i >= 0) { store[p.ini][i] = pendiente(store[p.ini][i]); hubo = true; }
+        });
+        if (!hubo) return false;
+      }
+      saveQualificationsStore(store);
+      return true;
+    }
+
+    function aplicarCambioTripulaciones(store, pend) {
+      store.formato = 1;
+      store.actualizado = new Date().toISOString();
+      if (!guardarTripulaciones(store)) {
+        mostrarToast("No se pudo aplicar la lista: iniciales repetidas o sin pilotos activos.", "error");
+        return false;
+      }
+      const habCambio = pend ? marcarHabilitacionesPendientes(pend) : false;
+      refrescarListasPilotos();
+      renderDashboard();
+      writeOpsConfigJson(TRIPULACIONES_ARCHIVO, store);
+      if (habCambio) writeOpsConfigJson("habilitaciones.json", getQualificationsStore());
+      return true;
+    }
+
+    function guardarTripulante() {
+      if (!tripEdicion) return;
+      const store = tripulacionesActual();
+      const val = (id) => document.getElementById(id).value.trim();
+      const err = (m) => { document.getElementById("tripError").textContent = m; };
+      const esNuevo = tripEdicion.ini === null;
+      const ini = esNuevo ? val("tripIni").toUpperCase() : tripEdicion.ini;
+      const anterior = esNuevo ? null : store.pilotos.find(t => t.ini === ini);
+      if (!esNuevo && !anterior) return err("El piloto ya no está en la lista. Cierra y vuelve a abrir la ventana.");
+      if (esNuevo) {
+        if (!/^[A-ZÑ]{2,3}$/.test(ini)) return err("Iniciales: de 2 a 3 letras (el EFB acepta hasta 3), sin espacios ni números.");
+        if (store.pilotos.some(t => String(t.ini).toUpperCase() === ini)) return err(`Ya existe un piloto con las iniciales ${ini} (activo o retirado).`);
+        if (PILOTOS_RETIRADOS.some(x => String(x).toUpperCase() === ini)) return err(`Las iniciales ${ini} son de un piloto retirado cuyos registros se borran al sincronizar. Usa otras.`);
+      }
+      const nombrePila = val("tripNombre"), apellido = val("tripApellido");
+      if (!nombrePila || !apellido) return err("Nombre y apellido son obligatorios.");
+      if ([nombrePila, apellido, val("tripFull"), val("tripEfb"), val("tripRut"), val("tripLic")].some(x => /[<>"'`&]/.test(x))) {
+        return err("Los campos no pueden llevar estos caracteres: < > \" ' ` &");
+      }
+
+      const roles = MATERIALES_DISPONIBLES.map((m, i) => [m, document.getElementById(`tripMat_${i}`).value]).filter(([, r]) => r);
+      const elegidos = roles.map(([m]) => m);
+      const previos = anterior ? (anterior.hab || []) : [];
+      const hab = [...previos.filter(m => elegidos.includes(m)), ...elegidos.filter(m => !previos.includes(m))];
+      const pic = hab.filter(m => roles.some(([mm, r]) => mm === m && r === "PIC"));
+      const quitados = previos.filter(m => !elegidos.includes(m));
+      const agregados = hab.filter(m => !previos.includes(m));
+      if (quitados.length && !confirm(`Se quitará ${quitados.join(", ")} a ${apellido}, ${nombrePila}.\n\nSe borra su Type Rating de ese material con sus fechas. Si después se vuelve a agregar, queda PENDIENTE hasta cargarlas de nuevo.\n\n¿Continuar?`)) return;
+
+      const t = { ...(anterior || { ini }) };
+      Object.assign(t, {
+        apellido, nombrePila, displayName: `${apellido}, ${nombrePila}`,
+        full: val("tripFull") || `${apellido}, ${nombrePila}`,
+        rut: val("tripRut"), lic: val("tripLic"), hab
+      });
+      if (pic.length === hab.length) delete t.picHab; else t.picHab = pic;
+      t.nombreEfb = val("tripEfb") || `${nombrePila} ${apellido}`;
+      if (esNuevo) { t.activo = true; store.pilotos.push(t); }
+      else store.pilotos[store.pilotos.indexOf(anterior)] = t;
+
+      const pend = esNuevo ? { ini, todo: true, materiales: [] } : (agregados.length ? { ini, todo: false, materiales: agregados } : null);
+      if (!aplicarCambioTripulaciones(store, pend)) return err("No se pudo aplicar el cambio.");
+      tripEdicion = null;
+      renderTripulaciones();
+    }
+
+    function quitarTripulante(ini) {
+      const store = tripulacionesActual();
+      const t = store.pilotos.find(x => x.ini === ini);
+      if (!t) return;
+      if (store.pilotos.filter(x => x.activo !== false).length <= 1) { mostrarToast("Debe quedar al menos un piloto activo.", "warn"); return; }
+      if (!confirm(`¿Quitar a ${t.displayName}?\n\nDeja de aparecer en las listas de pilotos. Sus habilitaciones, vuelos y demás registros se conservan, y se puede reactivar desde esta misma ventana.`)) return;
+      t.activo = false;
+      if (tripEdicion && tripEdicion.ini === ini) tripEdicion = null;
+      aplicarCambioTripulaciones(store, null);
+      renderTripulaciones();
+    }
+
+    function reactivarTripulante(ini) {
+      const store = tripulacionesActual();
+      const t = store.pilotos.find(x => x.ini === ini);
+      if (!t) return;
+      // Lo que no tenga habilitaciones guardadas nace PENDIENTE, como un alta nueva.
+      const previas = getQualificationsStore()[ini];
+      const tenia = Array.isArray(previas) && previas.length > 0;
+      const sinTR = tenia ? (t.hab || []).filter(m => !previas.some(q => q.key === `TR_${m}`)) : [];
+      t.activo = true;
+      const pend = !tenia ? { ini, todo: true, materiales: [] } : (sinTR.length ? { ini, todo: false, materiales: sinTR } : null);
+      aplicarCambioTripulaciones(store, pend);
+      renderTripulaciones();
+    }
+
+    // Vuelve a armar las listas desplegables de pilotos tras un cambio de la base.
+    function refrescarListasPilotos() {
+      const sortedPilots = [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
+      const opts = sortedPilots.map(p => `<option value="${esc(p.ini)}">${esc(p.displayName)} (${esc(p.hab.join("/"))})</option>`).join("");
+      ["actPilot", "excPic", "excFo", "qualPilotSelect", "recPilotSelect", "valPilot", "base90Pilot"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const antes = el.value;
+        el.innerHTML = opts;
+        if (PILOTOS_DB.some(p => p.ini === antes)) el.value = antes;
+      });
+      document.getElementById("syncStatusLabel").textContent = `Listo · ${PILOTOS_DB.length} tripulantes`;
+    }
+
+    /* =========================================================================
        11. VALIDADOR DE ASIGNACIÓN OPERACIONAL (INTEGRACIÓN TOTAL)
        ========================================================================= */
     function openAssignValidatorModal() {
@@ -3328,7 +3639,7 @@
       if (pilot && isServiceActivityType(type)) {
         const st = computePilotStatus(pilot, startMs, "TODOS");
         if (type === "Simulador / Instrucción" && st.quals.expiredClassB.some(q => q.key === "IVI" || q.key === "IV")) {
-          if (!confirm(`⚠️ Alerta Funcional: ${pilot.displayName} tiene habilitación de instructor (IV/IVI) vencida. ¿Registrar solo como alumno/entrenamiento?`)) return;
+          if (!confirm(`⚠️ Alerta Funcional: ${pilot.displayName} tiene habilitación de instructor (IV/IVI) ${st.quals.expiredClassB.some(q => (q.key === "IVI" || q.key === "IV") && !habPendiente(q)) ? "vencida" : "pendiente"}. ¿Registrar solo como alumno/entrenamiento?`)) return;
         }
         if (st.consec.isBlocked) {
           alert(`⛔ Bloqueo Legal (Ley 20.321 Art. 152 ter H): ${st.consec.blockReason}`);
@@ -3388,8 +3699,36 @@
     /* =========================================================================
        14. MODAL POVs, EXPORTACIÓN SIGO Y CONTROLES AUXILIARES
        ========================================================================= */
+    // Dos POV distintos con la misma matrícula y horarios que se cruzan: casi
+    // siempre es el mismo vuelo guardado con dos números (sus horas se cuentan dos veces).
+    function povsQueSeCruzan(list) {
+      const out = new Map();
+      const porMat = new Map();
+      list.forEach(f => {
+        const mat = String(f.aircraft || "").trim().toUpperCase();
+        if (!mat || mat === "-") return;
+        if (!porMat.has(mat)) porMat.set(mat, []);
+        porMat.get(mat).push(f);
+      });
+      porMat.forEach(arr => {
+        arr.sort((a, b) => a.startMs - b.startMs);
+        for (let i = 0; i < arr.length; i++) {
+          for (let j = i + 1; j < arr.length && arr[j].startMs < arr[i].endMs; j++) {
+            const a = arr[i], b = arr[j];
+            if (String(a.pov).trim().toUpperCase() === String(b.pov).trim().toUpperCase() || !(a.endMs > b.startMs)) continue;
+            if (!out.has(a.id)) out.set(a.id, new Set());
+            if (!out.has(b.id)) out.set(b.id, new Set());
+            out.get(a.id).add(String(b.pov));
+            out.get(b.id).add(String(a.pov));
+          }
+        }
+      });
+      return out;
+    }
+
     function openPovsModal() {
       const list = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
+      const cruces = povsQueSeCruzan(list);
       const tbody = document.getElementById("povsTableBody");
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:14px;">No hay vuelos POV cargados actualmente.</td></tr>`;
@@ -3409,7 +3748,7 @@
 
           return `
             <tr>
-              <td><strong>${esc(f.pov)}</strong></td>
+              <td><strong>${esc(f.pov)}</strong>${cruces.has(f.id) ? ` <span class="status-pill st-alert" title="Misma matrícula y horario que el POV ${esc([...cruces.get(f.id)].join(", "))}. Si es el mismo vuelo, borra el Progreso.json que sobra en Drive: mientras tanto sus horas se cuentan dos veces.">⚠️ cruza con ${esc([...cruces.get(f.id)].join(", "))}</span>` : ""}</td>
               <td>${f.material ? `${esc(f.material)} · ` : ""}${esc(f.aircraft)}</td>
               <td>${esc(f.route) || "-"}</td>
               <td>${crewLabel}</td>
@@ -3488,7 +3827,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
