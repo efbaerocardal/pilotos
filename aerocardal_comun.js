@@ -213,9 +213,10 @@ function materialMatchesFilter(matCode, matFilter) {
 function resolvePilotIni(rawCrewVal) {
   const clean = normalizeStr(rawCrewVal);
   if (!clean) return "";
-  const byIni = PILOTOS_DB.find(p => normalizeStr(p.ini) === clean);
+  const lista = PILOTOS_PARA_RESOLVER.length ? PILOTOS_PARA_RESOLVER : PILOTOS_DB;
+  const byIni = lista.find(p => normalizeStr(p.ini) === clean);
   if (byIni) return byIni.ini;
-  const byName = PILOTOS_DB.find(p =>
+  const byName = lista.find(p =>
     normalizeStr(p.displayName) === clean ||
     normalizeStr(`${p.nombrePila} ${p.apellido}`) === clean ||
     normalizeStr(p.apellido) === clean ||
@@ -434,7 +435,7 @@ function getQualificationsStore() {
 
   PILOTOS_DB.forEach(p => {
     if (!Array.isArray(store[p.ini]) || store[p.ini].length === 0) {
-      store[p.ini] = buildDefaultQualsForPilot(p);
+      store[p.ini] = pendientesFueraDelCodigo(p, buildDefaultQualsForPilot(p));
       changed = true;
       return;
     }
@@ -443,7 +444,7 @@ function getQualificationsStore() {
       const trKey = `TR_${mat}`;
       if (!store[p.ini].some(q => q.key === trKey)) {
         const def = buildDefaultQualsForPilot(p).find(q => q.key === trKey);
-        if (def) { store[p.ini].push(def); changed = true; }
+        if (def) { store[p.ini].push(pendientesFueraDelCodigo(p, [def])[0]); changed = true; }
       }
     });
     // Sobra un Type Rating de un material que el piloto ya no vuela: se retira,
@@ -810,6 +811,10 @@ function evaluateRecentExperience90d(pilot, evalMs, allFlights) {
 /* =========================================================================
    5. MÓDULO HABILITACIONES Y VENCIMIENTOS (CLASE A BLOQUEO / CLASE B FUNC.)
    ========================================================================= */
+// Habilitación PENDIENTE (piloto o material agregado desde Tripulaciones, sin fechas cargadas):
+// bloquea igual que una vencida, pero los textos dicen «pendiente».
+function habPendiente(q) { return !!(q && q.pendiente && !q.expiryDate); }
+
 function evaluatePilotQualifications(pilot, evalMs) {
   const store = getQualificationsStore();
   const list = store[pilot.ini] || [];
@@ -818,6 +823,8 @@ function evaluatePilotQualifications(pilot, evalMs) {
 
   const evaluatedItems = list.map(item => {
     if (!item.applies || !item.expiryDate) {
+      // Piloto o material agregado desde la pestaña Tripulaciones: bloquea hasta que se carguen sus fechas.
+      if (item.applies && item.pendiente) return { ...item, daysRemaining: null, state: "EXPIRED", stateLabel: "PENDIENTE (SIN FECHAS)" };
       return { ...item, daysRemaining: null, state: "NA", stateLabel: item.applies ? "SIN FECHA" : "NO POSEE / N/A" };
     }
     const expMs = isoDateStartMs(item.expiryDate);
@@ -843,8 +850,8 @@ function evaluatePilotQualifications(pilot, evalMs) {
     if (q.key === "IV") return "No puede ejercer como Instructor de Vuelo (IV)";
     if (q.key === "IVI") return "No puede ejercer como Instructor Instrumental (IVI / SIM)";
     if (q.key === "IE") return "No puede actuar como Examinador / Inspector (IE)";
-    if (q.key === "INGLES") return "Restringido a vuelos nacionales (Inglés OACI vencido)";
-    return `${q.label} vencida`;
+    if (q.key === "INGLES") return `Restringido a vuelos nacionales (Inglés OACI ${habPendiente(q) ? "pendiente" : "vencido"})`;
+    return `${q.label} ${habPendiente(q) ? "pendiente" : "vencida"}`;
   });
 
   return {
@@ -1265,7 +1272,7 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     badgeText = activeBlock.type.includes("Permiso") ? "PERMISO ADM" :
                 activeBlock.type.includes("Simulador") ? "SIMULADOR" :
                 activeBlock.type.includes("Curso") ? "CURSO" :
-                activeBlock.type.includes("Franco") ? "FRANCO" : "BLOQUEADO";
+                activeBlock.type.includes("Franco") ? "LIBRE" : "BLOQUEADO";
     badgeClass = "st-leave";
     takeoffSub = `Presentación: ${formatCltDateTime(presentacionMs)}`;
     clockMain = `${badgeText}:`;
@@ -1351,11 +1358,12 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     category = "BLOQUEADO";
     statusRank = 6;
     isImmediate = false;
-    const reasons = [
-      ...quals.expiredClassAGlobal.map(q => `${q.label} vencido`),
-      ...quals.expiredTypeRatings.filter(q => matFilter === "TODOS" || materialMatchesFilter(q.material, matFilter)).map(q => `${q.label} vencido`)
+    const itemsBloqueo = [
+      ...quals.expiredClassAGlobal,
+      ...quals.expiredTypeRatings.filter(q => matFilter === "TODOS" || materialMatchesFilter(q.material, matFilter))
     ];
-    badgeText = "HAB. VENCIDA";
+    const reasons = itemsBloqueo.map(q => `${q.label} ${habPendiente(q) ? "pendiente" : "vencido"}`);
+    badgeText = itemsBloqueo.every(habPendiente) ? "HAB. PENDIENTE" : "HAB. VENCIDA";
     badgeClass = "st-alert";
     takeoffSub = "Bloqueado hasta renovación";
     clockMain = "Bloqueo Habilitación Clase A";
@@ -1413,7 +1421,12 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     badgeClass = "st-warn";
     const notes = [];
     if (quals.expiredClassB.length > 0) notes.push(`Restr. func: ${quals.expiredClassB.map(q => q.label).join("/")}`);
-    if (partialTrBlocked) notes.push(`TR vencido: ${quals.expiredTypeRatingMaterials.join("/")}`);
+    if (partialTrBlocked) {
+      const trVencidos = quals.expiredTypeRatings.filter(q => !habPendiente(q)).map(q => q.material);
+      const trPendientes = quals.expiredTypeRatings.filter(habPendiente).map(q => q.material);
+      if (trVencidos.length) notes.push(`TR vencido: ${trVencidos.join("/")}`);
+      if (trPendientes.length) notes.push(`TR pendiente: ${trPendientes.join("/")}`);
+    }
     if (partial90dBlocked) notes.push(`>90d en: ${recent90d.redMaterials.join("/")}`);
     clockMain = "Disponible con Restricciones";
     clockSub = notes.join(" · ");
@@ -1433,11 +1446,40 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     clockSub = `Habilitado en: ${pilot.hab.join(" / ") || "—"}`;
   }
 
+  // En descanso o en PSV: el tope DAN 135 se revisa a la hora de presentación,
+  // igual que validarAsignacion. Si a esa hora sigue sobre el tope, no hay próximo despegue.
+  let topeAlPresentarse = false;
+  if ((category === "EN DESCANSO" || category === "EN PSV") && !opts._enProyeccion) {
+    topeAlPresentarse = computePilotStatus(pilot, presentacionMs, matFilter, { ...opts, _enProyeccion: true }).badgeText === "TOPE DAN 135";
+    if (topeAlPresentarse) takeoffSub = "No Disponible (Tope Normativo)";
+  }
+
+  // Franco, curso u otra actividad, o descanso por jornadas consecutivas: si al terminar el
+  // bloqueo sigue pendiente un descanso (del último vuelo, 11 h tras un curso, jornadas
+  // consecutivas u otra actividad), la presentación es al fin de ese descanso. El tope DAN 135
+  // se revisa a esa hora, no a la hora evaluada.
+  let bloqueoProyectado = false;
+  if (category === "BLOQUEADO" && (activeBlock || consec.isBlocked) && !(quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired) && !opts._enProyeccion) {
+    bloqueoProyectado = true;
+    const presOriginalMs = presentacionMs;
+    let proy = computePilotStatus(pilot, presentacionMs, matFilter, { ...opts, _enProyeccion: true });
+    for (let i = 0; i < 5 && proy.presentacionMs > presentacionMs &&
+         (proy.category === "EN DESCANSO" || (proy.category === "BLOQUEADO" && !["HAB. VENCIDA", "HAB. PENDIENTE", "EXP. RECIENTE", "TOPE DAN 135"].includes(proy.badgeText))); i++) {
+      presentacionMs = proy.presentacionMs;
+      proy = computePilotStatus(pilot, presentacionMs, matFilter, { ...opts, _enProyeccion: true });
+    }
+    if (presentacionMs !== presOriginalMs) {
+      takeoffSub = consec.isBlocked ? `Pres: ${formatCltDateTime(presentacionMs)}` : `Presentación: ${formatCltDateTime(presentacionMs)}`;
+    }
+    topeAlPresentarse = proy.badgeText === "TOPE DAN 135";
+    if (topeAlPresentarse) takeoffSub = "No Disponible (Tope Normativo)";
+  }
+
   // Cálculo final de Próximo Despegue = Hora de Presentación Disponible + 60 min
   // Disponible inmediato: aplica el tiempo de reacción de 2 h desde la hora evaluada.
   if (isImmediate) presentacionMs = presInmediataMs;
   const nextTakeoffMs = presentacionMs + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
-  const takeoffTimestamp = (noHabilitado || (category === "BLOQUEADO" && (quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired || limitExceeded)))
+  const takeoffTimestamp = (noHabilitado || topeAlPresentarse || (category === "BLOQUEADO" && (quals.hasGlobalHardBlock || relevantTrExpired || relevant90dExpired || (limitExceeded && !bloqueoProyectado))))
     ? Number.MAX_SAFE_INTEGER
     : (isImmediate ? 0 : nextTakeoffMs);
 
@@ -1652,15 +1694,16 @@ function validarAsignacion(pilot, mat, takeoffMs, opciones = {}) {
   else if (rol === "PIC" && !isPilotPicForMaterial(pilot, mat)) errors.push(`No tiene condición de comandante (PIC) en ${mat}.`);
 
   // 2. Habilitaciones Clase A
-  st.quals.expiredClassAGlobal.forEach(q => errors.push(`Habilitación obligatoria vencida: ${q.label}.`));
-  if (st.quals.expiredTypeRatingMaterials.includes(mat)) errors.push(`Type Rating ${mat} vencido.`);
+  st.quals.expiredClassAGlobal.forEach(q => errors.push(`Habilitación obligatoria ${habPendiente(q) ? "pendiente" : "vencida"}: ${q.label}.`));
+  if (st.quals.expiredTypeRatingMaterials.includes(mat)) errors.push(`Type Rating ${mat} ${habPendiente(st.quals.expiredTypeRatings.find(q => q.material === mat)) ? "pendiente" : "vencido"}.`);
 
   // 3. Habilitaciones Clase B (restricciones funcionales)
   const hasExpired = (k) => st.quals.expiredClassB.some(q => q.key === k);
-  if (funcReq === "INTL" && hasExpired("INGLES")) errors.push("Restricción funcional: Inglés Aeronáutico OACI vencido (no apto vuelo internacional).");
-  if (funcReq === "INST_VFR" && hasExpired("IV")) errors.push("Restricción funcional: Habilitación IV vencida.");
-  if (funcReq === "INST_IFR" && hasExpired("IVI")) errors.push("Restricción funcional: Habilitación IVI vencida.");
-  if (funcReq === "EXAM" && hasExpired("IE")) errors.push("Restricción funcional: Habilitación IE vencida.");
+  const vencOPend = (k, venc) => (habPendiente(st.quals.expiredClassB.find(q => q.key === k)) ? "pendiente" : venc);
+  if (funcReq === "INTL" && hasExpired("INGLES")) errors.push(`Restricción funcional: Inglés Aeronáutico OACI ${vencOPend("INGLES", "vencido")} (no apto vuelo internacional).`);
+  if (funcReq === "INST_VFR" && hasExpired("IV")) errors.push(`Restricción funcional: Habilitación IV ${vencOPend("IV", "vencida")}.`);
+  if (funcReq === "INST_IFR" && hasExpired("IVI")) errors.push(`Restricción funcional: Habilitación IVI ${vencOPend("IVI", "vencida")}.`);
+  if (funcReq === "EXAM" && hasExpired("IE")) errors.push(`Restricción funcional: Habilitación IE ${vencOPend("IE", "vencida")}.`);
 
   // 4. Experiencia reciente 90 días
   const r90 = st.recent90d.perMaterial[mat];
@@ -1832,3 +1875,84 @@ function iniciarInterfaz(app, version) {
   mostrarVersion(version);
   iniciarPlegables(app);
 }
+
+/* =========================================================================
+   TRIPULACIONES EDITABLES (_OPS_CONFIG/tripulaciones.json)
+   La lista PILOTOS_DB de arriba queda como respaldo. Si hay una versión
+   guardada desde la pestaña Tripulaciones del Dashboard (en este equipo o
+   leída de Drive), sus pilotos activos reemplazan a los de la lista.
+   Los retirados (activo: false) no se cargan, pero sus registros se conservan.
+   ========================================================================= */
+const TRIPULACIONES_ARCHIVO = "tripulaciones.json";
+const TRIPULACIONES_KEY = "aerocardal_ops_v1_tripulaciones";
+const PILOTOS_DB_CODIGO = PILOTOS_DB.map(p => JSON.parse(JSON.stringify(p)));
+// Todos los pilotos del archivo, activos y retirados, en su orden. resolvePilotIni
+// busca aquí: retirar a un piloto no cambia a quién se le atribuyen sus vuelos.
+const PILOTOS_PARA_RESOLVER = [];
+
+// Entrada del archivo -> piloto con el mismo formato de PILOTOS_DB.
+function pilotoDesdeTripulacion(t) {
+  // Sin < > " ' ` &: estos textos se pintan en el HTML de las tres apps.
+  const txt = (v) => (v === null || v === undefined) ? "" : String(v).replace(/[<>"'`&]/g, "").trim();
+  const ini = txt(t.ini);
+  const apellido = txt(t.apellido), nombrePila = txt(t.nombrePila);
+  const hab = (Array.isArray(t.hab) ? t.hab : []).map(txt).filter(Boolean);
+  const p = {
+    ini, apellido, nombrePila,
+    displayName: txt(t.displayName) || `${apellido}, ${nombrePila}`,
+    full: txt(t.full) || `${apellido}, ${nombrePila}`,
+    rut: txt(t.rut), lic: txt(t.lic)
+  };
+  if (t.sicAvion === true) p.sicAvion = true;
+  p.hab = hab;
+  if (Array.isArray(t.picHab)) p.picHab = t.picHab.map(txt).filter(m => hab.includes(m));
+  return p;
+}
+
+// Archivo utilizable: lista de pilotos con iniciales (solo letras) únicas y al menos uno activo.
+function tripulacionValida(store) {
+  if (!store || typeof store !== "object" || !Array.isArray(store.pilotos)) return false;
+  const vistas = new Set();
+  for (const t of store.pilotos) {
+    if (!t || typeof t !== "object") return false;
+    const ini = String(t.ini || "").trim().toUpperCase();
+    if (!/^[A-ZÁÉÍÓÚÑ]{1,6}$/.test(ini) || vistas.has(ini)) return false;
+    vistas.add(ini);
+  }
+  return store.pilotos.some(t => t.activo !== false);
+}
+
+// Piloto o material que no está en la lista del código: sus habilitaciones nacen
+// sin fechas y pendientes (bloquean) hasta que Operaciones cargue las reales. Lo
+// que está en la lista del código conserva las habilitaciones por defecto de siempre.
+function pendientesFueraDelCodigo(p, items) {
+  const cod = PILOTOS_DB_CODIGO.find(c => c.ini === p.ini);
+  return items.map(q => {
+    if (!q.applies || (cod && (!q.material || cod.hab.includes(q.material)))) return q;
+    return { ...q, examDate: "", expiryDate: "", pendiente: true };
+  });
+}
+
+function aplicarTripulaciones(store) {
+  if (!tripulacionValida(store)) return false;
+  const activos = store.pilotos.filter(t => t.activo !== false).map(pilotoDesdeTripulacion);
+  PILOTOS_DB.splice(0, PILOTOS_DB.length, ...activos);
+  PILOTOS_PARA_RESOLVER.splice(0, PILOTOS_PARA_RESOLVER.length, ...store.pilotos.map(pilotoDesdeTripulacion));
+  _qualsRevisadas = null;   // las habilitaciones se vuelven a revisar contra la lista nueva
+  return true;
+}
+
+function getTripulacionesStore() { return cachedParse(TRIPULACIONES_KEY, null); }
+
+// Aplica y guarda en este equipo. Un archivo inválido no reemplaza la lista vigente.
+function guardarTripulaciones(store) {
+  if (!aplicarTripulaciones(store)) return false;
+  persist(TRIPULACIONES_KEY, store);
+  return true;
+}
+
+// Al cargar la página: la última versión conocida en este equipo.
+(function () {
+  const guardada = getTripulacionesStore();
+  if (guardada) aplicarTripulaciones(guardada);
+})();
