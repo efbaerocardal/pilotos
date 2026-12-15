@@ -679,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.08";  // 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.13";  // 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -807,7 +807,8 @@
           destino: (lg.destino || "").toUpperCase(),
           etd_utc: normalizeStoredTime(lg.etd_utc),
           eta_utc: normalizeStoredTime(lg.eta_utc),
-          pax_est: Number(lg.pax_est || 0)
+          pax_est: Number(lg.pax_est || 0),
+          ...(lg.etd_plan_utc !== undefined ? { etd_plan_utc: normalizeStoredTime(lg.etd_plan_utc), eta_plan_utc: normalizeStoredTime(lg.eta_plan_utc) } : {})
         }));
       }
       recalculateFlightTimesFromLegs(copy);
@@ -1094,6 +1095,13 @@
       return { eta: formatTimeByTz(etdMs + (vueloMin + MARGEN_TRAMO_MIN) * 60000), detalle };
     }
 
+    // Hora planificada por Operaciones, cuando el EFB ya reemplazó ETD/ETA por las ejecutadas.
+    function htmlHoraPlan(lg, op, campo) {
+      if (lg[campo] === undefined) return "";
+      const h = utcHHMMToDisplayTz(lg.fecha || op.date, lg[campo]);
+      return `<div style="font-size:10px; color:var(--text-muted);" title="Hora planificada por Operaciones">Plan: ${h || "—"}</div>`;
+    }
+
     function htmlEtaSugerida(sug, usarJs) {
       if (sug.aviso) return `<div class="eta-sug-det">${esc(sug.aviso)}</div>`;
       if (!sug.eta) return "";
@@ -1290,8 +1298,8 @@
           rol: roleType === "PIC" ? "PIC" : "SIC", ignorarPov,
           vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
         }) : null;
-        if (st.quals.expiredClassAGlobal.length) res = { status: "RED", blocked: true, reason: `${st.quals.expiredClassAGlobal[0].label} vencido` };
-        else if (st.quals.expiredTypeRatingMaterials.includes(material)) res = { status: "RED", blocked: true, reason: `Type Rating ${material} vencido` };
+        if (st.quals.expiredClassAGlobal.length) res = { status: "RED", blocked: true, reason: `${st.quals.expiredClassAGlobal[0].label} ${habPendiente(st.quals.expiredClassAGlobal[0]) ? "pendiente" : "vencido"}` };
+        else if (st.quals.expiredTypeRatingMaterials.includes(material)) res = { status: "RED", blocked: true, reason: `Type Rating ${material} ${habPendiente(st.quals.expiredTypeRatings.find(q => q.material === material)) ? "pendiente" : "vencido"}` };
         else if (r90 && r90.status === "RED") res = { status: "RED", blocked: true, reason: `Experiencia reciente ${material} incompleta` };
         else if (fullDayBlock) res = { status: "RED", blocked: true, reason: `${fullDayBlock.type}${fullDayBlock.note ? ": " + fullDayBlock.note : ""}` };
         else if (st.consec.isBlocked) res = { status: "RED", blocked: true, reason: st.consec.blockReason };
@@ -1376,6 +1384,10 @@
       assignedCrew.forEach(({ role, roleType, ini }) => {
         const pilot = PILOTOS_DB.find(p => p.ini === ini);
         const pName = pilot ? pilot.displayName : ini;
+        if (!pilot && !["COMPLETADO", "CANCELADO", "EN EJECUCIÓN"].includes(op.estado)) {
+          issues.push({ level: "ERR", msg: `${ini} (${role}) no está activo en Tripulaciones.` });
+          return;
+        }
 
         if (pilot && op.material) {
           if (roleType === "PIC" && !isPilotPicForMaterial(pilot, op.material)) {
@@ -1392,9 +1404,9 @@
           const otherInis = assignedCrew.filter(c => c.role !== role).map(c => c.ini);
           const ev = evaluatePilotAvailability(pilot, op.material, op.date, op.startMs, op.endMs, ignoreId, otherInis, roleType, extraOps);
           if (ev.status === "RED") {
-            issues.push({ level: "ERR", msg: `${pName} (${role}): ${ev.reason}.` });
+            issues.push({ level: "ERR", msg: `${pName} (${role}): ${String(ev.reason).replace(/\.$/, "")}.` });
           } else if (ev.status === "YELLOW") {
-            issues.push({ level: "WARN", msg: `${pName} (${role}): ${ev.reason}.` });
+            issues.push({ level: "WARN", msg: `${pName} (${role}): ${String(ev.reason).replace(/\.$/, "")}.` });
           }
         }
       });
@@ -1442,8 +1454,10 @@
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status} buscando ${name}`);
       const data = await res.json();
       if (data.files && data.files.length > 0) return data.files[0].id;
+      if (name === "00_POV" && !parentId) throw new Error("no se encontró la carpeta 00_POV en Drive");
 
       const meta = { name, mimeType: "application/vnd.google-apps.folder" };
       if (parentId) meta.parents = [parentId];
@@ -1452,11 +1466,12 @@
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(meta)
       });
+      if (!createRes.ok) throw new Error(`HTTP ${createRes.status} creando ${name}`);
       const created = await createRes.json();
       return created.id;
     }
 
-    async function uploadJsonToDrive(token, folderId, fileName, jsonObj, existingFileId = null) {
+    async function uploadJsonToDrive(token, folderId, fileName, jsonObj, existingFileId = null, meta = null) {
       const boundary = "aerocardal_efb_boundary_" + Date.now();
       const metadata = existingFileId ? { name: fileName } : { name: fileName, parents: [folderId], mimeType: "application/json" };
       const body =
@@ -1465,8 +1480,8 @@
         `--${boundary}--`;
 
       const url = existingFileId
-        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart&fields=id`
-        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id`;
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart&fields=id,headRevisionId`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,headRevisionId`;
 
       const res = await fetch(url, {
         method: existingFileId ? "PATCH" : "POST",
@@ -1478,6 +1493,7 @@
       });
       if (!res.ok) throw new Error(`Error subiendo ${fileName} (HTTP ${res.status})`);
       const out = await res.json();
+      if (meta) meta.rev = out.headRevisionId || null;
       return out.id;
     }
 
@@ -1502,6 +1518,14 @@
             folderMap.set(sf.id, m ? m[1] : sf.name);
           }
         });
+
+        // Base de pilotos compartida (se edita en el Dashboard; común 12): antes que los POV.
+        if (typeof guardarTripulaciones === "function") {
+          const previa = getTripulacionesStore();
+          await loadConfigFileFromDrive(token, TRIPULACIONES_ARCHIVO, TRIPULACIONES_KEY);
+          const leida = getTripulacionesStore();
+          if (leida !== previa && !guardarTripulaciones(leida)) persist(TRIPULACIONES_KEY, previa);
+        }
 
         const qProg = encodeURIComponent("name = 'Progreso.json' and trashed = false");
         const progFiles = (await driveListAll(headers, qProg, "id,name,parents,modifiedTime"))
@@ -1547,21 +1571,24 @@
         // El mismo barrido deja al día los vuelos que usa el motor del Dashboard.
         upsertFlights(vuelosDash, fallidos === 0);
 
-        await loadConfigFileFromDrive(token, "borradores.json", STORAGE.DRAFTS);
-        await loadConfigFileFromDrive(token, "flota_estado.json", STORAGE.FLEET_BLOCKS);
-        await loadConfigFileFromDrive(token, "parte_diario.json", STORAGE.PARTE);
-        await loadConfigFileFromDrive(token, "tripulacion_eventos.json", KEYS.ACTIVITIES);
-        await loadConfigFileFromDrive(token, "habilitaciones.json", KEYS.QUALIFICATIONS);
-        await loadConfigFileFromDrive(token, "entrenamiento_90d_base.json", KEYS.BASELINE_90D);
-        await loadConfigFileFromDrive(token, "jornadas_consecutivas_auth.json", KEYS.CONSEC_AUTH);
-        await loadConfigFileFromDrive(token, "dias_libres.json", KEYS.DIAS_LIBRES);
+        // Los 8 archivos de _OPS_CONFIG se leen en paralelo (cada uno va a su propia clave).
+        await Promise.all([
+          loadConfigFileFromDrive(token, "borradores.json", STORAGE.DRAFTS),
+          loadConfigFileFromDrive(token, "flota_estado.json", STORAGE.FLEET_BLOCKS),
+          loadConfigFileFromDrive(token, "parte_diario.json", STORAGE.PARTE),
+          loadConfigFileFromDrive(token, "tripulacion_eventos.json", KEYS.ACTIVITIES),
+          loadConfigFileFromDrive(token, "habilitaciones.json", KEYS.QUALIFICATIONS),
+          loadConfigFileFromDrive(token, "entrenamiento_90d_base.json", KEYS.BASELINE_90D),
+          loadConfigFileFromDrive(token, "jornadas_consecutivas_auth.json", KEYS.CONSEC_AUTH),
+          loadConfigFileFromDrive(token, "dias_libres.json", KEYS.DIAS_LIBRES)
+        ]);
 
         // Pilotos retirados: fuera de los archivos compartidos y de los borradores.
         for (const nombre of purgarPilotosRetirados()) {
-          try { await saveConfigFileToDrive(token, nombre, archivoCompartido(nombre)); } catch (e) { console.warn(nombre, e); }
+          try { await saveConfigFileToDrive(token, nombre, archivoCompartido(nombre)); } catch (e) { marcarPendienteDrive(nombre, archivoCompartido(nombre)); console.warn(nombre, e); }
         }
         if (purgarRetiradosDeBorradores()) {
-          try { await saveConfigFileToDrive(token, "borradores.json", getDraftsList()); } catch {}
+          try { await saveConfigFileToDrive(token, "borradores.json", getDraftsList()); } catch { marcarPendienteDrive("borradores.json", getDraftsList()); }
         }
 
         lbl.textContent = fallidos
@@ -1587,6 +1614,24 @@
       return cambio;
     }
 
+    // El piloto ya ingresó datos en el EFB. haSidoGuardado no basta: el EFB lo sube en false
+    // la primera vez que guarda. Mismo criterio del panel del Dashboard 2.08: campos que
+    // escribe el EFB y nunca Planificación (checklist SMS, firma y datos de tramo).
+    const EFB_CAMPOS_PILOTO = ["time_out", "time_off", "time_on", "time_in", "horo_bot", "horo_top", "fuel_on", "fuel_off", "folio"];
+    function pilotoIngresoDatos(raw) {
+      if (!raw || typeof raw !== "object") return false;
+      const g = (raw.globals && typeof raw.globals === "object") ? raw.globals : {};
+      if (g.haSidoGuardado === true || g.haSidoGuardado === "true") return true;
+      if ("m_sms_sin_obs" in g || "m_firma_data" in g) return true;
+      const ld = (raw.legData && typeof raw.legData === "object") ? raw.legData : {};
+      return Object.values(ld).some(leg => leg && typeof leg === "object" && Object.keys(leg).some(k =>
+        EFB_CAMPOS_PILOTO.some(c => k.endsWith(`_${c}`)) && String(unwrapVal(leg[k]) || "").trim() !== ""));
+    }
+
+    function avisoVueloEnEjecucion(pov) {
+      alert(`🔒 El POV ${pov} está en ejecución: el piloto ya ingresó datos en el EFB.\n\nOperaciones ya no puede modificarlo desde Planificación. Si hay que corregir algo, coordínelo con el piloto.`);
+    }
+
     // Progreso.json -> registro de planificación
     function opDesdeProgreso(raw, folderPov) {
       const g = raw.globals || {};
@@ -1601,7 +1646,8 @@
             destino: (lg.destino || "").toUpperCase(),
             etd_utc: normalizeStoredTime(lg.etd_utc),
             eta_utc: normalizeStoredTime(lg.eta_utc),
-            pax_est: Number(lg.pax_est || 0)
+            pax_est: Number(lg.pax_est || 0),
+            ...(lg.etd_plan_utc !== undefined ? { etd_plan_utc: normalizeStoredTime(lg.etd_plan_utc), eta_plan_utc: normalizeStoredTime(lg.eta_plan_utc) } : {})
           }))
         : extractLegsFromEfb(raw, fechaGen);
 
@@ -1615,7 +1661,7 @@
 
       const gDutyEnd = normalizeStoredTime(unwrapVal(g.duty_end));
       const isClosed = g.vuelo_cerrado === true;
-      const hasEfbData = g.haSidoGuardado === true;
+      const hasEfbData = pilotoIngresoDatos(raw);
       let estado = p.estado_ciclo || "PROGRAMADO";
       if (isClosed) estado = "COMPLETADO";
       else if (!isUnsetTimeToken(gDutyStart) && hasEfbData && estado !== "CANCELADO") estado = "EN EJECUCIÓN";
@@ -1651,18 +1697,63 @@
       return opObj;
     }
 
+    // Cambios de _OPS_CONFIG que no llegaron a Drive (sin sesión o error al subir).
+    // Quedan guardados en el equipo y se suben al sincronizar (igual que en el Dashboard 2.11).
+    const PENDIENTES_DRIVE_KEY = "aerocardal_plan_v1_drive_pendientes";
+    const REVISIONES_DRIVE_KEY = "aerocardal_plan_v1_drive_revisiones";
+    function leerJsonLocal(clave) { try { return JSON.parse(localStorage.getItem(clave) || "{}") || {}; } catch { return {}; } }
+    function getPendientesDrive() { return leerJsonLocal(PENDIENTES_DRIVE_KEY); }
+    function marcarPendienteDrive(fileName, payloadObj) {
+      const p = getPendientesDrive();
+      // La versión de Drive sobre la que se hizo el primer cambio sin subir.
+      const rev = p[fileName] ? p[fileName].rev : (leerJsonLocal(REVISIONES_DRIVE_KEY)[fileName] || null);
+      p[fileName] = { rev, payload: payloadObj, ts: new Date().toISOString() };
+      try { localStorage.setItem(PENDIENTES_DRIVE_KEY, JSON.stringify(p)); } catch (e) { console.warn("Pendientes Drive", e); }
+    }
+    function quitarPendienteDrive(fileName) {
+      const p = getPendientesDrive();
+      if (!(fileName in p)) return;
+      delete p[fileName];
+      localStorage.setItem(PENDIENTES_DRIVE_KEY, JSON.stringify(p));
+    }
+    function recordarRevisionDrive(fileName, rev) {
+      const r = leerJsonLocal(REVISIONES_DRIVE_KEY);
+      r[fileName] = rev;
+      try { localStorage.setItem(REVISIONES_DRIVE_KEY, JSON.stringify(r)); } catch (e) { console.warn("Revisiones Drive", e); }
+    }
+
     async function loadConfigFileFromDrive(token, fileName, storageKey) {
       if (!driveOpsConfigId) return;
       const headers = { Authorization: `Bearer ${token}` };
       const q = encodeURIComponent(`'${driveOpsConfigId}' in parents and name = '${fileName}' and trashed = false`);
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,headRevisionId)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
       if (!res.ok) return;
       const data = await res.json();
+      // Cambios de este equipo que no llegaron a Drive: se suben antes de leer.
+      const pend = getPendientesDrive()[fileName];
+      if (pend) {
+        const meta0 = (data.files && data.files[0]) || null;
+        const remota = meta0 ? (meta0.headRevisionId || null) : null;
+        const subir = !meta0 || (pend.rev && remota === pend.rev) || confirm(
+          `"${fileName}" tiene cambios de este equipo que no se subieron, y la versión de Drive no es la que este equipo leyó por última vez: otro puesto pudo editarla.\n\n` +
+          `Aceptar sube tus cambios y se pierden los del otro puesto.\n` +
+          `Cancelar deja la versión de Drive y se pierden tus cambios sin subir.`
+        );
+        if (subir) {
+          try {
+            await saveConfigFileToDrive(token, fileName, pend.payload);
+            persist(storageKey, pend.payload);
+          } catch (e) { console.warn("No se pudo subir", fileName, e); }
+          return;
+        }
+        quitarPendienteDrive(fileName);
+      }
       if (data.files && data.files.length > 0) {
         const fRes = await fetch(`https://www.googleapis.com/drive/v3/files/${data.files[0].id}?alt=media&supportsAllDrives=true`, { headers });
         if (fRes.ok) {
           const contenido = await fRes.json();
           if (contenido && typeof contenido === "object") persist(storageKey, contenido);
+          recordarRevisionDrive(fileName, data.files[0].headRevisionId || null);
         }
       }
     }
@@ -1672,9 +1763,13 @@
       if (!driveOpsConfigId) driveOpsConfigId = await ensureFolder(token, "_OPS_CONFIG", driveRoot00PovId);
       const q = encodeURIComponent(`'${driveOpsConfigId}' in parents and name = '${fileName}' and trashed = false`);
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`HTTP ${res.status} buscando ${fileName}`);
       const data = await res.json();
       const existingId = data.files?.[0]?.id || null;
-      await uploadJsonToDrive(token, driveOpsConfigId, fileName, jsonArray, existingId);
+      const meta = {};
+      await uploadJsonToDrive(token, driveOpsConfigId, fileName, jsonArray, existingId, meta);
+      recordarRevisionDrive(fileName, meta.rev || null);
+      quitarPendienteDrive(fileName);
     }
 
     function extractLegsFromEfb(raw, defaultDate) {
@@ -1790,6 +1885,13 @@
       recalculateFlightTimesFromLegs(op);
       invalidarCacheMotor();
 
+      // Vuelo en ejecución: el piloto ya ingresó datos en el EFB. No se guarda nada.
+      if (op.hasEfbData || pilotoIngresoDatos(drivePovFolderCache.get(op.pov)?.rawJson)) {
+        if (!skipRender) renderAll();
+        avisoVueloEnEjecucion(op.pov);
+        return false;
+      }
+
       const issues = validateOperation(op, isNew ? null : op.id);
       const blocking = issues.filter(i => i.level === "ERR");
 
@@ -1809,6 +1911,7 @@
           await saveConfigFileToDrive(token, "borradores.json", drafts);
           lbl.textContent = `Borrador POV ${op.pov} guardado`;
         } catch (e) {
+          marcarPendienteDrive("borradores.json", drafts);
           lbl.textContent = "Borrador guardado local";
         }
         return true;
@@ -1816,14 +1919,10 @@
 
       // Caso B: PROGRAMADO / CONFIRMADO / REPROGRAMADO / CANCELADO
       const draftsRemaining = getDraftsList().filter(d => d.id !== op.id);
+      const eraBorrador = draftsRemaining.length < getDraftsList().length;
       saveDraftsList(draftsRemaining);
 
       const cachedDrive = drivePovFolderCache.get(op.pov);
-      if (!skipConfirm && !isNew && cachedDrive?.rawJson?.globals?.haSidoGuardado === true) {
-        const v = (cachedDrive.rawJson.planificacion?.auditoria?.version_plan || 0) + 1;
-        const okOverwrite = confirm(`ℹ️ El piloto ya abrió el POV ${op.pov} en su EFB.\nSe actualizará la programación manteniendo sus datos de cabina y enviando un aviso de cambio (v${v}). ¿Continuar?`);
-        if (!okOverwrite) return false;
-      }
 
       // Primero queda guardado en este equipo, marcado como pendiente de Drive.
       op.pendienteDrive = true;
@@ -1845,7 +1944,8 @@
         if (!progFileId) {
           const q = encodeURIComponent(`'${folderId}' in parents and name = 'Progreso.json' and trashed = false`);
           const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
-          if (r.ok) progFileId = (await r.json()).files?.[0]?.id || null;
+          if (!r.ok) throw new Error(`no se pudo buscar Progreso.json (HTTP ${r.status})`);
+          progFileId = (await r.json()).files?.[0]?.id || null;
         }
         let baseJson = { globals: {}, legs: 1, legData: {}, secManualState: {} };
         if (progFileId) {
@@ -1853,12 +1953,17 @@
           if (!r.ok) throw new Error(`no se pudo releer Progreso.json (HTTP ${r.status})`);
           baseJson = await r.json();
         }
-        const pilotAlreadyEdited = baseJson.globals?.haSidoGuardado === true;
-        if (pilotAlreadyEdited && !cachedDrive?.rawJson?.globals?.haSidoGuardado && !skipConfirm) {
-          if (!confirm(`ℹ️ Desde tu última sincronización el piloto abrió el POV ${op.pov} en su EFB. Sus datos de cabina se conservan. ¿Actualizar la programación?`)) {
-            lbl.textContent = "Guardado local (no enviado a Drive)";
-            return true;
-          }
+        const pilotAlreadyEdited = pilotoIngresoDatos(baseJson);
+        if (pilotAlreadyEdited) {
+          // El piloto guardó en el EFB después de la última sincronización: no se escribe
+          // en Drive y este equipo vuelve a mostrar lo que hay allá.
+          const opDrive = opDesdeProgreso(baseJson, op.pov);
+          drivePovFolderCache.set(op.pov, { folderId, progFileId, rawJson: baseJson });
+          saveOpsList([...getOpsList().filter(o => o.id !== op.id && String(o.pov) !== String(op.pov)), opDrive]);
+          if (!skipRender) renderAll();
+          lbl.textContent = `POV ${op.pov} en ejecución: no se modificó`;
+          avisoVueloEnEjecucion(op.pov);
+          return false;
         }
         const nextVersion = (baseJson.planificacion?.auditoria?.version_plan || 0) + 1;
         const matSuffix = (op.aircraft || "").replace(/^CC-/i, "");
@@ -1923,12 +2028,15 @@
 
         const fileId = await uploadJsonToDrive(token, folderId, "Progreso.json", baseJson, progFileId);
         drivePovFolderCache.set(op.pov, { folderId, progFileId: fileId, rawJson: baseJson });
-        await saveConfigFileToDrive(token, "borradores.json", draftsRemaining);
+        // El POV ya está en Drive: si falla borradores.json, queda pendiente para la próxima sincronización.
+        try { await saveConfigFileToDrive(token, "borradores.json", draftsRemaining); }
+        catch (e) { marcarPendienteDrive("borradores.json", draftsRemaining); console.warn("borradores.json pendiente:", e.message); }
 
         // Ya está en Drive: se quita la marca de pendiente.
         saveOpsList(getOpsList().map(o => o.id === op.id ? { ...o, pendienteDrive: false } : o));
         lbl.textContent = `✅ POV_${op.pov} sincronizado con EFB y Dashboard`;
       } catch (e) {
+        if (eraBorrador) marcarPendienteDrive("borradores.json", draftsRemaining);
         lbl.textContent = "Guardado local (pendiente Drive)";
         if (!silentSync) console.warn("Guardado localmente, pendiente sincronización Drive:", e.message);
       }
@@ -2208,7 +2316,11 @@
         const ini = copyOp[key];
         if (!ini) return;
         const pilot = PILOTOS_DB.find(p => p.ini === ini);
-        if (!pilot) return;
+        if (!pilot) {
+          notes.push({ level: "ERR", text: `${label} ${ini}: no está activo en Tripulaciones — desasignado` });
+          copyOp[key] = "";
+          return;
+        }
         const otherInis = crewSpecs.filter(c => c.key !== key).map(c => copyOp[c.key]).filter(Boolean);
         const ev = evaluatePilotAvailability(pilot, copyOp.material, copyOp.date, copyOp.startMs, copyOp.endMs, copyOp.id, otherInis, roleType, extraOps);
 
@@ -2440,7 +2552,7 @@
           <div class="form-grid-3" style="margin-bottom:8px;">
             <div class="form-field">
               <label>Ruta</label>
-              <input type="text" style="text-transform:uppercase;" value="${draft.route || ""}" placeholder="ORIGEN-DEST" onchange="onCopySingleFieldChange('route', this.value)" />
+              <input type="text" style="text-transform:uppercase;" value="${esc(draft.route || "")}" placeholder="ORIGEN-DEST" onchange="onCopySingleFieldChange('route', this.value)" />
             </div>
             <div class="form-field">
               <label>Inicio General (${tzMode})</label>
@@ -2462,11 +2574,11 @@
             </div>
             <div class="form-field">
               <label>Cliente / Ref</label>
-              <input type="text" value="${draft.cliente || ""}" onchange="onCopySingleFieldChange('cliente', this.value)" />
+              <input type="text" value="${esc(draft.cliente || "")}" onchange="onCopySingleFieldChange('cliente', this.value)" />
             </div>
             <div class="form-field">
               <label>Observaciones</label>
-              <input type="text" value="${draft.observaciones || ""}" onchange="onCopySingleFieldChange('observaciones', this.value)" />
+              <input type="text" value="${esc(draft.observaciones || "")}" onchange="onCopySingleFieldChange('observaciones', this.value)" />
             </div>
           </div>
 
@@ -2478,8 +2590,8 @@
               ${(draft.legs || []).map((lg, i) => `
                 <tr>
                   <td>#${lg.leg}</td>
-                  <td><input class="cell-input" style="width:75px; text-transform:uppercase;" value="${lg.origen || ""}" onchange="onCopySingleLegChange(${i}, 'origen', this.value)" /></td>
-                  <td><input class="cell-input" style="width:75px; text-transform:uppercase;" value="${lg.destino || ""}" onchange="onCopySingleLegChange(${i}, 'destino', this.value)" /></td>
+                  <td><input class="cell-input" style="width:75px; text-transform:uppercase;" value="${esc(lg.origen || "")}" onchange="onCopySingleLegChange(${i}, 'origen', this.value)" /></td>
+                  <td><input class="cell-input" style="width:75px; text-transform:uppercase;" value="${esc(lg.destino || "")}" onchange="onCopySingleLegChange(${i}, 'destino', this.value)" /></td>
                   <td><input class="cell-input w-time" value="${utcHHMMToDisplayTz(lg.fecha || draft.date, lg.etd_utc)}" placeholder="HH:MM" onchange="onCopySingleLegChange(${i}, 'etd', this.value)" /></td>
                   <td><input class="cell-input w-time" value="${utcHHMMToDisplayTz(lg.fecha || draft.date, lg.eta_utc)}" placeholder="HH:MM" onchange="onCopySingleLegChange(${i}, 'eta', this.value)" /></td>
                   <td><input type="number" class="cell-input" style="width:60px;" value="${lg.pax_est || 0}" onchange="onCopySingleLegChange(${i}, 'pax_est', this.value)" /></td>
@@ -2962,7 +3074,7 @@
       );
 
       const legacyWarningOpt = (currentIni && !eligiblePilots.some(p => p.ini === currentIni))
-        ? `<option value="${currentIni}" selected disabled>⚠️ ${currentIni} (Sin condición ${roleLabel})</option>`
+        ? `<option value="${currentIni}" selected disabled>⚠️ ${currentIni} (${PILOTOS_DB.some(p => p.ini === currentIni) ? `Sin condición ${roleLabel}` : "no está activo en Tripulaciones"})</option>`
         : "";
 
       const placeholder = `<option value="" ${!currentIni ? "selected" : ""}>-- ${roleLabel} (${eligiblePilots.length} hab.) --</option>`;
@@ -3061,7 +3173,7 @@
             <td>${refSelectHtml}</td>
             <td>
               <div style="display:flex; gap:3px; align-items:center;">
-                <input class="cell-input w-route" value="${op.route || ""}" placeholder="ORIGEN-DEST" onchange="updateOpField('${op.id}', 'route', this.value)" />
+                <input class="cell-input w-route" value="${esc(op.route || "")}" placeholder="ORIGEN-DEST" onchange="updateOpField('${op.id}', 'route', this.value)" />
                 <button class="btn btn-sm" onclick="toggleSublegs('${op.id}')" title="Editar tramos y horarios de despegue individuales">${op.legs?.length || 1}T</button>
               </div>
               ${incompleteBadge}
@@ -3078,8 +3190,8 @@
                 ${TIPOS_SERVICIO.map(t => `<option value="${t}" ${t === op.tipoServicio ? "selected" : ""}>${t}</option>`).join("")}
               </select>
             </td>
-            <td><input class="cell-input" style="width:125px;" value="${op.cliente || ""}" placeholder="Cliente..." onchange="updateOpField('${op.id}', 'cliente', this.value)" /></td>
-            <td><input class="cell-input w-obs" value="${op.observaciones || ""}" placeholder="Observaciones..." onchange="updateOpField('${op.id}', 'observaciones', this.value)" /></td>
+            <td><input class="cell-input" style="width:125px;" value="${esc(op.cliente || "")}" placeholder="Cliente..." onchange="updateOpField('${op.id}', 'cliente', this.value)" /></td>
+            <td><input class="cell-input w-obs" value="${esc(op.observaciones || "")}" placeholder="Observaciones..." onchange="updateOpField('${op.id}', 'observaciones', this.value)" /></td>
             <td style="white-space:nowrap;">
               <button class="btn btn-sm btn-blue" onclick="openCopyRepeatModal('${op.id}')" title="Copiar a otra fecha o repetir determinados días">📋 Copiar / Repetir Vuelo</button>
               <button class="btn btn-sm" onclick="deleteOp('${op.id}')" title="Eliminar vuelo">🗑️</button>
@@ -3115,13 +3227,13 @@
                       <tr>
                         <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Inicio)</span>' : ''}</td>
                         <td><input type="date" class="cell-input" style="width:125px;" value="${legDisplayDate(lg, op)}" onchange="updateLegField('${op.id}', ${i}, 'fecha', this.value)" /></td>
-                        <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.origen || ""}" onchange="updateLegField('${op.id}', ${i}, 'origen', this.value)" /></td>
-                        <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.destino || ""}" onchange="updateLegField('${op.id}', ${i}, 'destino', this.value)" /></td>
+                        <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${esc(lg.origen || "")}" onchange="updateLegField('${op.id}', ${i}, 'origen', this.value)" /></td>
+                        <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${esc(lg.destino || "")}" onchange="updateLegField('${op.id}', ${i}, 'destino', this.value)" /></td>
                         <td>
-                          <input type="text" class="cell-input w-time" value="${dispEtd}" placeholder="HH:MM" title="Ingrese HH:MM (ej. 08:30) o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'etd', this.value)" />
+                          <input type="text" class="cell-input w-time" value="${dispEtd}" placeholder="HH:MM" title="Ingrese HH:MM (ej. 08:30) o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'etd', this.value)" />${htmlHoraPlan(lg, op, "etd_plan_utc")}
                         </td>
                         <td>
-                          <input type="text" class="cell-input w-time${sugEta.eta ? " eta-sug" : ""}" value="${dispEta}" placeholder="${sugEta.eta ? "≈ " + sugEta.eta : "HH:MM"}" title="Ingrese HH:MM o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'eta', this.value)" />${htmlEtaSugerida(sugEta, "updateLegField('" + op.id + "', " + i + ", 'eta', '" + sugEta.eta + "')")}
+                          <input type="text" class="cell-input w-time${sugEta.eta ? " eta-sug" : ""}" value="${dispEta}" placeholder="${sugEta.eta ? "≈ " + sugEta.eta : "HH:MM"}" title="Ingrese HH:MM o deje en blanco" onchange="updateLegField('${op.id}', ${i}, 'eta', this.value)" />${htmlEtaSugerida(sugEta, "updateLegField('" + op.id + "', " + i + ", 'eta', '" + sugEta.eta + "')")}${htmlHoraPlan(lg, op, "eta_plan_utc")}
                         </td>
                         <td><input type="number" class="cell-input" style="width:60px;" value="${lg.pax_est || 0}" onchange="updateLegField('${op.id}', ${i}, 'pax_est', this.value)" /></td>
                       </tr>
@@ -3267,8 +3379,8 @@
                     <tr>
                       <td>#${lg.leg} ${i === 0 ? '<span style="color:var(--accent-cyan); font-size:10px;">(Define Inicio)</span>' : ''}</td>
                       <td><input type="date" class="cell-input" style="width:125px;" value="${legDisplayDate(lg, q)}" onchange="updateQuickLegField(${i}, 'fecha', this.value)" /></td>
-                      <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.origen || ""}" onchange="updateQuickLegField(${i}, 'origen', this.value)" /></td>
-                      <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${lg.destino || ""}" onchange="updateQuickLegField(${i}, 'destino', this.value)" /></td>
+                      <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${esc(lg.origen || "")}" onchange="updateQuickLegField(${i}, 'origen', this.value)" /></td>
+                      <td><input class="cell-input" style="width:75px; text-transform:uppercase;" placeholder="ICAO" value="${esc(lg.destino || "")}" onchange="updateQuickLegField(${i}, 'destino', this.value)" /></td>
                       <td>
                         <input type="text" class="cell-input w-time" value="${dispEtd}" placeholder="HH:MM" title="Ingrese HH:MM (ej. 08:30) o deje en blanco" onchange="updateQuickLegField(${i}, 'etd', this.value)" />
                       </td>
@@ -3557,13 +3669,13 @@
         saveDraftsList(drafts);
         if (expandedLegsId === opId) expandedLegsId = null;
         renderAll();
-        try { const t = await getDriveAccessToken(false); await saveConfigFileToDrive(t, "borradores.json", drafts); } catch {}
+        try { const t = await getDriveAccessToken(false); await saveConfigFileToDrive(t, "borradores.json", drafts); } catch { marcarPendienteDrive("borradores.json", drafts); }
         return;
       }
 
       const cached = drivePovFolderCache.get(op.pov);
       if (op.hasEfbData || cached?.rawJson?.globals?.haSidoGuardado === true) {
-        alert(`El POV ${op.pov} ya tiene datos ingresados por el piloto en el EFB y no se elimina.\n\nCámbielo a estado CANCELADO para sacarlo de la programación.`);
+        alert(`El POV ${op.pov} ya tiene datos ingresados por el piloto en el EFB y no se elimina.\n\nSi hay que corregir algo, coordínelo con el piloto.`);
         return;
       }
       if (!confirm(`¿Eliminar el POV ${op.pov}?\n\nSu carpeta POV_${op.pov} se moverá a la papelera de Google Drive (se puede recuperar desde ahí) y desaparecerá del EFB y del Dashboard.`)) return;
@@ -3913,7 +4025,7 @@
         // El del correo es más nuevo que el de Drive: se comparte con el resto.
         if (mejor && mejor === deCorreo && tokDrive && claveParte(deCorreo) > claveParte(deDrive)) {
           try { await saveConfigFileToDrive(tokDrive, "parte_diario.json", deCorreo); notas.push("compartido en Drive"); }
-          catch (e) { notas.push("no se pudo subir a Drive (" + e.message + ")"); }
+          catch (e) { marcarPendienteDrive("parte_diario.json", deCorreo); notas.push("no se pudo subir a Drive (" + e.message + ")"); }
         }
 
         if (errCorreo && !silencioso) {
@@ -4062,7 +4174,7 @@
           const token = await getDriveAccessToken(true);
           await saveConfigFileToDrive(token, "parte_diario.json", parte);
           document.getElementById("syncStatus").textContent = "Parte diario aplicado y compartido";
-        } catch { document.getElementById("syncStatus").textContent = "Parte diario aplicado (solo este equipo)"; }
+        } catch { marcarPendienteDrive("parte_diario.json", parte); document.getElementById("syncStatus").textContent = "Parte diario aplicado (solo este equipo)"; }
       } catch (e) {
         alert("No se pudo leer el PDF: " + e.message);
       }
@@ -4087,7 +4199,7 @@
       try {
         const token = await getDriveAccessToken(true);
         await saveConfigFileToDrive(token, "flota_estado.json", list);
-      } catch {}
+      } catch { marcarPendienteDrive("flota_estado.json", list); }
     }
 
     async function deleteFleetBlock(id) {
@@ -4098,7 +4210,7 @@
       try {
         const token = await getDriveAccessToken(true);
         await saveConfigFileToDrive(token, "flota_estado.json", list);
-      } catch {}
+      } catch { marcarPendienteDrive("flota_estado.json", list); }
     }
 
     function openRulesModal() {
