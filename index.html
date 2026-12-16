@@ -615,7 +615,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.45 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.47 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -725,6 +725,7 @@ Volver a la app
       </div>
       <div class="summary-title" style="color: var(--text-main); border-top:1px dashed var(--border-color); padding-top:12px;">👨‍✈️ TOTAL HORAS POR PILOTO</div>
       <div id="sum_pilots_container" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"></div>
+      <div id="sum_next_takeoff"></div>
     </div>
   </details>
 </div>
@@ -1449,8 +1450,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.45'
-                : '<span class="version-dot"></span>v2.45 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.47'
+                : '<span class="version-dot"></span>v2.47 · TEST DICIEMBRE';
         }
     }
 
@@ -1778,6 +1779,11 @@ let legIds = [], nextLegId = 1; let updateRAF = null; let secManualState = {};
 const ordinals = ["", "PRIMER", "SEGUNDO", "TERCER", "CUARTO", "QUINTO", "SEXTO", "SÉPTIMO", "OCTAVO", "NOVENO", "DÉCIMO", "UNDÉCIMO", "DUODÉCIMO"];
 const formatDec = val => Number(val || 0).toFixed(1);
 const roundDec1 = n => Math.round((Number(n || 0) + (n >= 0 ? 1e-9 : -1e-9)) * 10) / 10;
+// Tabla de Conversión de Tiempos para el BLOCK TIME: minutos de la hora -> décimos.
+// 1-2 min .0 | 3-8 .1 | 9-14 .2 | 15-20 .3 | 21-26 .4 | 27-33 .5 | 34-39 .6 | 40-45 .7 | 46-51 .8 | 52-57 .9 | 58-60 1.0
+// Ej.: 1:15 = 1.3. Los minutos con fracción (PF compartido) se redondean al minuto antes de aplicar la tabla.
+const TABLA_DECIMOS_DESDE = [3, 9, 15, 21, 27, 34, 40, 46, 52, 58];
+const blockDec = mins => { const m = Math.round(Number(mins) || 0), h = Math.floor(m / 60), r = m - h * 60; return ((h * 10 + TABLA_DECIMOS_DESDE.filter(x => r >= x).length) / 10).toFixed(1); };
 
 function normalizeDecimalInput(input) {
     if (!input) return;
@@ -2593,6 +2599,42 @@ function updatePreCloseChecklist(legDetails, invalidCrewSet) {
     container.innerHTML = items.map(it => `<div class="preclose-item ${it.cls}">${it.text}</div>`).join('');
 }
 
+// Próximo despegue posible tras el PSV del último día de este P.O.V. Misma regla que aerocardal_comun.js
+// (DAN135.REST_TABLE y calcRequiredRestBreakdown): descanso según las horas de PSV redondeadas hacia arriba
+// (7 o menos -> 10 h ... 18 -> 20 h), + 30 min de traslado hacia el descanso + 30 min desde el descanso =
+// presentación; + 60 min = despegue. No considera otros vuelos, días consecutivos ni topes.
+const DESCANSO_TABLA_H = { 7: 10, 8: 12, 9: 13, 10: 14, 11: 15, 12: 15, 13: 16, 14: 17, 15: 17, 16: 18, 17: 19, 18: 20 };
+const TRASLADO_HACIA_DESCANSO_MIN = 30, TRASLADO_DESDE_DESCANSO_MIN = 30, PRESENTACION_A_DESPEGUE_MIN = 60;
+function renderProximoDespegue(sortedDates, legsByDate, dailyStats) {
+    const cont = el('sum_next_takeoff'); if (!cont) return;
+    const d = sortedDates[sortedDates.length - 1], ds = d ? dailyStats[d] : null;
+    const iniMin = ds ? timeToMins(ds.start) : null;
+    if (!ds || iniMin === null || !ds.end || !(ds.duration > 0)) { cont.innerHTML = ''; return; }
+    let iniMs = Date.parse(`${d}T${ds.start}:00Z`);
+    if (isNaN(iniMs)) { cont.innerHTML = ''; return; }
+    // Presentación anterior a la primera hora del día (ej. 23:30 para salir 00:30): es del día anterior.
+    const primero = (legsByDate[d] || [])[0] || {};
+    const primeraMin = timeToMins(primero.tOut || primero.tOff);
+    if (primeraMin !== null && iniMin > primeraMin) iniMs -= 86400000;
+    const finPsvMs = iniMs + ds.duration * 60000;
+    const descH = DESCANSO_TABLA_H[Math.max(7, Math.min(18, Math.ceil(ds.duration / 60)))];
+    const iniDescMs = finPsvMs + TRASLADO_HACIA_DESCANSO_MIN * 60000, finDescMs = iniDescMs + descH * 3600000;
+    const presMs = finDescMs + TRASLADO_DESDE_DESCANSO_MIN * 60000, despMs = presMs + PRESENTACION_A_DESPEGUE_MIN * 60000;
+    const hora = ms => new Date(ms).toISOString().substr(11, 5);
+    const fecha = ms => { const x = new Date(ms).toISOString(); return `${x.substr(8, 2)}/${x.substr(5, 2)}`; };
+    const clt = ms => {
+        try {
+            const p = {}; new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+            const f = `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}`;
+            return ` <span style="color:var(--text-muted); font-weight:600;">(${p.hour}:${p.minute} CLT${f !== fecha(ms) ? ` del ${f}` : ''})</span>`;
+        } catch (e) { return ''; }
+    };
+    cont.innerHTML = `<div style="margin-top:12px; border-top:1px dashed var(--border-color); padding-top:10px;">
+    <div style="font-size:0.9rem; font-weight:700; color:var(--accent);">🛫 PRÓXIMO DESPEGUE (REFERENCIAL): ${fecha(despMs)} ${hora(despMs)} UTC${clt(despMs)}</div>
+    <div style="font-size:0.78rem; color:var(--text-main); margin-top:4px;">Fin PSV ${fecha(finPsvMs)} ${hora(finPsvMs)} + ${TRASLADO_HACIA_DESCANSO_MIN} min traslado + <b>${descH} h descanso</b> (PSV ${minsToTotal(ds.duration)}) + ${TRASLADO_DESDE_DESCANSO_MIN} min traslado = <b>Presentación ${fecha(presMs)} ${hora(presMs)} UTC</b>${clt(presMs).replace(' font-weight:600;', '')} + ${PRESENTACION_A_DESPEGUE_MIN} min</div>
+    <div style="font-size:0.7rem; color:var(--text-muted); margin-top:6px;">Solo con el PSV de este P.O.V. No considera otros vuelos, días consecutivos ni topes.</div></div>`;
+}
+
 function updateAll() {
 let gDate = val('m_fecha_gen');
 let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
@@ -2666,7 +2708,7 @@ legIds.forEach((id, i) => {
     });
     setVal(`m_t${id}_fuel_diff`, diffF !== null ? formatDec(diffF) : ''); 
 
-    const bStr = bDiff > 0 ? `${minsToTime(bDiff)} (${formatDec(bDiff/60).replace('.', ',')})` : '';
+    const bStr = bDiff > 0 ? `${minsToTime(bDiff)} (${blockDec(bDiff).replace('.', ',')})` : '';
     const aStr = (aDiff > 0 || horoDiffVal !== null) ? `${aDiff > 0 ? minsToTime(aDiff) : '--:--'} (${formatDec(airDec).replace('.', ',')})` : '';
     setVal(`m_t${id}_block_diff`, bStr); setVal(`m_t${id}_air_diff`, aStr); setTxt(`ui_t${id}_block_diff`, bStr || '--:--'); setTxt(`ui_t${id}_air_diff`, aStr || '--:--');
     
@@ -2786,28 +2828,28 @@ legDetails.forEach((leg) => {
     currentFolio.legs.push(leg);
 });
 
-let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0 });
+let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0, pf_time_dec: 0, pm_time_dec: 0 });
 
 folioGroups.forEach(group => {
     group.dates.forEach(date => {
         let dLegs = group.legs.filter(l => l.date === date);
         let first = dLegs[0], last = dLegs[dLegs.length - 1];
-        let block = 0, air = 0, airDec = 0, fuelUsed = 0, refuel = 0, paxSum = 0;
+        let block = 0, blkDec = 0, air = 0, airDec = 0, fuelUsed = 0, refuel = 0, paxSum = 0;
         let paxArr = [];
-        let p1 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 }, 
-            p2 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 }, 
-            p3 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_air: 0, pf_air_dec: 0 };
+        let p1 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_block_dec: 0, pf_air: 0, pf_air_dec: 0 }, 
+            p2 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_block_dec: 0, pf_air: 0, pf_air_dec: 0 }, 
+            p3 = { block: 0, air: 0, dep: 0, arr: 0, pf_block: 0, pf_block_dec: 0, pf_air: 0, pf_air_dec: 0 };
 
         dLegs.forEach(leg => {
-            block += (leg.bDiff || 0); air += (leg.aDiff || 0); airDec += (leg.airDec || 0); fuelUsed += (leg.fDiff || 0); refuel += leg.refuel; 
+            block += (leg.bDiff || 0); blkDec += Number(blockDec(leg.bDiff || 0)); air += (leg.aDiff || 0); airDec += (leg.airDec || 0); fuelUsed += (leg.fDiff || 0); refuel += leg.refuel; 
             paxSum += leg.pax;
             paxArr.push(leg.pax);
             
             const procesarPilotoFolio = (ini, pObj) => {
                 if (!ini) return;
                 if (leg.pfArr && leg.pfArr.includes(ini)) {
-                    let bShare = leg.bDiff / leg.pfCount; let aShare = leg.aDiff / leg.pfCount; let aDecShare = (leg.airDec || 0) / leg.pfCount;
-                    pObj.block += bShare; pObj.air += aShare; pObj.pf_block += bShare; pObj.pf_air += aShare; pObj.pf_air_dec += aDecShare;
+                    let bShare = leg.bDiff / leg.pfCount; let aShare = leg.aDiff / leg.pfCount; let aDecShare = (leg.airDec || 0) / leg.pfCount; let bDecShare = Number(blockDec(leg.bDiff)) / leg.pfCount;
+                    pObj.block += bShare; pObj.air += aShare; pObj.pf_block += bShare; pObj.pf_block_dec += bDecShare; pObj.pf_air += aShare; pObj.pf_air_dec += aDecShare;
                     if (leg.bDiff > 0) { if (leg.pfArr[0] === ini) pObj.dep++; if (leg.pfArr[leg.pfArr.length - 1] === ini) pObj.arr++; }
                 }
                 if (leg.pmArr && leg.pmArr.includes(ini)) {
@@ -2817,17 +2859,21 @@ folioGroups.forEach(group => {
             };
             procesarPilotoFolio(picIni, p1); procesarPilotoFolio(sicIni, p2); procesarPilotoFolio(sic2Ini, p3);
 
-            leg.pfArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); pilotStats[p].pf_air_dec += ((leg.airDec || 0) / leg.pfCount); });
-            leg.pmArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); pilotStats[p].pm_air_dec += ((leg.airDec || 0) / leg.pmCount); });
+            leg.pfArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pf_time += (leg.bDiff / leg.pfCount); pilotStats[p].pf_time_dec += (Number(blockDec(leg.bDiff)) / leg.pfCount); pilotStats[p].pf_air += (leg.aDiff / leg.pfCount); pilotStats[p].pf_air_dec += ((leg.airDec || 0) / leg.pfCount); });
+            leg.pmArr.forEach(p => { if (!allowedCrew.includes(p)) return; if (!pilotStats[p]) pilotStats[p] = initPilot(); pilotStats[p].pm_time += (leg.bDiff / leg.pmCount); pilotStats[p].pm_time_dec += (Number(blockDec(leg.bDiff)) / leg.pmCount); pilotStats[p].pm_air += (leg.aDiff / leg.pmCount); pilotStats[p].pm_air_dec += ((leg.airDec || 0) / leg.pmCount); });
         });
 
         airDec = roundDec1(airDec);
         p1.pf_air_dec = roundDec1(p1.pf_air_dec);
         p2.pf_air_dec = roundDec1(p2.pf_air_dec);
         p3.pf_air_dec = roundDec1(p3.pf_air_dec);
+        blkDec = roundDec1(blkDec);
+        p1.pf_block_dec = roundDec1(p1.pf_block_dec);
+        p2.pf_block_dec = roundDec1(p2.pf_block_dec);
+        p3.pf_block_dec = roundDec1(p3.pf_block_dec);
 
         group.dateStats.push({
-            date, block, air, airDec, fuelUsed, refuel, paxSum, paxStr: paxArr.join('/'),
+            date, block, blkDec, air, airDec, fuelUsed, refuel, paxSum, paxStr: paxArr.join('/'),
             fuelInit: isNaN(first.fuelOn) ? 0 : first.fuelOn, fuelFinal: isNaN(last.fuelOff) ? 0 : last.fuelOff,
             hIni: first.horoBot || '--', hFin: last.horoTop || '--',
             dutyStart: dailyStats[date].start, dutyEnd: dailyStats[date].end, dutyDuration: dailyStats[date].duration,
@@ -2865,19 +2911,19 @@ ${hasSic2 ? `<th style="padding:4px; font-size:0.72rem; color:var(--text-muted);
 </tr></thead><tbody>`;
 
 let gDuty = 0; Object.values(dailyStats).forEach(ds => gDuty += ds.duration);
-let gAir = 0, gAirDec = 0, gBlock = 0, gFuelUsed = 0, gPax = 0;
+let gAir = 0, gAirDec = 0, gBlock = 0, gBlkDec = 0, gFuelUsed = 0, gPax = 0;
 
 folioGroups.forEach(group => { 
     group.dateStats.forEach(ds => {
-        gAir += ds.air; gAirDec += ds.airDec; gBlock += ds.block; gFuelUsed += ds.fuelUsed; gPax += ds.paxSum; 
+        gAir += ds.air; gAirDec += ds.airDec; gBlock += ds.block; gBlkDec += ds.blkDec; gFuelUsed += ds.fuelUsed; gPax += ds.paxSum; 
         let bBottom = 'border-bottom:1px solid var(--overlay-border);';
         let aStr = (ds.air > 0 || ds.airDec > 0) ? `${ds.air > 0 ? minsToTime(ds.air) : '--:--'} (${formatDec(ds.airDec).replace('.', ',')})` : '--:--';
         let dStr = ds.dutyDuration > 0 ? `${minsToTime(ds.dutyDuration)}` : '--:--';
-        let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.block/60).replace('.', ',')})` : '--:--';
+        let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.blkDec).replace('.', ',')})` : '--:--';
         
-        let p1Str = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p1.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p1.pf_block/60).replace('.',',')}` : '--';
-        let p2Str = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p2.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p2.pf_block/60).replace('.',',')}` : '--';
-        let p3Str = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p3.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p3.pf_block/60).replace('.',',')}` : '--';
+        let p1Str = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p1.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p1.pf_block_dec).replace('.',',')}` : '--';
+        let p2Str = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p2.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p2.pf_block_dec).replace('.',',')}` : '--';
+        let p3Str = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `AIR: ${formatDec(ds.p3.pf_air_dec).replace('.',',')}<br>BLK: ${formatDec(ds.p3.pf_block_dec).replace('.',',')}` : '--';
 
         folioTableHtml += `<tr>
         <td style="padding:6px 8px; text-align:left; ${bBottom} border-right:1px solid var(--border-color); font-weight:bold;">HOJA ${group.folioNum}<br><span style="font-size:0.72rem; color:var(--text-muted); font-weight:normal;">${ds.date}</span></td>
@@ -2901,9 +2947,10 @@ folioGroups.forEach(group => {
 }); 
 
 gAirDec = roundDec1(gAirDec);
+gBlkDec = roundDec1(gBlkDec);
 let gDutyStr = gDuty > 0 ? `${minsToTotal(gDuty)}` : '--:--';
 let gAirStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTotal(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
-let gBlockStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
+let gBlockStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlkDec).replace('.', ',')})` : '--:--';
 folioTableHtml += `<tr style="background:var(--overlay-bg); font-weight:bold; border-top:2px solid var(--accent);">
 <td style="padding:6px 8px; text-align:left; color:var(--accent);">TOTAL GLOBAL</td><td style="padding:6px 8px; color:var(--accent);">${gPax}</td><td style="padding:6px 8px; color:var(--accent);">${gAirStr}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--danger);">${Math.round(gFuelUsed)}</td><td style="padding:6px 8px;"></td><td style="padding:6px 8px; color:var(--success);">+${Math.round(globalRefuel)}</td><td colspan="4"></td><td style="padding:6px 8px; color:var(--accent);">${gDutyStr}</td><td style="padding:6px 8px; color:var(--accent);">${gBlockStr}</td><td colspan="${pfCols}"></td>
 </tr></tbody></table>`;
@@ -2926,7 +2973,7 @@ legDetails.forEach(l => {
     }
     l.rvWarn = warn;
     if (vfr !== null) {
-        const bDec = Number(formatDec(l.bDiff / 60)), vDec = Number(formatDec(vfr / 60));
+        const bDec = Number(blockDec(l.bDiff)), vDec = Number(blockDec(vfr));
         l.vfrStr = `${minsToTime(vfr)} (${decStr(vDec)})`;
         l.ifrStr = `${minsToTime(ifr)} (${decStr(Math.round((bDec - vDec) * 10) / 10)})`;
     } else { l.vfrStr = '--:--'; l.ifrStr = '--:--'; }
@@ -2949,7 +2996,7 @@ const bitRows = [
     { label: 'AIRTIME', key: l => l.aDiff > 0 ? minsToTime(l.aDiff) : '--:--' },
     { label: 'BLOCK IN', key: l => l.tIn || '--:--' },
     { label: 'BLOCK OUT', key: l => l.tOut || '--:--' },
-    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? `${minsToTime(l.bDiff)} (${formatDec(l.bDiff/60).replace('.', ',')})` : '--:--' },
+    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? `${minsToTime(l.bDiff)} (${blockDec(l.bDiff).replace('.', ',')})` : '--:--' },
     { label: 'BLOCK VFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.vfrStr },
     { label: 'BLOCK IFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.ifrStr }
 ];
@@ -2967,14 +3014,14 @@ if (el('ui_resumen_bitacora')) el('ui_resumen_bitacora').innerHTML = bitacoraHtm
 
 setTxt('sum_duty_hhmm', minsToTotal(gDuty)); setTxt('sum_duty_dec', `${formatDec(gDuty/60)} hrs`); 
 setTxt('sum_air_hhmm', minsToTotal(gAir)); setTxt('sum_air_dec', `${formatDec(gAirDec)} hrs`); 
-setTxt('sum_block_hhmm', minsToTotal(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlock/60)} hrs`);
+setTxt('sum_block_hhmm', minsToTotal(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlkDec)} hrs`);
 
 renderSecurityForms(sortedDates, legsByDate);
 
 el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]) => d.pf_time > 0 || d.pm_time > 0 || d.pf_air_dec > 0 || d.pm_air_dec > 0).map(([p, d]) => {
-    let pfT = minsToTime(d.pf_time), pfTd = formatDec(d.pf_time/60).replace('.',',');
+    let pfT = minsToTime(d.pf_time), pfTd = formatDec(roundDec1(d.pf_time_dec)).replace('.',',');
     let pfA = minsToTime(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
-    let pmT = minsToTime(d.pm_time), pmTd = formatDec(d.pm_time/60).replace('.',',');
+    let pmT = minsToTime(d.pm_time), pmTd = formatDec(roundDec1(d.pm_time_dec)).replace('.',',');
     let pmA = minsToTime(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
 
     return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:8px 12px; border-radius:8px; flex:1; min-width:170px; text-align:center;">
@@ -2984,10 +3031,11 @@ el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]
     <span style="color:var(--text-muted); text-align:right;">PM: ${pmT} (${pmTd})<br><span style="color:var(--accent); font-size:0.7rem;">(Air: ${pmA} (${pmAd}))</span></span>
     </div></div>`
 }).join('') || "<span style='color:var(--text-muted); font-size:0.85rem;'>Sin horas registradas</span>";
+try { renderProximoDespegue(sortedDates, legsByDate, dailyStats); } catch (e) { console.error('Próximo despegue:', e); }
 
 syncRadioButtonStyles();
 updatePreCloseChecklist(legDetails, invalidCrewSet);
-syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini); 
+syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gBlkDec, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini); 
 
 aplicarEstadoCierre();
 autoSave(); 
@@ -3102,11 +3150,11 @@ printContainer.innerHTML = printHtml;
 updateFormFooters();
 }
 
-function syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini) {
+function syncPrintData(folioGroups, dailyStats, gDuty, gAir, gAirDec, gBlock, gBlkDec, gFuelUsed, globalRefuel, gPax, hasSic2, picIni, sicIni, sic2Ini) {
 const pfCols = hasSic2 ? 3 : 2;
-let totP1Block = 0, totP1Air = 0, totP1Dep = 0, totP1Arr = 0, totP1PFBlock = 0, totP1PFAir = 0, totP1PFAirDec = 0; 
-let totP2Block = 0, totP2Air = 0, totP2Dep = 0, totP2Arr = 0, totP2PFBlock = 0, totP2PFAir = 0, totP2PFAirDec = 0;
-let totP3Block = 0, totP3Air = 0, totP3Dep = 0, totP3Arr = 0, totP3PFBlock = 0, totP3PFAir = 0, totP3PFAirDec = 0;
+let totP1Block = 0, totP1Air = 0, totP1Dep = 0, totP1Arr = 0, totP1PFBlock = 0, totP1PFAir = 0, totP1PFAirDec = 0, totP1PFBlockDec = 0; 
+let totP2Block = 0, totP2Air = 0, totP2Dep = 0, totP2Arr = 0, totP2PFBlock = 0, totP2PFAir = 0, totP2PFAirDec = 0, totP2PFBlockDec = 0;
+let totP3Block = 0, totP3Air = 0, totP3Dep = 0, totP3Arr = 0, totP3PFBlock = 0, totP3PFAir = 0, totP3PFAirDec = 0, totP3PFBlockDec = 0;
 
 let foliosHtml = '';
 let absIndex = 1;
@@ -3156,16 +3204,16 @@ folioGroups.forEach(group => {
         </tr>`;
 
     group.dateStats.forEach(ds => {
-        totP1Block += ds.p1.block; totP1Air += ds.p1.air; totP1Dep += ds.p1.dep; totP1Arr += ds.p1.arr; totP1PFBlock += ds.p1.pf_block; totP1PFAir += ds.p1.pf_air; totP1PFAirDec += ds.p1.pf_air_dec;
-        totP2Block += ds.p2.block; totP2Air += ds.p2.air; totP2Dep += ds.p2.dep; totP2Arr += ds.p2.arr; totP2PFBlock += ds.p2.pf_block; totP2PFAir += ds.p2.pf_air; totP2PFAirDec += ds.p2.pf_air_dec;
-        totP3Block += ds.p3.block; totP3Air += ds.p3.air; totP3Dep += ds.p3.dep; totP3Arr += ds.p3.arr; totP3PFBlock += ds.p3.pf_block; totP3PFAir += ds.p3.pf_air; totP3PFAirDec += ds.p3.pf_air_dec;
+        totP1Block += ds.p1.block; totP1Air += ds.p1.air; totP1Dep += ds.p1.dep; totP1Arr += ds.p1.arr; totP1PFBlock += ds.p1.pf_block; totP1PFAir += ds.p1.pf_air; totP1PFAirDec += ds.p1.pf_air_dec; totP1PFBlockDec += ds.p1.pf_block_dec;
+        totP2Block += ds.p2.block; totP2Air += ds.p2.air; totP2Dep += ds.p2.dep; totP2Arr += ds.p2.arr; totP2PFBlock += ds.p2.pf_block; totP2PFAir += ds.p2.pf_air; totP2PFAirDec += ds.p2.pf_air_dec; totP2PFBlockDec += ds.p2.pf_block_dec;
+        totP3Block += ds.p3.block; totP3Air += ds.p3.air; totP3Dep += ds.p3.dep; totP3Arr += ds.p3.arr; totP3PFBlock += ds.p3.pf_block; totP3PFAir += ds.p3.pf_air; totP3PFAirDec += ds.p3.pf_air_dec; totP3PFBlockDec += ds.p3.pf_block_dec;
 
         let dStr = ds.dutyDuration > 0 ? `${minsToTime(ds.dutyDuration)}` : '--:--';
         let aStr = (ds.air > 0 || ds.airDec > 0) ? `${ds.air > 0 ? minsToTime(ds.air) : '--:--'} (${formatDec(ds.airDec).replace('.', ',')})` : '--:--';
-        let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.block/60).replace('.', ',')})` : '--:--';
-        let p1PFStr = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p1.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p1.pf_block/60).replace('.', ',')})<br>T:${ds.p1.dep} L:${ds.p1.arr}</div>` : '--'; 
-        let p2PFStr = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p2.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p2.pf_block/60).replace('.', ',')})<br>T:${ds.p2.dep} L:${ds.p2.arr}</div>` : '--';
-        let p3PFStr = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p3.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p3.pf_block/60).replace('.', ',')})<br>T:${ds.p3.dep} L:${ds.p3.arr}</div>` : '--';
+        let bStr = ds.block > 0 ? `${minsToTime(ds.block)} (${formatDec(ds.blkDec).replace('.', ',')})` : '--:--';
+        let p1PFStr = (ds.p1.pf_block > 0 || ds.p1.pf_air > 0 || ds.p1.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p1.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p1.pf_block_dec).replace('.', ',')})<br>T:${ds.p1.dep} L:${ds.p1.arr}</div>` : '--'; 
+        let p2PFStr = (ds.p2.pf_block > 0 || ds.p2.pf_air > 0 || ds.p2.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p2.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p2.pf_block_dec).replace('.', ',')})<br>T:${ds.p2.dep} L:${ds.p2.arr}</div>` : '--';
+        let p3PFStr = (ds.p3.pf_block > 0 || ds.p3.pf_air > 0 || ds.p3.pf_air_dec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(ds.p3.pf_air_dec).replace('.', ',')})<br>BLK: (${formatDec(ds.p3.pf_block_dec).replace('.', ',')})<br>T:${ds.p3.dep} L:${ds.p3.arr}</div>` : '--';
 
         summaryHtml += `<tr class="compact-td">
         <td class="text-center bold">${formatDatePdf(ds.date)}</td><td class="text-center">${ds.paxStr}</td><td class="text-center bold">${aStr}</td>
@@ -3179,12 +3227,12 @@ folioGroups.forEach(group => {
 
     let isSingleDaySingleFolio = (folioGroups.length === 1 && folioGroups[0].dateStats.length === 1);
     if (group.folioNum === folioGroups.length && folioGroups.length > 0 && !isSingleDaySingleFolio) {
-        let p1TotPFStr = (totP1PFBlock > 0 || totP1PFAir > 0 || totP1PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP1PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP1PFBlock/60).replace('.', ',')})<br><b>T:${totP1Dep} L:${totP1Arr}</b></div>` : '--'; 
-        let p2TotPFStr = (totP2PFBlock > 0 || totP2PFAir > 0 || totP2PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP2PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP2PFBlock/60).replace('.', ',')})<br><b>T:${totP2Dep} L:${totP2Arr}</b></div>` : '--';
-        let p3TotPFStr = (totP3PFBlock > 0 || totP3PFAir > 0 || totP3PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP3PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(totP3PFBlock/60).replace('.', ',')})<br><b>T:${totP3Dep} L:${totP3Arr}</b></div>` : '--';
+        let p1TotPFStr = (totP1PFBlock > 0 || totP1PFAir > 0 || totP1PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP1PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(roundDec1(totP1PFBlockDec)).replace('.', ',')})<br><b>T:${totP1Dep} L:${totP1Arr}</b></div>` : '--'; 
+        let p2TotPFStr = (totP2PFBlock > 0 || totP2PFAir > 0 || totP2PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP2PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(roundDec1(totP2PFBlockDec)).replace('.', ',')})<br><b>T:${totP2Dep} L:${totP2Arr}</b></div>` : '--';
+        let p3TotPFStr = (totP3PFBlock > 0 || totP3PFAir > 0 || totP3PFAirDec > 0) ? `<div style="line-height:1.2; font-size:7.5px; text-align:left; padding-left:2px;">AIR: (${formatDec(roundDec1(totP3PFAirDec)).replace('.', ',')})<br>BLK: (${formatDec(roundDec1(totP3PFBlockDec)).replace('.', ',')})<br><b>T:${totP3Dep} L:${totP3Arr}</b></div>` : '--';
         let totDStr = gDuty > 0 ? `${minsToTotal(gDuty)} (${formatDec(gDuty/60).replace('.', ',')})` : '--:--';
         let totAStr = (gAir > 0 || gAirDec > 0) ? `${gAir > 0 ? minsToTotal(gAir) : '--:--'} (${formatDec(gAirDec).replace('.', ',')})` : '--:--';
-        let totBStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlock/60).replace('.', ',')})` : '--:--';
+        let totBStr = gBlock > 0 ? `${minsToTotal(gBlock)} (${formatDec(gBlkDec).replace('.', ',')})` : '--:--';
 
         summaryHtml += `<tr class="compact-td">
         <td class="text-center summary-total-bg"><b>GLOBAL POV</b></td><td class="text-center summary-total-bg"><b>${gPax}</b></td><td class="text-center summary-total-bg"><b>${totAStr}</b></td>
