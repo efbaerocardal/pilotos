@@ -1289,7 +1289,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.12";   // 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.13";   // 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -3553,7 +3553,8 @@
             <div class="section-label">SALDOS DAN 135</div>
             <div style="font-size:11.5px;">5d: <strong>${formatHoursDecimal(st.rem5d)}</strong> disp. · 10d: <strong>${formatHoursDecimal(st.rem10d)}</strong> disp.</div>
             <div style="font-size:11.5px;">Mes: <strong>${formatHoursDecimal(st.remMonth)}</strong> disp. (100h)</div>
-            <div style="font-size:11.5px;">90d: <strong>${formatHoursDecimal(st.rem90d)}</strong> disp. (270h)</div>
+            <div style="font-size:11.5px;">Trimestre: <strong>${formatHoursDecimal(st.rem90d)}</strong> disp. (270h)</div>
+            <div style="font-size:11.5px;">Año: <strong>${formatHoursDecimal(st.remYear)}</strong> disp. (1.000h)</div>
             <div style="font-size:11.5px;">Descanso máx 7d: <strong>${st.maxRest7dHours}h</strong></div>
           </div>
         </div>
