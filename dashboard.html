@@ -454,8 +454,6 @@
       <button class="btn btn-blue" onclick="syncFromGoogleDrive()" id="btnDriveSync">☁️ Sincronizar Drive (POV)</button>
       <button class="btn" onclick="openPovsModal()" id="btnViewPovs">📋 POVs (0)</button>
       <button class="btn" onclick="abrirEstadoEfb()" id="btnEstadoEfb">🧾 Llenado EFB (0)</button>
-      <button class="btn" onclick="document.getElementById('jsonImportInput').click()">📥 Importar JSON</button>
-      <input type="file" id="jsonImportInput" accept=".json" multiple style="display:none" onchange="handleJsonImport(event)" />
       <button class="btn" onclick="exportSigoCSV()">📑 Exportar SIGO</button>
       <button class="btn" onclick="openModal('modalExcess96')">⚠️ Informe 96h</button>
       <button class="btn" onclick="abrirReporteFinanzas()">💰 Reporte Finanzas</button>
@@ -578,7 +576,7 @@
                 <th class="sortable" data-th="PT_MES" onclick="setSort('PT_MES')" title="Airtime volado en días libres de la grilla 12x2, mes en curso">PART-TIME MES <span id="th-arrow-PT_MES"></span></th>
                 <th class="sortable" data-th="REM_5D" onclick="setSort('REM_5D')">TV 5d <span id="th-arrow-REM_5D"></span> / <span class="th-sub-sort" data-th="REM_10D" onclick="event.stopPropagation(); setSort('REM_10D')">10d <span id="th-arrow-REM_10D"></span></span> (SALDO DISP.)</th>
                 <th class="sortable" data-th="REM_MONTH" onclick="setSort('REM_MONTH')">TV MES (SALDO DISP. 100h) <span id="th-arrow-REM_MONTH"></span></th>
-                <th class="sortable" data-th="REST_7D" onclick="setSort('REST_7D')">DESC. 36h/7d <span id="th-arrow-REST_7D"></span></th>
+                <th class="sortable" data-th="REM_TRIM" onclick="setSort('REM_TRIM')">TV TRIM. / AÑO (270h / 1.000h) <span id="th-arrow-REM_TRIM"></span></th>
               </tr>
             </thead>
             <tbody id="crewTableBody"></tbody>
@@ -1147,7 +1145,7 @@
   <div class="modal-backdrop" id="modalExcess96">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>⚠️ Informe Obligatorio de Extensión de PSV (Plazo 96h DGAC — DAN 135.605 a 5)</h3>
+        <h3>⚠️ Informe de Exceso de T.V., P.S.V. o Descanso Disminuido (Plazo 96h DGAC — DAN 135.605 a 5)</h3>
         <button class="btn btn-sm" onclick="closeModal('modalExcess96')">✕</button>
       </div>
       <div class="solo-impresion">
@@ -1159,20 +1157,38 @@
           </div>
         </div>
       </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+        DAN 135.605 (a)(5): si la tripulación excede el T.V. o el P.S.V., o se disminuye el Período de Descanso, el operador debe informar a la DGAC en un plazo no superior a 96 horas de ocurrido el hecho, y llevar un registro de todos estos casos con la firma de los tripulantes involucrados.
+      </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
         <div class="form-field"><label>P.O.V. N°</label><input type="text" id="excPov" placeholder="Ej. 9002" /></div>
-        <div class="form-field"><label>Fecha Vuelo</label><input type="date" id="excDate" /></div>
-        <div class="form-field"><label>Piloto al Mando (PIC)</label><select id="excPic"></select></div>
+        <div class="form-field"><label>(i) Fecha del vuelo</label><input type="date" id="excDate" /></div>
+        <div class="form-field"><label>(ii) Operador</label><input type="text" id="excOperador" value="AEROCARDAL" /></div>
+        <div class="form-field"><label>(iii) Matrícula de la aeronave</label><input type="text" id="excMatricula" placeholder="Ej. CC-DRS" /></div>
+        <div class="form-field"><label>(iv) Tipo de aeronave</label><input type="text" id="excTipo" placeholder="Ej. PC-24" /></div>
+        <div class="form-field"><label>(viii) Origen y destino</label><input type="text" id="excRuta" placeholder="Ej. SCEL-SCFA-SCEL" /></div>
+        <div class="form-field"><label>(v) Comandante de la aeronave (PIC)</label><select id="excPic"></select></div>
         <div class="form-field"><label>Copiloto (SIC)</label><select id="excFo"></select></div>
-        <div class="form-field"><label>PSV Realizado (HH:MM)</label><input type="time" id="excPsv" value="13:15" /></div>
-        <div class="form-field"><label>Causal Taxativa DAN 135.605 (a)(5)</label>
-          <select id="excReason">
-            <option>1. Condiciones meteorológicas adversas imprevistas</option>
-            <option>2. Enfermedad repentina / Evacuación aeromédica</option>
-            <option>3. Falla técnica o mantenimiento no programado</option>
-            <option>4. Demoras ATC o cierre de pista imprevisto</option>
-            <option>5. Búsqueda, salvamento o emergencia</option>
+        <div class="form-field"><label>(vi) Jefe(a) de cabina</label><input type="text" id="excJefeCabina" placeholder="No aplica si no hay tripulación de cabina" /></div>
+        <div class="form-field"><label>(vii) Tripulación afectada (de vuelo y de cabina)</label><input type="text" id="excTripAfectada" placeholder="Ej. PIC y SIC" /></div>
+        <div class="form-field"><label>Límite excedido</label>
+          <select id="excTipoExceso">
+            <option>Tiempo de vuelo (T.V.)</option>
+            <option>Período de servicio de vuelo (P.S.V.)</option>
+            <option>Período de descanso disminuido</option>
           </select>
+        </div>
+        <div class="form-field"><label>(x) Tiempo excedido (HH:MM)</label><input type="text" id="excExcedido" placeholder="Ej. 00:35" /></div>
+        <div class="form-field"><label>PSV Realizado (HH:MM)</label><input type="time" id="excPsv" value="13:15" /></div>
+        <div class="form-field"><label>(ix) Causa del exceso</label>
+          <input type="text" id="excReason" list="excReasonList" placeholder="Escriba la causa o elija una de la lista" />
+          <datalist id="excReasonList">
+            <option value="Condiciones meteorológicas adversas imprevistas"></option>
+            <option value="Enfermedad repentina / Evacuación aeromédica"></option>
+            <option value="Falla técnica o mantenimiento no programado"></option>
+            <option value="Demoras ATC o cierre de pista imprevisto"></option>
+            <option value="Búsqueda, salvamento o emergencia"></option>
+          </datalist>
         </div>
       </div>
       <div class="form-field" style="margin-bottom:12px;">
@@ -1182,8 +1198,15 @@
       <div class="solo-impresion">
         <table class="print-firmas">
           <tr>
+            <td>Nombre y firma · Comandante de la aeronave (PIC)</td>
+            <td>Nombre y firma · Copiloto (SIC)</td>
+            <td>Nombre y firma · Jefe(a) de cabina u otro tripulante involucrado</td>
+          </tr>
+        </table>
+        <table class="print-firmas">
+          <tr>
             <td>Nombre y firma · Gerente de Operaciones</td>
-            <td>Nombre y firma · Piloto al Mando</td>
+            <td>Fecha de envío a la DGAC</td>
             <td>Fecha de emisión</td>
           </tr>
         </table>
@@ -1289,7 +1312,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.13";   // 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.14";   // 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1307,7 +1330,7 @@
       PT_MES: "ASC",
       REM_5D: "DESC",
       REM_10D: "DESC",
-      REST_7D: "DESC",
+      REM_TRIM: "DESC",
       CONSEC: "DESC",
       ROLE: "ASC",
       STATUS: "ASC"
@@ -1847,41 +1870,6 @@
       }
     }
 
-    function handleJsonImport(evt) {
-      const files = Array.from(evt.target.files || []);
-      let done = 0, importedFlights = 0;
-      files.forEach(file => {
-        const r = new FileReader();
-        r.onload = (e) => {
-          try {
-            const obj = JSON.parse(e.target.result);
-            // Un arreglo importado a mano tiene que parecer una lista de vuelos:
-            // antes se aceptaba cualquier cosa y fallaba mas adelante al renderizar.
-            const esVueloValido = (v) => v && typeof v === "object"
-              && typeof v.startMs === "number" && !isNaN(v.startMs)
-              && typeof v.endMs === "number" && !isNaN(v.endMs)
-              && Array.isArray(v.crew);
-            const entries = Array.isArray(obj) ? obj.filter(esVueloValido) : parseEfbProgressJson(obj);
-            if (Array.isArray(obj) && entries.length !== obj.length) {
-              console.warn(`Importación: ${obj.length - entries.length} registro(s) descartados por formato.`);
-            }
-            if (entries.length > 0) {
-              entries.forEach(x => x.source = "MANUAL");
-              upsertFlights(entries, false);
-              importedFlights += entries.length;
-            }
-          } catch {}
-          done++;
-          if (done === files.length) {
-            document.getElementById("syncStatusLabel").textContent = `${importedFlights} vuelo(s) JSON importados`;
-            renderDashboard();
-          }
-        };
-        r.readAsText(file);
-      });
-      evt.target.value = "";
-    }
-
     /* =========================================================================
        8. ORDENAMIENTO Y NAVEGACIÓN DE PESTAÑAS
        ========================================================================= */
@@ -1951,8 +1939,8 @@
           case "REM_10D":
             cmp = a.rem10d - b.rem10d;
             break;
-          case "REST_7D":
-            cmp = a.maxRest7dHours - b.maxRest7dHours;
+          case "REM_TRIM":
+            cmp = a.rem90d - b.rem90d;
             break;
           case "CONSEC":
             cmp = a.consec.activeStreak - b.consec.activeStreak;
@@ -2064,7 +2052,11 @@
           const color5d = pct5d >= 90 ? "var(--err)" : (pct5d >= 75 ? "var(--warn)" : "var(--ok)");
           const pctMonth = Math.min(100, Math.round((e.minMonth / DAN135.MAX_MONTH_MIN) * 100));
           const colorMonth = pctMonth >= 90 ? "var(--err)" : (pctMonth >= 75 ? "var(--warn)" : "var(--ok)");
-          const restOk = e.maxRest7dHours >= 36;
+          // Trimestre y año: la barra toma el que va más alto de los dos.
+          const pctTrim = Math.min(100, Math.round((e.min90d / DAN135.MAX_90D_MIN) * 100));
+          const pctAnio = Math.min(100, Math.round((e.minYear / DAN135.MAX_YEAR_MIN) * 100));
+          const pctTA = Math.max(pctTrim, pctAnio);
+          const colorTA = pctTA >= 90 ? "var(--err)" : (pctTA >= 75 ? "var(--warn)" : "var(--ok)");
 
           // Chips de cumplimiento integrado (90d, Habilitaciones, Jornadas Consecutivas)
           const r90Red = e.recent90d.redMaterials.length;
@@ -2149,7 +2141,11 @@
                 </div>
               </td>
               <td>
-                <span class="${restOk ? "rest7-ok" : "rest7-warn"}">Max: ${e.maxRest7dHours}h ${restOk ? "✓" : "⚠️"}</span>
+                <div class="mini-bar-wrap">
+                  <div class="mini-bar-text">Trim: ${formatHoursDecimal(e.min90d)} / Año: ${formatHoursDecimal(e.minYear)}</div>
+                  <div class="mini-bar-sub ${e.rem90d < 900 || e.remYear < 900 ? "low" : ""}">Disp: ${formatHoursDecimal(e.rem90d)} (trim.) · ${formatHoursDecimal(e.remYear)} (año)</div>
+                  <div class="mini-track"><div class="mini-fill" style="width:${pctTA}%; background:${colorTA};"></div></div>
+                </div>
               </td>
             </tr>
           `;
