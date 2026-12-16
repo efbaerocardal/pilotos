@@ -619,7 +619,7 @@
         <button class="btn btn-sm" onclick="closeModal('modalRules')">✕</button>
       </div>
       <div style="font-size:11.5px; color:var(--text-muted); background:var(--bg-input); border:1px solid var(--border); border-radius:7px; padding:8px 10px; margin-bottom:10px;">
-        Presentación (60 min antes del despegue), cierre (30 min tras el aterrizaje), descansos según tabla DAN 135 + 60 min de traslado,
+        Presentación (60 min antes del despegue), cierre (estimado: ETA del último tramo + 15 + 30 min; con los tiempos del EFB: 30 min tras calzos), descansos según tabla DAN 135 + 60 min de traslado,
         tiempo de reacción de 2 h, habilitaciones, 90 días, días consecutivos y días libres: se aplican las mismas reglas del Dashboard
         (archivo común <code>aerocardal_comun.js</code>).
       </div>
@@ -679,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.13";  // 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.16";  // 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -1217,10 +1217,10 @@
     function invalidarCacheMotor() { _cacheMotor.vuelos.clear(); _cacheMotor.eval.clear(); _opsCombinadas = null; }
 
     // Un vuelo de planificación expresado como lo entiende el motor:
-    // PSV desde la presentación (60 min antes del despegue) hasta 30 min tras la llegada.
+    // PSV desde la presentación (60 min antes del despegue) hasta la ETA + 15 + 30 min (estimado).
     function opToMotorFlight(o) {
       const startMs = o.startMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
-      const endMs = o.endMs + 30 * 60000;
+      const endMs = o.endMs + (15 + 30) * 60000;
       let blockMin = 0;
       (o.legs || []).forEach(l => {
         const a = legEtdMs(l), b = utcLegMs(l.fecha, l.eta_utc);
@@ -1254,7 +1254,7 @@
       return out;
     }
 
-    function evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId = null, sameFlightOtherInis = [], roleType = "ANY", extraOps = []) {
+    function evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId = null, sameFlightOtherInis = [], roleType = "ANY", extraOps = [], vuelo = null) {
       if (roleType === "PIC") {
         if (!isPilotPicForMaterial(pilot, material)) {
           return { status: "NOT_RATED", blocked: true, reason: `Sin condición PIC en ${material}` };
@@ -1266,7 +1266,9 @@
         return { status: "RED", blocked: true, reason: "Ya asignado en otro puesto de este vuelo" };
       }
 
-      const cacheKey = [pilot.ini, material, dateISO, startMs, endMs, ignoreId, roleType, extraOps.map(o => o.id + ":" + o.startMs + ":" + [o.picIni, o.sicIni, o.refIni].join(",")).join("|")].join("~");
+      // Bloque del vuelo evaluado: suma de sus tramos (ETD→ETA), igual que opToMotorFlight. Sin el vuelo, de inicio a fin.
+      const bloqueVueloMin = (vuelo && hasValidTimeInterval(vuelo)) ? opToMotorFlight(vuelo).blockMin : null;
+      const cacheKey = [pilot.ini, material, dateISO, startMs, endMs, ignoreId, roleType, bloqueVueloMin, extraOps.map(o => o.id + ":" + o.startMs + ":" + [o.picIni, o.sicIni, o.refIni].join(",")).join("|")].join("~");
       if (_cacheMotor.eval.has(cacheKey)) return _cacheMotor.eval.get(cacheKey);
 
       const propia = ignoreId ? [...getAllCombinedOps(), ...extraOps].find(o => o.id === ignoreId) : null;
@@ -1276,10 +1278,10 @@
       let res;
 
       if (hasInterval) {
-        const bloqueMin = Math.round((endMs - startMs) / 60000);
+        const bloqueMin = bloqueVueloMin ?? Math.round((endMs - startMs) / 60000);
         const r = validarAsignacion(pilot, material, startMs, {
           rol: roleType === "PIC" ? "PIC" : "SIC",
-          finMs: endMs + 30 * 60000, bloqueMin, ignorarPov,
+          finMs: endMs + (15 + 30) * 60000, bloqueMin, ignorarPov,
           vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
         });
         if (r.errors.length) res = { status: "RED", blocked: true, reason: r.errors[0], all: r.errors };
@@ -1314,8 +1316,8 @@
       return res;
     }
 
-    function getPilotOptionHtml(pilot, material, dateISO, startMs, endMs, ignoreId, selectedIni, sameFlightOtherInis, roleType = "ANY", extraOps = []) {
-      const ev = evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId, sameFlightOtherInis, roleType, extraOps);
+    function getPilotOptionHtml(pilot, material, dateISO, startMs, endMs, ignoreId, selectedIni, sameFlightOtherInis, roleType = "ANY", extraOps = [], vuelo = null) {
+      const ev = evaluatePilotAvailability(pilot, material, dateISO, startMs, endMs, ignoreId, sameFlightOtherInis, roleType, extraOps, vuelo);
       const isSelected = pilot.ini === selectedIni;
       const detalle = esc((ev.all || [ev.reason]).join(" · "));
       if (ev.status === "RED") {
@@ -1402,7 +1404,7 @@
 
         if (pilot) {
           const otherInis = assignedCrew.filter(c => c.role !== role).map(c => c.ini);
-          const ev = evaluatePilotAvailability(pilot, op.material, op.date, op.startMs, op.endMs, ignoreId, otherInis, roleType, extraOps);
+          const ev = evaluatePilotAvailability(pilot, op.material, op.date, op.startMs, op.endMs, ignoreId, otherInis, roleType, extraOps, op);
           if (ev.status === "RED") {
             issues.push({ level: "ERR", msg: `${pName} (${role}): ${String(ev.reason).replace(/\.$/, "")}.` });
           } else if (ev.status === "YELLOW") {
@@ -1410,6 +1412,11 @@
           }
         }
       });
+
+      // 3. Sin ETA en el último tramo (ni término) no hay fin de PSV estimado ni disponibilidad para el día siguiente
+      if (op.endMs == null && !["COMPLETADO", "CANCELADO", "EN EJECUCIÓN"].includes(op.estado)) {
+        issues.push({ level: "WARN", msg: "Falta la ETA del último tramo: sin ella no hay disponibilidad estimada para el día siguiente." });
+      }
 
       return issues;
     }
@@ -2005,7 +2012,7 @@
         // trabaja el POV en el EFB, su hora real de presentación no se toca.
         if (!pilotAlreadyEdited) {
           baseJson.globals.duty_start = op.startMs != null ? msToUtcHHMM(op.startMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000) : "";
-          baseJson.globals.duty_end = op.estado === "COMPLETADO" && op.endMs != null ? msToUtcHHMM(op.endMs + 30 * 60000) : (g0.duty_end || "");
+          baseJson.globals.duty_end = op.estado === "COMPLETADO" && op.endMs != null ? msToUtcHHMM(op.endMs + (15 + 30) * 60000) : (g0.duty_end || "");
           baseJson.globals.vuelo_cerrado = op.estado === "COMPLETADO" ? true : (g0.vuelo_cerrado || false);
         }
 
@@ -2322,7 +2329,7 @@
           return;
         }
         const otherInis = crewSpecs.filter(c => c.key !== key).map(c => copyOp[c.key]).filter(Boolean);
-        const ev = evaluatePilotAvailability(pilot, copyOp.material, copyOp.date, copyOp.startMs, copyOp.endMs, copyOp.id, otherInis, roleType, extraOps);
+        const ev = evaluatePilotAvailability(pilot, copyOp.material, copyOp.date, copyOp.startMs, copyOp.endMs, copyOp.id, otherInis, roleType, extraOps, copyOp);
 
         if (ev.status === "NOT_RATED" || ev.status === "RED") {
           notes.push({
@@ -2485,7 +2492,10 @@
         draft.endMs,
         draft.id,
         [draft.sicIni, draft.refIni].filter(Boolean),
-        `onCopySingleFieldChange('picIni', this.value)`
+        `onCopySingleFieldChange('picIni', this.value)`,
+        "",
+        [],
+        draft
       );
 
       const sicHtml = renderCrewSelectorHtml(
@@ -2498,7 +2508,10 @@
         draft.endMs,
         draft.id,
         [draft.picIni, draft.refIni].filter(Boolean),
-        `onCopySingleFieldChange('sicIni', this.value)`
+        `onCopySingleFieldChange('sicIni', this.value)`,
+        "",
+        [],
+        draft
       );
 
       const refHtml = renderCrewSelectorHtml(
@@ -2511,7 +2524,10 @@
         draft.endMs,
         draft.id,
         [draft.picIni, draft.sicIni].filter(Boolean),
-        `onCopySingleFieldChange('refIni', this.value)`
+        `onCopySingleFieldChange('refIni', this.value)`,
+        "",
+        [],
+        draft
       );
 
       const alertHtml = issues.length === 0
@@ -2811,7 +2827,8 @@
           [op.sicIni, op.refIni].filter(Boolean),
           `onRepeatRowResourceChange(${idx}, 'picIni', this.value)`,
           "",
-          otherBatchOps
+          otherBatchOps,
+          op
         );
 
         const sicHtml = renderCrewSelectorHtml(
@@ -2826,7 +2843,8 @@
           [op.picIni, op.refIni].filter(Boolean),
           `onRepeatRowResourceChange(${idx}, 'sicIni', this.value)`,
           "",
-          otherBatchOps
+          otherBatchOps,
+          op
         );
 
         const statusBadge = r.notes.length === 0
@@ -3063,7 +3081,7 @@
       return `<select ${selectId ? `id="${selectId}"` : ""} class="cell-select w-ac" onchange="${onChangeExpr}">${opts}</select>`;
     }
 
-    function renderCrewSelectorHtml(roleType, roleLabel, material, currentIni, dateISO, startMs, endMs, ignoreId, sameFlightOtherInis, onChangeExpr, selectId = "", extraOps = []) {
+    function renderCrewSelectorHtml(roleType, roleLabel, material, currentIni, dateISO, startMs, endMs, ignoreId, sameFlightOtherInis, onChangeExpr, selectId = "", extraOps = [], vuelo = null) {
       if (!material) {
         return `<select ${selectId ? `id="${selectId}"` : ""} class="cell-select w-crew" disabled title="Seleccione primero un material">
           <option value="" selected>-- ${roleLabel} (Elija mat.) --</option>
@@ -3079,7 +3097,7 @@
 
       const placeholder = `<option value="" ${!currentIni ? "selected" : ""}>-- ${roleLabel} (${eligiblePilots.length} hab.) --</option>`;
       const opts = eligiblePilots.map(p =>
-        getPilotOptionHtml(p, material, dateISO, startMs, endMs, ignoreId, currentIni, sameFlightOtherInis, roleType, extraOps)
+        getPilotOptionHtml(p, material, dateISO, startMs, endMs, ignoreId, currentIni, sameFlightOtherInis, roleType, extraOps, vuelo)
       ).join("");
 
       return `<select ${selectId ? `id="${selectId}"` : ""} class="cell-select w-crew" onchange="${onChangeExpr}">${placeholder}${legacyWarningOpt}${opts}</select>`;
@@ -3120,7 +3138,10 @@
           op.endMs,
           op.id,
           [op.sicIni, op.refIni].filter(Boolean),
-          `updateOpField('${op.id}', 'picIni', this.value)`
+          `updateOpField('${op.id}', 'picIni', this.value)`,
+          "",
+          [],
+          op
         );
 
         const sicSelectHtml = renderCrewSelectorHtml(
@@ -3133,7 +3154,10 @@
           op.endMs,
           op.id,
           [op.picIni, op.refIni].filter(Boolean),
-          `updateOpField('${op.id}', 'sicIni', this.value)`
+          `updateOpField('${op.id}', 'sicIni', this.value)`,
+          "",
+          [],
+          op
         );
 
         const refSelectHtml = renderCrewSelectorHtml(
@@ -3146,7 +3170,10 @@
           op.endMs,
           op.id,
           [op.picIni, op.sicIni].filter(Boolean),
-          `updateOpField('${op.id}', 'refIni', this.value)`
+          `updateOpField('${op.id}', 'refIni', this.value)`,
+          "",
+          [],
+          op
         );
 
         const startDisplay = op.startMs != null ? formatTimeByTz(op.startMs) : "--:--";
@@ -3274,7 +3301,9 @@
         null,
         [q.sicIni, q.refIni].filter(Boolean),
         `updateQuickField('picIni', this.value)`,
-        "qPic"
+        "qPic",
+        [],
+        q
       );
 
       const qSicHtml = renderCrewSelectorHtml(
@@ -3288,7 +3317,9 @@
         null,
         [q.picIni, q.refIni].filter(Boolean),
         `updateQuickField('sicIni', this.value)`,
-        "qSic"
+        "qSic",
+        [],
+        q
       );
 
       const qRefHtml = renderCrewSelectorHtml(
@@ -3302,7 +3333,9 @@
         null,
         [q.picIni, q.sicIni].filter(Boolean),
         `updateQuickField('refIni', this.value)`,
-        "qRef"
+        "qRef",
+        [],
+        q
       );
 
       const qStartDisplay = q.startMs != null ? formatTimeByTz(q.startMs) : "--:--";
@@ -3448,7 +3481,7 @@
         const p = PILOTOS_DB.find(x => x.ini === ini);
         const pOps = dayOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(ini) && o.estado !== "CANCELADO" && hasValidTimeInterval(o));
         const bars = pOps.flatMap(o => {
-          // PSV del motor: presentación 60 min antes y cierre 30 min después.
+          // PSV del motor: presentación 60 min antes y cierre ETA + 15 + 30 min.
           const f = opToMotorFlight(o);
           const left = Math.max(0, ((f.startMs - dayStart) / 86400000) * 100);
           const width = Math.min(100 - left, ((Math.min(dayEnd, f.endMs) - Math.max(dayStart, f.startMs)) / 86400000) * 100);
@@ -3468,6 +3501,16 @@
       container.innerHTML = `<div class="tl-header"><div style="padding:5px 10px;">RECURSO (${tzMode})</div><div class="tl-hours">${hoursHeader}</div></div>${fleetRows}${crewRows}`;
     }
 
+    // Días de calendario que ocupa un vuelo: desde su día de planificación hasta el día
+    // (CLT) del despegue de su tramo más tardío. Un vuelo con todos sus tramos el mismo día queda solo en su día.
+    function diasDelVuelo(o) {
+      const legs = o.legs || [];
+      const fechaTramo = lg => { const ms = legEtdMs(lg); return ms != null ? cltISODate(ms) : (lg.fecha || o.date); };
+      const f1 = legs.length > 1 && o.date ? fechaTramo(legs[0]) : null;
+      const extra = f1 ? Math.max(0, ...legs.map(lg => diasEntreISO(f1, fechaTramo(lg)))) : 0;
+      return Array.from({ length: (extra > 0 ? extra : 0) + 1 }, (_, i) => i === 0 ? o.date : addDaysToISODate(o.date, i));
+    }
+
     function renderWeekView() {
       invalidarCacheMotor();
       const dow = diaSemanaISO(anchorDate);
@@ -3476,6 +3519,7 @@
 
       document.getElementById("weekTitle").textContent = `SEMANA DEL ${days[0]} AL ${days[6]} (${tzMode})`;
       const allOps = getAllCombinedOps().filter(o => o.estado !== "CANCELADO");
+      const diasOp = new Map(allOps.map(o => [o, diasDelVuelo(o)]));
       const crewBlocks = getCrewBlocks();
       const fleetBlocks = getFleetBlocks();
       const dlStore = getDiasLibresStore();
@@ -3490,7 +3534,7 @@
             const cells = days.map(d => {
               const dStart = parseInputTimeToMs(d, "00:00");
               const dEnd = dStart + 86400000;
-              const ops = allOps.filter(o => o.aircraft === ac.mat && o.date === d);
+              const ops = allOps.filter(o => o.aircraft === ac.mat && diasOp.get(o).includes(d));
               const mnts = fleetBlocks.filter(b => b.aircraft === ac.mat && dStart < b.endMs && dEnd > b.startMs);
               return `<td>
                 ${mnts.map(m => etiquetaFV(m)).join("")}
@@ -3509,7 +3553,7 @@
             const cells = days.map(d => {
               const dStart = parseInputTimeToMs(d, "00:00");
               const dEnd = dStart + 86400000;
-              const ops = allOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(p.ini) && o.date === d);
+              const ops = allOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(p.ini) && diasOp.get(o).includes(d));
               const blks = crewBlocks.filter(a => a.pilotIni === p.ini && dStart < a.endMs && dEnd > a.startMs);
               const libre = esDiaLibre(dlStore, p.ini, d);
               return `<td>
@@ -3535,6 +3579,7 @@
       const gridStartISO = addDaysToISODate(firstISO, -((diaSemanaISO(firstISO) + 6) % 7));
 
       const allOps = getAllCombinedOps().filter(o => o.estado !== "CANCELADO");
+      const diasOp = new Map(allOps.map(o => [o, diasDelVuelo(o)]));
       const crewBlocks = getCrewBlocks();
       const todayISO = cltTodayISO();
 
@@ -3546,7 +3591,7 @@
         const dStart = parseInputTimeToMs(iso, "00:00");
         const dEnd = dStart + 86400000;
 
-        const ops = allOps.filter(o => o.date === iso && matchesFilters(o));
+        const ops = allOps.filter(o => diasOp.get(o).includes(iso) && matchesFilters(o));
         const leaves = crewBlocks.filter(a => dStart < a.endMs && dEnd > a.startMs);
 
         return `
