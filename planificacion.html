@@ -679,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.16";  // 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.17";  // 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -1235,7 +1235,7 @@
         crew: [o.picIni, o.sicIni, o.refIni].filter(Boolean),
         legEvents: [], isClosed: false, hasEfbData: false,
         startMs, endMs, psvMin: Math.round((endMs - startMs) / 60000), blockMin,
-        baseType: lastDest === "SCEL" ? "BASE" : "POSTA", source: "PLAN"
+        baseType: lastDest === "SCEL" ? "BASE" : "POSTA", route: o.route || "", source: "PLAN"
       };
     }
 
@@ -1281,7 +1281,7 @@
         const bloqueMin = bloqueVueloMin ?? Math.round((endMs - startMs) / 60000);
         const r = validarAsignacion(pilot, material, startMs, {
           rol: roleType === "PIC" ? "PIC" : "SIC",
-          finMs: endMs + (15 + 30) * 60000, bloqueMin, ignorarPov,
+          finMs: endMs + (15 + 30) * 60000, bloqueMin, ignorarPov, route: vuelo ? (vuelo.route || "") : "",
           vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
         });
         if (r.errors.length) res = { status: "RED", blocked: true, reason: r.errors[0], all: r.errors };
@@ -3485,13 +3485,13 @@
           const f = opToMotorFlight(o);
           const left = Math.max(0, ((f.startMs - dayStart) / 86400000) * 100);
           const width = Math.min(100 - left, ((Math.min(dayEnd, f.endMs) - Math.max(dayStart, f.startMs)) / 86400000) * 100);
-          const desc = calcRequiredRestBreakdown(f.psvMin, f.baseType);
+          const desc = calcRequiredRestBreakdown(f.psvMin, f.baseType, f.route);
           const restEnd = f.endMs + desc.totalUnavailableMin * 60000;
           const rLeft = Math.min(100, ((f.endMs - dayStart) / 86400000) * 100);
           const rWidth = Math.max(0, Math.min(100 - rLeft, ((Math.min(dayEnd, restEnd) - f.endMs) / 86400000) * 100));
 
           const list = [`<div class="tl-bar tl-bar-conf" style="left:${left}%; width:${Math.max(4, width)}%;" title="PSV ${formatTimeByTz(f.startMs)}–${formatTimeByTz(f.endMs)}">PSV POV ${esc(o.pov)}</div>`];
-          if (rWidth > 1) list.push(`<div class="tl-bar tl-bar-rest" style="left:${rLeft}%; width:${rWidth}%;" title="Descanso ${desc.tableH} h + 60 min traslado, hasta ${formatTimeByTz(restEnd)}">Descanso ${desc.tableH}h + 1h</div>`);
+          if (rWidth > 1) list.push(`<div class="tl-bar tl-bar-rest" style="left:${rLeft}%; width:${rWidth}%;" title="Descanso ${desc.tableH} h${desc.lonTxt} + 60 min traslado, hasta ${formatTimeByTz(restEnd)}">Descanso ${desc.tableH}h${desc.lonExtraMin ? ` + ${desc.lonExtraMin / 60}h long.` : ""} + 1h</div>`);
           return list;
         }).join("");
 
