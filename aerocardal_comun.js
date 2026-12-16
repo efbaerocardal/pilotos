@@ -60,6 +60,13 @@ const DAN135 = {
   MAX_10D_MIN: 68 * 60,
   MAX_MONTH_MIN: 100 * 60,
   MAX_90D_MIN: 270 * 60,
+  MAX_YEAR_MIN: 1000 * 60,      // 1.000 h de TV por año calendario (135.605 (b)(2)(i)(F))
+  // Cambio de longitud geográfica en un PSV (135.605 (b)(3)(iii)): desde 45° se suman 2 h al
+  // descanso, y 30 min más por cada 15° adicionales.
+  LONGITUD_UMBRAL_GRADOS: 45,
+  LONGITUD_EXTRA_MIN: 120,
+  LONGITUD_PASO_GRADOS: 15,
+  LONGITUD_PASO_EXTRA_MIN: 30,
   PSV_NOMINAL_MIN: 12 * 60,
   TRASLADO_HACIA_DESCANSO_MIN: 30,
   TRASLADO_DESDE_DESCANSO_MIN: 30,
@@ -315,20 +322,98 @@ function parseHHMMToMin(str) {
 // NOTA: la tabla de descanso DAN 135 se aplica igual en base y en posta.
 // baseType no altera el cálculo; se conserva en el vuelo y se muestra al
 // despachador, pero no hay regla diferenciada implementada.
-function calcRequiredRestBreakdown(psvMin, baseType = "BASE") {
+/* Longitud de cada aeródromo (grados, oeste negativo). Copiada de AERODROMOS_COORD de
+   planificacion.html (planilla Aeropuertos.xlsx, hoja «Aeródromos»: 309 de Chile y 95 de
+   Sudamérica). Solo se usa para la regla de cambio de longitud del descanso. */
+const DAN135_LONGITUD_AERODROMO = {
+  "SCAR": -70.339714, "SCAE": -70.289167, "SCDA": -70.181389, "SCKP": -68.680278, "SCFA": -70.445000, "SCLE": -69.129722, "SCPA": -70.348889, "SCCF": -68.903056,
+  "SCNE": -69.705000, "SCSL": -68.303056, "SCSM": -68.382778, "SCPE": -68.158333, "SCOR": -69.877778, "SCUA": -69.510000, "SCTT": -70.376667, "SCBE": -70.062500,
+  "SCTQ": -70.088889, "SCCL": -70.795278, "SCAT": -70.779167, "SCGV": -71.467222, "SCRA": -70.607222, "SCHA": -70.413611, "SCEI": -69.474167, "SCES": -69.765278,
+  "SCFF": -71.061944, "SCHU": -71.145442, "SCLL": -70.755278, "SCCG": -70.954444, "SCCB": -71.070833, "SCIL": -71.109167, "SCNP": -71.247222, "SCUU": -71.243333,
+  "SCSE": -71.199444, "SCLV": -71.395833, "SCOV": -71.176111, "SCOA": -71.620556, "SCFJ": -71.582500, "SCOT": -71.399722, "SCDI": -71.507778, "SCUN": -71.351667,
+  "SCQT": -71.362500, "SCXB": -71.013333, "SCNK": -70.618333, "SCVC": -70.046111, "SCVN": -70.741667, "SCDL": -70.993056, "SCRS": -71.405556, "SCTW": -71.331944,
+  "SCFL": -71.377500, "SCCS": -71.456389, "SCBL": -71.522222, "SCIP": -109.421667, "SCIR": -78.929167, "SCLQ": -71.258611, "SCAN": -70.646667, "SCOM": -71.172222,
+  "SCSP": -70.800000, "SCQL": -71.246389, "SCER": -71.521667, "SCSF": -70.705000, "SCSN": -71.615833, "SCRD": -71.557500, "SCVM": -71.478611, "SCCP": -71.287778,
+  "SCHC": -70.650611, "SCPD": -70.683842, "SCVH": -70.708889, "SCCV": -71.166389, "SCBQ": -70.685833, "SCTA": -70.855000, "SCHL": -70.915194, "SCKL": -70.851111,
+  "SCTB": -70.547222, "SCME": -71.110278, "SCMP": -71.192431, "SCTS": -71.260833, "SCAB": -71.289167, "SCEP": -70.510278, "SCZE": -70.549444, "SCEL": -70.793803,
+  "SCEG": -70.913056, "SCOS": -70.995833, "SCAD": -70.976208, "SCSA": -70.880000, "SCLC": -70.582250, "SCDG": -71.568056, "SCMH": -71.550936, "SCSO": -71.527222,
+  "SCMZ": -71.455903, "SCRP": -71.512500, "SCTU": -71.720000, "SCLT": -71.938056, "SCVZ": -71.563333, "SCLU": -71.663889, "SCRW": -72.045278, "SCSV": -71.385833,
+  "SCPW": -71.168889, "SCHG": -71.371111, "SCMU": -71.949167, "SCMN": -71.967500, "SCPM": -72.019722, "SCPO": -70.964167, "SCRG": -70.775694, "SCRL": -71.481667,
+  "SCGL": -71.531111, "SCMR": -71.514722, "SCSD": -70.968333, "SCUZ": -71.386111, "SCBD": -71.287222, "SCPT": -71.375833, "SCCN": -72.327222, "SCCA": -72.225000,
+  "SCCT": -72.391111, "SCZR": -71.732778, "SCIC": -71.216389, "SCKI": -71.202778, "SCXA": -71.070833, "SCAV": -71.373889, "SCLN": -71.547778, "SCMS": -71.594444,
+  "SCMO": -71.418611, "SCEO": -71.857500, "SCVB": -71.565556, "SCKE": -72.645833, "SCUE": -71.763056, "SCBU": -71.831944, "SCHP": -71.779722, "SCYR": -71.741111,
+  "SCDS": -71.766667, "SCGI": -71.828611, "SCUM": -71.330278, "SCBV": -71.296667, "SCRO": -71.032778, "SCED": -71.585278, "SCSK": -71.303611, "SCSJ": -71.699944,
+  "SCMG": -72.003889, "SCTL": -71.601444, "SCLI": -72.050833, "SCVQ": -72.065000, "SCVK": -72.019917, "SCUL": -72.417361, "SCFK": -72.016667, "SCCH": -72.031667,
+  "SCQR": -72.804444, "SCPI": -71.807778, "SCJS": -72.059444, "SCIQ": -71.897342, "SCAK": -71.577500, "SCKA": -71.896944, "SCHI": -72.033056, "SCNI": -72.156944,
+  "SCLY": -73.233056, "SCNM": -73.383200, "SCIE": -73.062500, "SCDK": -72.982778, "SCIS": -73.508056, "SCHE": -71.896667, "SCIM": -73.868567, "SCLB": -73.628333,
+  "SCGH": -72.138611, "SCGE": -72.425556, "SCBB": -72.503611, "SCDQ": -71.726111, "SCQK": -73.490000, "SCHM": -73.900833, "SCYB": -72.413753, "SCGS": -72.064361,
+  "SCGO": -72.687672, "SCKO": -72.249167, "SCIN": -72.462914, "SCLK": -72.074167, "SCGY": -71.993611, "SCKC": -72.215278, "SCKB": -71.689722, "SCAI": -71.923056,
+  "SCSU": -72.366667, "SCQP": -72.651667, "SCLS": -72.145833, "SCMC": -71.217722, "SCCU": -71.423889, "SCQY": -71.357361, "SCML": -71.812500, "SCTC": -72.637222,
+  "SCKQ": -72.027222, "SCPC": -71.920833, "SCQC": -72.586944, "SCHF": -72.684722, "SCTR": -72.662500, "SCVO": -72.480278, "SCTO": -72.348611, "SCNH": -72.243889,
+  "SCMF": -72.343333, "SCVI": -72.228333, "SCGF": -72.283611, "SCIF": -72.231389, "SCHK": -73.654444, "SCVV": -72.979444, "SCZB": -72.568056, "SCAQ": -72.029167,
+  "SCLF": -72.236944, "SCPL": -72.661667, "SCCM": -72.082500, "SCPG": -72.358333, "SCKN": -71.720833, "SCBN": -72.661389, "SCUH": -72.759722, "SCKD": -72.684722,
+  "SCRR": -72.776667, "SCYL": -72.413300, "SCVL": -73.241389, "SCVD": -73.086389, "SCAC": -73.797500, "SCST": -73.774444, "SCAY": -72.787778, "SCIK": -72.966667,
+  "SCPN": -72.494836, "SCYO": -72.693611, "SCUI": -72.833333, "SCTN": -72.835000, "SCHT": -72.897500, "SCDH": -72.350556, "SCRH": -72.494444, "SCFS": -73.896667,
+  "SCKM": -72.307500, "SCBT": -72.096111, "SCLD": -71.937739, "SCPB": -72.300278, "SCSR": -71.863889, "SCPQ": -73.715694, "SCEV": -73.351111, "SCFR": -73.064722,
+  "SCFT": -71.850556, "SCHW": -72.690556, "SCRN": -72.453889, "SCCK": -72.721111, "SCIA": -73.209444, "SCVG": -72.488333, "SCRI": -71.911667, "SCJO": -73.060556,
+  "SCOP": -73.128333, "SCAP": -71.805278, "SCTE": -73.093889, "SCPF": -72.917778, "SCOC": -72.659722, "SCNO": -72.880000, "SCJK": -72.368889, "SCRY": -72.943333,
+  "SCDD": -72.515000, "SCPV": -72.946667, "SCPU": -72.013333, "SCPR": -73.168889, "SCQX": -73.473889, "SCQU": -74.115833, "SCON": -73.634444, "SCQW": -73.516944,
+  "SCIB": -73.141944, "SCAH": -73.524722, "SCQE": -73.334167, "SCAS": -72.669722, "SCQO": -73.225556, "SCEX": -73.327778, "SCIH": -73.513333, "SCRF": -73.861667,
+  "SCMK": -73.738889, "SCBA": -71.686944, "SCCC": -71.686389, "SCFC": -72.220000, "SCLO": -72.818333, "SCHH": -72.795761, "SCLJ": -72.413056, "SCOO": -73.096944,
+  "SCPH": -72.593611, "SCPK": -72.698056, "SCHR": -72.587778, "SCEB": -71.991944, "SCCY": -72.105278, "SCVE": -71.851944, "SCEY": -72.327778, "SCOH": -72.564167,
+  "SCMA": -72.951111, "SCSZ": -72.586667, "SCRE": -71.321667, "SCRC": -71.664722, "SCRU": -72.676944, "SCII": -71.949722, "SCNL": -72.146389, "SCCR": -73.532500,
+  "SCRB": -73.142500, "SCTP": -73.299444, "SCIO": -72.793333, "SCPZ": -81.308056, "SCGC": -83.320833, "SCRM": -58.986667, "SCSS": -68.657778, "SCNY": -68.834708,
+  "SCNT": -72.528611, "SCFM": -70.319167, "SCSB": -69.333729, "SCGZ": -67.626111, "SCCI": -70.853611, "SCID": -70.749389, "SCDW": -70.477222, "SCTH": -70.723889,
+  "SCMI": -70.059722, "SCAZ": -68.936667, "SCBI": -68.809444, "SCPY": -72.337500, "SCGD": -72.419444, "SABE": -58.415833, "SAEZ": -58.535833, "SACO": -64.207778,
+  "SAME": -68.792778, "SAZS": -71.157500, "SARI": -54.473333, "SASA": -65.486111, "SAZN": -68.155556, "SAWH": -68.295556, "SAWC": -72.053056, "SANT": -65.104722,
+  "SAVC": -67.465278, "SASJ": -65.097778, "SAAR": -60.785000, "SAZY": -71.137222, "SARP": -55.970556, "SAZM": -57.573333, "SAVT": -65.270278, "SAZB": -62.169167,
+  "SARE": -59.056111, "SADF": -58.591333, "SBGR": -46.473056, "SBSP": -46.656389, "SBGL": -43.250556, "SBBR": -47.918611, "SBCF": -43.971944, "SBKP": -47.134444,
+  "SBRF": -34.922833, "SBSV": -38.322500, "SBPA": -51.171111, "SBRJ": -43.162500, "SBCT": -49.176167, "SBFZ": -38.532167, "SBFL": -48.552500, "SBBE": -48.478889,
+  "SBGO": -49.221167, "SBVT": -40.286333, "SBEG": -60.050500, "SBMO": -35.791667, "SBCY": -56.117500, "SBPS": -39.083833, "SBFI": -54.485000, "SUMU": -56.028060,
+  "SULS": -55.091670, "SUAA": -56.264720, "SUSO": -57.984170, "SUCM": -58.325280, "SURV": -55.473330, "SUTB": -55.923890, "SUPE": -54.919170, "SUCA": -57.766940,
+  "SUAG": -56.510830, "SKBO": -74.146944, "SKRG": -75.423056, "SKCG": -75.512778, "SKCL": -76.381667, "SKSM": -74.230556, "SKBQ": -74.781667, "SKPE": -75.739444,
+  "SKSP": -81.711389, "SKBG": -73.184722, "SKCC": -72.511667, "SPJC": -77.114333, "SPZO": -71.938833, "SPQU": -71.570833, "SPST": -76.373167, "SPQT": -73.308833,
+  "SPUR": -80.616333, "SPHI": -79.828167, "SPRU": -79.108667, "SPCL": -74.574333, "SPJR": -78.489500, "SGAS": -57.516833, "SGES": -54.841833, "SGEN": -55.837222,
+  "SLVR": -63.137833, "SLCB": -66.177167, "SLLP": -68.192167, "SLAL": -65.148000, "SLTJ": -64.703000, "SLTR": -64.918833, "SLUY": -66.858000, "SLCO": -68.783333,
+  "SLOR": -67.075000, "SLRI": -66.072833, "SEQM": -78.358611, "SEGU": -79.883611, "SEGS": -90.265833, "SECU": -78.984444, "SEMT": -80.678611, "SEST": -89.617500,
+  "SECO": -76.986667, "SECA": -79.371944, "SERO": -79.983833, "SENL": -76.869444
+};
+
+// Cambio de longitud de un PSV: diferencia entre el aeródromo más al oeste y el más al este de
+// su ruta ("SCEL-SCIP-SCEL"). Los aeródromos que no están en la tabla no se consideran.
+function cambioLongitudRuta(route) {
+  const lons = String(route || "").toUpperCase().split(/[^A-Z0-9]+/)
+    .map(c => DAN135_LONGITUD_AERODROMO[c]).filter(x => typeof x === "number");
+  return lons.length > 1 ? Math.max(...lons) - Math.min(...lons) : 0;
+}
+
+// Minutos que se suman al descanso por el cambio de longitud: 45° → 2 h; 60° → 2 h 30; 75° → 3 h…
+function descansoLongitudMin(grados) {
+  if (!(grados >= DAN135.LONGITUD_UMBRAL_GRADOS)) return 0;
+  return DAN135.LONGITUD_EXTRA_MIN + DAN135.LONGITUD_PASO_EXTRA_MIN * Math.floor((grados - DAN135.LONGITUD_UMBRAL_GRADOS) / DAN135.LONGITUD_PASO_GRADOS);
+}
+
+function calcRequiredRestBreakdown(psvMin, baseType = "BASE", route = "") {
   const hCeil = Math.max(7, Math.min(18, Math.ceil(psvMin / 60)));
   const tableH = DAN135.REST_TABLE[hCeil] || 10;
-  const regRestMin = tableH * 60;
+  const lonDeg = cambioLongitudRuta(route);
+  const lonExtraMin = descansoLongitudMin(lonDeg);
+  // Texto que se agrega a los mensajes solo cuando corresponde: " + 2h por longitud (51°)".
+  const lonTxt = lonExtraMin > 0 ? ` + ${lonExtraMin % 60 ? (lonExtraMin / 60).toFixed(1) : lonExtraMin / 60}h por longitud (${Math.round(lonDeg)}°)` : "";
+  const regRestMin = tableH * 60 + lonExtraMin;
   const transferToRestMin = DAN135.TRASLADO_HACIA_DESCANSO_MIN;   // 30 min
   const transferFromRestMin = DAN135.TRASLADO_DESDE_DESCANSO_MIN; // 30 min
-  const totalUnavailableMin = regRestMin + transferToRestMin + transferFromRestMin; // tableH + 60 min
+  const totalUnavailableMin = regRestMin + transferToRestMin + transferFromRestMin; // tableH (+ longitud) + 60 min
   return {
     tableH,
     regRestMin,
     transferToRestMin,
     transferFromRestMin,
     totalUnavailableMin,
-    baseType
+    baseType,
+    lonDeg,
+    lonExtraMin,
+    lonTxt
   };
 }
 
@@ -558,7 +643,8 @@ function parseEfbProgressJson(raw, folderPovHint = "", driveFolderUrl = "") {
     const bOut = parseHHMMToMin(pickField(t, ["blockOut", "out"], /time_out|block.*out|^out$|calzos.*sal|etd/i) || pTramo.etd_utc);
     const aOff = parseHHMMToMin(pickField(t, ["airOff", "off"], /time_off|air.*off|^off$|desp/i));
     const aOn = parseHHMMToMin(pickField(t, ["airOn", "on"], /time_on|air.*on|^on$|aterr/i));
-    const bIn = parseHHMMToMin(pickField(t, ["blockIn", "in"], /time_in|block.*in|^in$|calzos.*lleg|eta/i) || pTramo.eta_utc);
+    const bInPiloto = pickField(t, ["blockIn", "in"], /time_in|block.*in|^in$|calzos.*lleg|eta/i);
+    const bIn = parseHHMMToMin(bInPiloto || pTramo.eta_utc);
     const origen = pickField(t, ["origen", "from", "dep"], /_desde$|origen|^from$|^dep$/i) || pTramo.origen || "SCEL";
     const destino = pickField(t, ["destino", "to", "arr"], /_dest$|dest|^to$|^arr$/i) || pTramo.destino || "SCEL";
     const pfRaw = pickField(t, ["pf", "pilotFlying", "desp_ini"], /_pf$|^pf$|pilotflying/i);
@@ -572,7 +658,8 @@ function parseEfbProgressJson(raw, folderPovHint = "", driveFolderUrl = "") {
     byDate[d].push({
       date: d, bOut, aOff, aOn, bIn, blockMin, origen, destino,
       hasTakeoff, hasLanding, takeoffMin, landingMin,
-      pfIni: resolvePilotIni(pfRaw)
+      pfIni: resolvePilotIni(pfRaw),
+      etaPlan: !bInPiloto // calzos sin dato del piloto: es la ETA planificada
     });
   });
 
@@ -598,7 +685,8 @@ function parseEfbProgressJson(raw, folderPovHint = "", driveFolderUrl = "") {
     const isClosed = explicitClosed || parsedDutyEnd !== null;
 
     let endMin = parsedDutyEnd;
-    if (endMin === null && lastLeg?.bIn !== null && lastLeg?.bIn !== undefined) endMin = (lastLeg.bIn + 30) % 1440;
+    // Fin del PSV: 30 min tras calzos; con la ETA planificada (aún sin datos del piloto), ETA + 15 + 30 min.
+    if (endMin === null && lastLeg?.bIn !== null && lastLeg?.bIn !== undefined) endMin = (lastLeg.bIn + (lastLeg.etaPlan ? 15 + 30 : 30)) % 1440;
     if (endMin === null && lastLeg?.bOut !== null && lastLeg?.bOut !== undefined) endMin = (lastLeg.bOut + 180) % 1440;
     if (endMin === null) endMin = (startMin + 360) % 1440;
 
@@ -1179,38 +1267,42 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
   const quals = evaluatePilotQualifications(pilot, evalMs);
   const consec = evaluateConsecutiveDuty(pilot, evalMs, allFlightsRaw, allActsRaw);
 
-  // Acumulados DAN 135 (5d, 10d, Mes, 90d)
+  // Acumulados DAN 135 (5d, 10d, Mes, trimestre calendario, año calendario).
+  // min90d / rem90d / MAX_90D_MIN conservan su nombre, pero ahora son el trimestre calendario (270 h).
   const evalCltParts = cltParts(evalMs);
   const evalYear = evalCltParts.year;
   const evalMonth = evalCltParts.month;
 
-  let min5d = 0, min10d = 0, minMonth = 0, min90d = 0;
+  let min5d = 0, min10d = 0, minMonth = 0, min90d = 0, minYear = 0;
   const ms5dAgo = evalMs - 5 * 86400000;
   const ms10dAgo = evalMs - 10 * 86400000;
-  const ms90dAgo = evalMs - 90 * 86400000;
+  const evalQuarter = Math.floor((evalMonth - 1) / 3);
 
   allFlights.forEach(f => {
     if (f.startMs <= evalMs) {
       if (f.endMs >= ms5dAgo) min5d += f.blockMin;
       if (f.endMs >= ms10dAgo) min10d += f.blockMin;
-      if (f.endMs >= ms90dAgo) min90d += f.blockMin;
       const dp = cltParts(f.startMs);
       if (dp.year === evalYear && dp.month === evalMonth) minMonth += f.blockMin;
+      if (dp.year === evalYear && Math.floor((dp.month - 1) / 3) === evalQuarter) min90d += f.blockMin;
+      if (dp.year === evalYear) minYear += f.blockMin;
     }
   });
 
   allActs.filter(a => a.extFlightMin > 0 && a.startMs <= evalMs).forEach(a => {
     if (a.endMs >= ms5dAgo) min5d += a.extFlightMin;
     if (a.endMs >= ms10dAgo) min10d += a.extFlightMin;
-    if (a.endMs >= ms90dAgo) min90d += a.extFlightMin;
     const dp = cltParts(a.startMs);
     if (dp.year === evalYear && dp.month === evalMonth) minMonth += a.extFlightMin;
+    if (dp.year === evalYear && Math.floor((dp.month - 1) / 3) === evalQuarter) min90d += a.extFlightMin;
+    if (dp.year === evalYear) minYear += a.extFlightMin;
   });
 
   const rem5d = Math.max(0, DAN135.MAX_5D_MIN - min5d);
   const rem10d = Math.max(0, DAN135.MAX_10D_MIN - min10d);
   const remMonth = Math.max(0, DAN135.MAX_MONTH_MIN - minMonth);
   const rem90d = Math.max(0, DAN135.MAX_90D_MIN - min90d);
+  const remYear = Math.max(0, DAN135.MAX_YEAR_MIN - minYear);
 
   // Descanso semanal 36h en 7 días
   const winStart = evalMs - 7 * 86400000;
@@ -1283,18 +1375,18 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     isImmediate = false;
     const elapsedMin = Math.round((evalMs - activeFlight.startMs) / 60000);
     const remPsvMin = Math.max(0, DAN135.PSV_NOMINAL_MIN - elapsedMin);
-    const restInfo = calcRequiredRestBreakdown(Math.max(activeFlight.psvMin, elapsedMin), activeFlight.baseType);
+    const restInfo = calcRequiredRestBreakdown(Math.max(activeFlight.psvMin, elapsedMin), activeFlight.baseType, activeFlight.route);
     const estEndMs = Math.max(activeFlight.endMs, evalMs + 30 * 60000);
     presentacionMs = estEndMs + restInfo.totalUnavailableMin * 60000;
     badgeText = elapsedMin > DAN135.PSV_NOMINAL_MIN ? "PSV > 12h" : "EN PSV";
     badgeClass = elapsedMin > DAN135.PSV_NOMINAL_MIN ? "st-warn" : "st-psv";
-    takeoffSub = `Pres: ${formatCltDateTime(presentacionMs)} (${restInfo.tableH}h desc + 60m trasl)`;
+    takeoffSub = `Pres: ${formatCltDateTime(presentacionMs)} (${restInfo.tableH}h desc${restInfo.lonTxt} + 60m trasl)`;
     clockMain = `PSV Activo (${activeFlight.aircraft} · POV ${activeFlight.pov})`;
     clockSub = elapsedMin > DAN135.PSV_NOMINAL_MIN
       ? `Transc: ${formatHHMM(elapsedMin)}h · excede 12h nominales en ${formatHHMM(elapsedMin - DAN135.PSV_NOMINAL_MIN)}h · requiere informe 96h DGAC`
       : `Transc: ${formatHHMM(elapsedMin)}h · Rem 12h: ${formatHHMM(remPsvMin)}h`;
   } else if (lastFlight) {
-    const restInfo = calcRequiredRestBreakdown(lastFlight.psvMin, lastFlight.baseType);
+    const restInfo = calcRequiredRestBreakdown(lastFlight.psvMin, lastFlight.baseType, lastFlight.route);
     const releaseMs = lastFlight.endMs + restInfo.totalUnavailableMin * 60000;
     if (evalMs < releaseMs) {
       category = "EN DESCANSO";
@@ -1304,9 +1396,9 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
       badgeText = "EN DESCANSO";
       badgeClass = "st-rest";
       const remTotalMin = Math.ceil((releaseMs - evalMs) / 60000);
-      takeoffSub = `Pres: ${formatCltDateTime(releaseMs)} (${restInfo.tableH}h + 30m/30m trasl)`;
+      takeoffSub = `Pres: ${formatCltDateTime(releaseMs)} (${restInfo.tableH}h${restInfo.lonTxt} + 30m/30m trasl)`;
       clockMain = `Pres. ${formatCltShortTime(releaseMs)} (faltan ${formatHHMM(remTotalMin)}h)`;
-      clockSub = `Descanso ${restInfo.tableH}h + 60m traslado · ${lastFlight.baseType === "POSTA" ? "en posta" : "en base"} (${esc(lastFlight.aircraft)} · POV ${esc(lastFlight.pov)})`;
+      clockSub = `Descanso ${restInfo.tableH}h${restInfo.lonTxt} + 60m traslado · ${lastFlight.baseType === "POSTA" ? "en posta" : "en base"} (${esc(lastFlight.aircraft)} · POV ${esc(lastFlight.pov)})`;
     } else if (evalMs < groundReleaseMs) {
       category = "EN DESCANSO";
       statusRank = 3;
@@ -1397,7 +1489,7 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
   }
 
   // Verificar topes de horas DAN 135 (5d, 10d, Mes, 36h/7d)
-  const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || min90d >= DAN135.MAX_90D_MIN || maxRest7dHours < 36;
+  const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || min90d >= DAN135.MAX_90D_MIN || minYear >= DAN135.MAX_YEAR_MIN || maxRest7dHours < 36;
   if (limitExceeded && category === "DISPONIBLE") {
     category = "BLOQUEADO";
     statusRank = 6;
@@ -1409,8 +1501,10 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     clockSub = maxRest7dHours < 36
       ? `Descanso máx 7d: ${maxRest7dHours}h (< 36h)`
       : (min90d >= DAN135.MAX_90D_MIN
-        ? `Excede 270h en 90 días (${formatHoursDecimal(min90d)})`
-        : "Excede límite horas de vuelo 5d/10d/Mes");
+        ? `Excede 270h en el trimestre (${formatHoursDecimal(min90d)})`
+        : (minYear >= DAN135.MAX_YEAR_MIN
+          ? `Excede 1.000h en el año (${formatHoursDecimal(minYear)})`
+          : "Excede límite horas de vuelo 5d/10d/Mes"));
   }
 
   // Si está DISPONIBLE pero tiene restricciones funcionales Clase B, Day 5 warning, o algún material vencido en vista TODOS
@@ -1507,8 +1601,8 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     takeoffSub,
     clockMain,
     clockSub,
-    min5d, min10d, minMonth, min90d,
-    rem5d, rem10d, remMonth, rem90d,
+    min5d, min10d, minMonth, min90d, minYear,
+    rem5d, rem10d, remMonth, rem90d, remYear,
     airMes: (() => {
       const ini = isoDateStartMs(`${evalYear}-${_pad2(evalMonth)}-01`);
       return airtimeDelPiloto(pilot, ini, evalMs + 1);
@@ -1676,12 +1770,13 @@ function archivoCompartido(nombre) {
    takeoffMs: despegue planificado. opciones:
      rol: "PIC" | "SIC" | "REF"       funcReq: DOMESTIC | INTL | INST_VFR | INST_IFR | EXAM
      finMs: fin del PSV del vuelo nuevo (para choques y descanso posterior)
-     bloqueMin: tiempo de vuelo planificado (para topes 5d / 10d / mes / 90d)
+     bloqueMin: tiempo de vuelo planificado (para topes 5d / 10d / mes / trimestre / año)
+     route: ruta del vuelo nuevo ("SCEL-SCIP"), para el descanso por cambio de longitud
      ignorarPov: POV que se está editando (no choca consigo mismo)
      vuelos: lista de vuelos a considerar (por defecto, los del dashboard)
    ========================================================================= */
 function validarAsignacion(pilot, mat, takeoffMs, opciones = {}) {
-  const { rol = null, funcReq = "DOMESTIC", finMs = null, bloqueMin = 0, ignorarPov = null } = opciones;
+  const { rol = null, funcReq = "DOMESTIC", finMs = null, bloqueMin = 0, ignorarPov = null, route = "" } = opciones;
   const vuelos = (opciones.vuelos || getFlights())
     .filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov));
   const presentationMs = takeoffMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
@@ -1728,7 +1823,8 @@ function validarAsignacion(pilot, mat, takeoffMs, opciones = {}) {
       [st.min5d, DAN135.MAX_5D_MIN, "5 días (34 h)"],
       [st.min10d, DAN135.MAX_10D_MIN, "10 días (68 h)"],
       [st.minMonth, DAN135.MAX_MONTH_MIN, "mes (100 h)"],
-      [st.min90d, DAN135.MAX_90D_MIN, "90 días (270 h)"]
+      [st.min90d, DAN135.MAX_90D_MIN, "trimestre (270 h)"],
+      [st.minYear, DAN135.MAX_YEAR_MIN, "año (1.000 h)"]
     ];
     topes.forEach(([lleva, max, txt]) => {
       if (lleva < max && lleva + bloqueMin > max) errors.push(`Con este vuelo excede el tope de ${txt}: lleva ${formatHoursDecimal(lleva)} + ${formatHoursDecimal(bloqueMin)}.`);
@@ -1744,10 +1840,10 @@ function validarAsignacion(pilot, mat, takeoffMs, opciones = {}) {
     } else {
       const siguiente = propios.filter(f => f.startMs >= finMs).sort((a, b) => a.startMs - b.startMs)[0];
       if (siguiente) {
-        const desc = calcRequiredRestBreakdown(Math.round((finMs - presentationMs) / 60000));
+        const desc = calcRequiredRestBreakdown(Math.round((finMs - presentationMs) / 60000), "BASE", route);
         const liberaMs = finMs + desc.totalUnavailableMin * 60000;
         if (siguiente.startMs < liberaMs) {
-          errors.push(`Descanso insuficiente antes del POV ${siguiente.pov}: tras este vuelo queda libre a las ${formatCltDateTime(liberaMs)} (${desc.tableH} h + 60 min de traslado).`);
+          errors.push(`Descanso insuficiente antes del POV ${siguiente.pov}: tras este vuelo queda libre a las ${formatCltDateTime(liberaMs)} (${desc.tableH} h${desc.lonTxt} + 60 min de traslado).`);
         }
       }
     }
