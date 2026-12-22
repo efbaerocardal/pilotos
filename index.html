@@ -478,6 +478,7 @@ hr.divider { border: 0; border-top: 1px solid var(--border-color); margin: 14px 
 /* ESTILOS DE FIRMA DIGITAL */
 .signature-pad { border: 2px dashed var(--border-color); background-color: #FFFFFF; border-radius: 8px; width: 100%; max-width: 540px; height: 160px; touch-action: none; cursor: crosshair; margin: 0 auto; display: block; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); }
 .signature-pad-locked { opacity: 0.5; cursor: not-allowed; border: 2px solid var(--border-color); }
+.signature-pad-aceptada { touch-action: auto; cursor: not-allowed; border: 2px solid var(--success); }
 .firma-img-print { max-height: 25px; max-width: 150px; display: block; margin: 0 auto; object-fit: contain; mix-blend-mode: multiply; }
 
 /* Pantalla de Carga */
@@ -615,7 +616,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.47 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.50 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -743,11 +744,14 @@ Volver a la app
 <details class="card" open style="border-color: #4285F4; margin-top: 1.2rem;">
     <summary><span style="color:#4285F4; font-weight: bold;">✍️ FIRMA DIGITAL DEL COMANDANTE</span><span class="arrow"></span></summary>
     <div class="card-content" style="text-align: center; padding-bottom: 20px;">
-        <div style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">Firma en el recuadro usando tu dedo o Apple Pencil, o presiona <strong>Ampliar para firmar</strong> para mayor comodidad.</div>
+        <div id="firma_ayuda_aceptada" style="display:none; font-size: 0.84rem; color: var(--success); font-weight: 700; margin-bottom: 12px;">🔒 Firma aceptada. Para borrarla o firmar de nuevo, presiona Desbloquear firma.</div>
+        <div id="firma_ayuda" style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">Firma en el recuadro usando tu dedo o Apple Pencil, o presiona <strong>Ampliar para firmar</strong> para mayor comodidad.</div>
         <canvas id="firma-canvas" class="signature-pad" width="600" height="160"></canvas>
         <div style="margin-top: 14px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
             <button id="btn_ampliar_firma" type="button" class="btn btn-outline" style="padding: 8px 18px; font-size: 0.88rem;" onclick="abrirModalFirma()">🔍 Ampliar para firmar</button>
             <button id="btn_limpiar_firma" type="button" class="btn btn-outline" style="padding: 8px 18px; font-size: 0.88rem; border-color: var(--text-muted); color: var(--text-main);" onclick="limpiarFirma()">🧹 Borrar Firma</button>
+            <button id="btn_aceptar_firma" type="button" class="btn" style="display:none; background:var(--success); color:#FFFFFF; padding: 8px 18px; font-size: 0.88rem;" onclick="bloquearFirma(true)">✅ Aceptar firma</button>
+            <button id="btn_desbloquear_firma" type="button" class="btn btn-outline" style="display:none; padding: 8px 18px; font-size: 0.88rem;" onclick="bloquearFirma(false)">🔓 Desbloquear firma</button>
         </div>
         <input type="hidden" id="m_firma_data">
     </div>
@@ -858,12 +862,6 @@ function ejecutarDeshacer() {
         loadDataIntoApp(JSON.parse(snap.json));
         try { localStorage.removeItem('aerocardal_flight_backup'); } catch (e) {}
         actualizarAvisoDescartado();
-    } else if (snap.type === 'signature_cleared') {
-        setVal('m_firma_data', snap.firmaData);
-        if (snap.firmaData) {
-            cargarFirmaEnCanvas(snap.firmaData);
-        }
-        triggerUpdate();
     }
 }
 
@@ -1097,8 +1095,23 @@ async function createMimeMessage(to, subject, body, pdfBlob, filename) {
     });
 }
 
+// Correo de solo texto (aviso de modificación): sin adjunto.
+function createMimeTexto(to, subject, body) {
+    const b64 = t => btoa(unescape(encodeURIComponent(t)));
+    const mime = [
+        `To: ${to}`,
+        `Subject: =?utf-8?B?${b64(subject)}?=`,
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: base64",
+        "",
+        b64(body).replace(/.{76}/g, "$&\r\n")
+    ].join("\r\n");
+    return btoa(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function sendGmailEmail(to, subject, body, pdfBlob, filename) {
-    const rawMessage = await createMimeMessage(to, subject, body, pdfBlob, filename);
+    const rawMessage = pdfBlob ? await createMimeMessage(to, subject, body, pdfBlob, filename) : createMimeTexto(to, subject, body);
     const res = await fetchWithAuth('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1114,11 +1127,160 @@ async function sendGmailEmail(to, subject, body, pdfBlob, filename) {
 // REGISTRO DE DESPACHO POR DESTINATARIO
 // ==========================================
 let despachoEstado = null;
-const DESPACHO_ROTULOS = { plan: 'Operaciones', sms: 'SMS', seg: 'Seguridad' };
+const DESPACHO_ROTULOS = { plan: 'Operaciones', sms: 'SMS', seg: 'Seguridad', aviso: 'Aviso de modificación',
+    aviso_plan: 'Aviso de modificación a Operaciones', aviso_sms: 'Aviso de modificación a SMS', aviso_seg: 'Aviso de modificación a Seguridad' };
+// Un aviso por área. 'aviso' queda para «sin cambios» y para uno que la 2.48 o 2.49 haya dejado pendiente.
+const DESPACHO_AVISOS = ['aviso', 'aviso_plan', 'aviso_sms', 'aviso_seg'];
 
 function despachosPendientes() {
     if (!despachoEstado) return [];
-    return ['plan','sms','seg'].filter(k => !despachoEstado[k] || despachoEstado[k].enviado !== true);
+    const pend = ['plan','sms','seg'].filter(k => !despachoEstado[k] || despachoEstado[k].enviado !== true);
+    return pend.concat(DESPACHO_AVISOS.filter(k => despachoEstado[k] && despachoEstado[k].enviado !== true));
+}
+
+// ==========================================
+// VUELO REABIERTO: AVISO DE MODIFICACIÓN EN LUGAR DE REENVIAR LOS PDF
+// ==========================================
+// Existe solo entre la reapertura y el envío de los avisos: { ts, por, porArea, enviados, ids, base, bases }.
+//   enviados: destinatarios que ya recibieron su PDF (reciben el aviso; a los demás les va el PDF).
+//   base: datos del vuelo tal como se despacharon. ids: tramo actual de cada tramo de base.
+//   bases: base e ids propios de un área que ya quedó al día mientras el aviso de otra sigue pendiente.
+// Viaja en Progreso.json para poder corregir y cerrar desde otro iPad.
+let reapertura = null;
+
+const CAMBIOS_GLOBALES = [['m_fecha_gen', 'Fecha inicial vuelo'], ['m_pov', 'P.O.V. N°'], ['m_matricula', 'Matrícula'], ['m_material', 'Material'], ['m_pic_ini', 'Capitán'], ['m_sic_ini', 'FO'], ['m_sic2_ini', 'Trip. reforzada'], ['duty_start', 'Inicio Duty Period (DÍA 1)'], ['duty_end', 'Término Duty Period (DÍA 1)']];
+const CAMBIOS_TRAMO = [['fecha', 'Fecha'], ['duty_start', 'Inicio Duty Period del día'], ['desde', 'Desde'], ['dest', 'Destino'], ['pf', 'PF'], ['pm', 'PM'], ['time_out', 'BLOCK OUT'], ['time_off', 'AIR OFF'], ['time_on', 'AIR ON'], ['time_in', 'BLOCK IN'], ['block_diff', 'BLOCK TIME'], ['air_diff', 'AIR TIME'], ['horo_bot', 'Horómetro inicial'], ['horo_top', 'Horómetro final'], ['pax', 'Pasajeros'], ['fuel_on', 'Combustible ON'], ['fuel_off', 'Combustible OFF'], ['fuel_diff', 'Combustible usado'], ['fuel_refuel', 'Refuel'], ['folio', 'Folio BIT'], ['dn', 'Aterrizaje'], ['pnp', 'APP'], ['rv', 'Reglas de vuelo'], ['vfr', 'Tiempo VFR'],
+    ...['fl', 'mach', 'isa', 'oat', 'gspd', 'ff', 'n1', 'n2', 'oilt', 'oilp', 'itt', 'obs'].flatMap(f => ['ff', 'n1', 'n2', 'oilt', 'oilp', 'itt'].includes(f) ? [[f, `${f.toUpperCase()} L`], [`${f}_r`, `${f.toUpperCase()} R`]] : [[f, f.toUpperCase()]]), ['winds', 'Notas']];
+const CAMBIOS_SEGURIDAD = [['sin_obs', 'Sin obs'], ['origen', 'Origen'], ['destino', 'Destino'], ['est', 'Estacionamiento'], ['hinicio', 'Inicio (Out)'], ['htermino', 'Término (In)'], ['alerta', 'Alerta']];
+
+// Datos del vuelo en pantalla, para comparar el cierre anterior con el nuevo.
+function fotoVuelo() {
+    const leer = i => i.type === 'checkbox' ? (i.checked ? 'SÍ' : 'NO') : String(i.value).trim().toUpperCase();
+    const foto = { g: {}, t: [], s: {} };
+    CAMBIOS_GLOBALES.forEach(([k]) => { foto.g[k] = leer(el(k)); });
+    foto.g.sms_sin_obs = leer(el('m_sms_sin_obs')); foto.g.sms_obs = leer(el('m_sms_obs'));
+    foto.g.sms = Array.from({ length: 47 }, (_, i) => i + 1).filter(i => el(`m_sms_${i}`)?.checked);
+    let h = 0; for (const c of val('m_firma_data')) h = (h * 31 + c.charCodeAt(0)) | 0; // la imagen no se copia: solo su huella
+    foto.g.firma = val('m_firma_data') ? `${val('m_firma_data').length}_${h}` : '';
+    foto.t = legIds.map(id => {
+        const t = {};
+        CAMBIOS_TRAMO.forEach(([k]) => {
+            const radio = ['dn', 'pnp', 'rv'].includes(k);
+            const v = radio ? (document.querySelector(`input[name="${k}_${id}"]:checked`)?.value || '') : (el(`m_t${id}_${k}`) ? leer(el(`m_t${id}_${k}`)) : '');
+            if (v) t[k] = v;
+        });
+        const caja = el(`ui_t${id}_duty_box`); // del día: la ingresada o, si está vacía, la que se usa
+        if (caja && caja.style.display !== 'none' && caja.dataset.inicio) t.duty_start = caja.dataset.inicio; else delete t.duty_start;
+        return t;
+    });
+    Object.keys(secManualState).forEach(d => {
+        foto.s[d] = {};
+        CAMBIOS_SEGURIDAD.forEach(([k]) => { const i = el(`m_sec_${k}_${d}`); if (i) foto.s[d][k] = leer(i); });
+        foto.s[d].items = secData.filter(it => el(`m_sec_${d}_${it.id}`)?.checked).map(it => it.id);
+        const st = secManualState[d]; // lo que escribió el piloto; lo demás se copia solo de los tramos
+        foto.s[d].manual = ['origen', 'destino', 'hinicio', 'htermino'].filter(k => st[`${k}Manual`]).concat(st.estacionamiento !== undefined ? ['est'] : []);
+    });
+    return foto;
+}
+
+// Cambios en texto desde el cierre anterior, separados por el área que recibe el aviso: { plan, sms, seg }.
+function cambiosDesdeCierre() {
+    const cambios = {};
+    ['plan','sms','seg'].forEach(k => { const r = (reapertura.bases || {})[k] || reapertura; cambios[k] = compararConCierre(r.base, r.ids)[k]; });
+    return cambios;
+}
+
+// Formulario SMS: a SMS. Formulario de seguridad: a Seguridad. Todo lo demás, incluida la firma: a Operaciones.
+function compararConCierre(a, ids) {
+    const b = fotoVuelo(), area = { plan: [], sms: [], seg: [] };
+    let out = area.plan;
+    const dif = (pre, rotulo, x, y) => { if ((x || '') !== (y || '')) out.push(`${pre}${rotulo}: ${x || '(vacío)'} → ${y || '(vacío)'}`); };
+    const difLista = (x, y, linea) => { y.filter(i => !x.includes(i)).forEach(i => out.push(`${linea(i)}: NO → SÍ`)); x.filter(i => !y.includes(i)).forEach(i => out.push(`${linea(i)}: SÍ → NO`)); };
+    const fecha = (k, v) => k === 'fecha' || k === 'm_fecha_gen' ? formatDatePdf(v) : v;
+    CAMBIOS_GLOBALES.forEach(([k, r]) => dif('', r, fecha(k, a.g[k]), fecha(k, b.g[k])));
+    // Tramo entero agregado o eliminado: fecha, servicio, PF/PM, horas y tiempos (hasta AIR TIME).
+    const nombre = (n, t) => `Tramo ${n} (${t.desde || '----'}-${t.dest || '----'})`;
+    const resumen = t => CAMBIOS_TRAMO.slice(0, 12).filter(([k]) => t[k] && k !== 'desde' && k !== 'dest').map(([k, r]) => `${r} ${fecha(k, t[k])}`).join(' · ');
+    a.t.forEach((t, i) => { if (!legIds.includes(ids[i])) out.push(`${nombre(i + 1, t)} ELIMINADO. Tenía: ${resumen(t)}`); });
+    b.t.forEach((t, i) => {
+        const p = ids.indexOf(legIds[i]);
+        if (p === -1) { out.push(`${nombre(i + 1, t)} AGREGADO. ${resumen(t)}`); return; }
+        CAMBIOS_TRAMO.forEach(([k, r]) => dif(`${nombre(i + 1, t)}${p !== i ? `, antes tramo ${p + 1}` : ''} · `, r, fecha(k, a.t[p][k]), fecha(k, t[k])));
+    });
+    const textoSms = smsData.flatMap(c => c.items);
+    out = area.sms;
+    dif('SMS · ', 'Vuelo sin obs.', a.g.sms_sin_obs, b.g.sms_sin_obs);
+    difLista(a.g.sms, b.g.sms, i => `SMS · ${i}. ${textoSms[i - 1]}`);
+    dif('SMS · ', 'Observaciones', a.g.sms_obs, b.g.sms_obs);
+    [...new Set([...Object.keys(a.s), ...Object.keys(b.s)])].sort().forEach(d => {
+        const pre = `Inspección de seguridad ${formatDatePdf(d)}`;
+        out = area.seg;
+        if (!a.s[d]) { out.push(`${pre}: AGREGADA`); return; }
+        if (!b.s[d]) { out.push(`${pre}: ELIMINADA`); return; }
+        CAMBIOS_SEGURIDAD.forEach(([k, r]) => {
+            // Lugar u hora que el formulario copia de los tramos: el cambio lo hizo el tramo, va a Operaciones.
+            out = k === 'sin_obs' || k === 'alerta' || (a.s[d].manual || []).includes(k) || b.s[d].manual.includes(k) ? area.seg : area.plan;
+            dif(`${pre} · `, r, a.s[d][k], b.s[d][k]);
+        });
+        out = area.seg;
+        difLista(a.s[d].items, b.s[d].items, i => `${pre} · Ítem ${i} (${secData.find(it => it.id === i).text.split(':')[0]})`);
+    });
+    if (a.g.firma !== b.g.firma) area.plan.push(`Firma del comandante: ${!b.g.firma ? 'BORRADA' : a.g.firma ? 'NUEVA FIRMA' : 'AGREGADA'}`);
+    return area;
+}
+
+// El área ya recibió lo que hay en pantalla. Si el aviso de otra queda pendiente y se vuelve a reabrir, no recibe lo mismo dos veces.
+function areaAlDia(k) {
+    if (reapertura) reapertura.bases = Object.assign({}, reapertura.bases, { [k]: { base: fotoVuelo(), ids: legIds.slice() } });
+}
+
+// Al reabrir: guarda quién modifica y cómo estaba el vuelo. Si un aviso anterior no alcanzó
+// a salir, se conserva la foto de antes para que el próximo aviso traiga todos los cambios.
+function iniciarReapertura(por) {
+    const enviados = ['plan','sms','seg'].filter(k => despachoEstado && despachoEstado[k] && despachoEstado[k].enviado === true);
+    const previa = reapertura, porArea = {};
+    ['plan','sms','seg'].forEach(k => {
+        const sinAvisar = previa && ['aviso', `aviso_${k}`].some(x => despachoEstado[x] && despachoEstado[x].enviado !== true);
+        const antes = sinAvisar ? ((previa.porArea || {})[k] || previa.por) : por;
+        porArea[k] = antes.split(' / ').includes(por) ? antes : `${antes} / ${por}`;
+    });
+    reapertura = {
+        ts: new Date().toISOString(),
+        por: por,
+        porArea: porArea,
+        enviados: enviados.map(k => ({ k, ts: despachoEstado[k].ts })),
+        ids: previa ? previa.ids : legIds.slice(),
+        base: previa ? previa.base : fotoVuelo(),
+        bases: previa ? previa.bases : undefined
+    };
+}
+
+// Registro de despacho con que parte el nuevo cierre de un vuelo reabierto.
+function despachoDeReapertura() {
+    updateAll();
+    const cambios = cambiosDesdeCierre(), estado = {};
+    reapertura.enviados.forEach(e => { estado[e.k] = { enviado: true, ts: e.ts, error: null, previo: true }; });
+    const aviso = (para, por, lista) => ({ enviado: false, para, por, reabierto: reapertura.ts, cerrado: new Date().toISOString(), cambios: lista });
+    const ya = reapertura.enviados.map(e => e.k), avisar = ya.filter(k => cambios[k].length > 0);
+    avisar.forEach(k => { estado[`aviso_${k}`] = aviso([k], (reapertura.porArea || {})[k] || reapertura.por, cambios[k]); });
+    if (Object.values(cambios).every(c => c.length === 0)) estado.aviso = Object.assign(aviso(ya, reapertura.por, []), { enviado: true, sinCambios: true });
+    if (avisar.length === 0) reapertura = null;
+    return estado;
+}
+
+function textoAvisoModificacion(pov, driveLink, av) {
+    const hora = ts => new Date(ts).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return [
+        `El vuelo POV ${pov} (${val('m_matricula').toUpperCase()}, ${formatDatePdf(val('m_fecha_gen'))}) fue modificado después de su cierre.`,
+        ``,
+        `Modificado por: ${av.por}`,
+        `Reabierto: ${hora(av.reabierto)} (hora de Chile)`,
+        `Cerrado de nuevo: ${hora(av.cerrado)} (hora de Chile)`,
+        ``,
+        `Cambios (${av.cambios.length}):`,
+        ...av.cambios.map(c => `- ${c}`),
+        ...(driveLink ? [``, `PDF actualizado en Drive: ${driveLink}`] : [])
+    ].join("\r\n");
 }
 
 // Envia solo los que no estan marcados como enviados. Graba el resultado de cada
@@ -1148,8 +1310,24 @@ async function enviarDespachos(pov, driveLink, pdfs) {
         try {
             await sendGmailEmail(e.to, e.subj, bodyText, e.pdf, e.file);
             despachoEstado[e.k] = { enviado: true, ts: new Date().toISOString(), error: null };
+            areaAlDia(e.k);
         } catch (err) {
             despachoEstado[e.k] = { enviado: false, error: (err && err.message) ? err.message : String(err) };
+        }
+        autoSave();
+    }
+    // Vuelo reabierto: un aviso sin PDF a cada área que ya había recibido el suyo, solo con los cambios de esa área.
+    for (const k of DESPACHO_AVISOS) {
+        const av = despachoEstado[k];
+        if (!av || av.enviado === true) continue;
+        mostrarCargando(`Enviando correo ${DESPACHO_ROTULOS[k]}...`);
+        try {
+            await sendGmailEmail(envios.filter(e => av.para.includes(e.k)).map(e => e.to).join(', '), `POV_${pov} - VUELO MODIFICADO`, textoAvisoModificacion(pov, driveLink, av));
+            Object.assign(av, { enviado: true, ts: new Date().toISOString(), error: null });
+            av.para.forEach(areaAlDia);
+            if (!despachosPendientes().some(x => DESPACHO_AVISOS.includes(x))) reapertura = null;
+        } catch (err) {
+            av.error = (err && err.message) ? err.message : String(err);
         }
         autoSave();
     }
@@ -1307,7 +1485,17 @@ function toggleCerrarVuelo() {
             }
         }
 
-        if(confirm("🔒 ¿Estás seguro de CERRAR este vuelo?\n\nAl confirmar:\n1. Se guardará automáticamente el progreso final en Google Drive.\n2. Se bloqueará la edición.\n3. Se enviarán los formularios PDF a Operaciones, SMS y Seguridad.")) {
+        let envio = "3. Se enviarán los formularios PDF a Operaciones, SMS y Seguridad.";
+        if (reapertura) {
+            updateAll();
+            const cambios = cambiosDesdeCierre(), ya = reapertura.enviados.map(e => e.k), avisar = ya.filter(k => cambios[k].length > 0), faltan = ['plan','sms','seg'].filter(k => !ya.includes(k));
+            const lista = ks => ks.map(k => DESPACHO_ROTULOS[k]).join(', ');
+            if (avisar.length > 0) envio = `3. Se enviará un aviso de modificación, sin PDF, solo a: ${avisar.map(k => `${DESPACHO_ROTULOS[k]} (${cambios[k].length} cambio${cambios[k].length > 1 ? 's' : ''})`).join(', ')}.`;
+            else if (faltan.some(k => cambios[k].length > 0)) envio = "3. No se enviará aviso: los cambios van en el formulario PDF que falta enviar.";
+            else envio = "3. No hay cambios respecto del cierre anterior: no se enviará aviso.";
+            if (faltan.length > 0) envio += `\n4. Se enviará el formulario PDF a quien no lo había recibido: ${lista(faltan)}.`;
+        }
+        if(confirm("🔒 ¿Estás seguro de CERRAR este vuelo?\n\nAl confirmar:\n1. Se guardará automáticamente el progreso final en Google Drive.\n2. Se bloqueará la edición.\n" + envio)) {
             ensureAuth(async () => {
                 vueloCerrado = true;
                 aplicarEstadoCierre();
@@ -1318,6 +1506,14 @@ function toggleCerrarVuelo() {
     } else {
         let pwd = prompt("🔓 Ingresa la contraseña para reabrir el vuelo:");
         if (pwd === PASSWORD_REAPERTURA) {
+            // Si alguien ya recibió su PDF, al cerrar de nuevo se le avisa quién cambió qué.
+            if (['plan','sms','seg'].some(k => despachoEstado && despachoEstado[k] && despachoEstado[k].enviado === true)) {
+                const quien = prompt("✍️ ¿Quién va a modificar el vuelo?\n\nIngresa tus iniciales. Al cerrar de nuevo, el aviso de modificación llevará tu nombre y los cambios.");
+                if (quien === null) return;
+                const ini = quien.trim().toUpperCase();
+                if (!ini) { alert("⚠️ Faltan las iniciales de quien modifica. El vuelo sigue cerrado."); return; }
+                iniciarReapertura(pilotosDB[ini] ? `${pilotosDB[ini].nombre} (${ini})` : `${quien.trim()} (no está en la lista de tripulaciones)`);
+            }
             vueloCerrado = false;
             despachoEstado = null;
             aplicarEstadoCierre();
@@ -1334,7 +1530,7 @@ async function despacharVueloCerrado() {
     let fase = 'inicio';
     // El registro nace aqui, no despues de Drive: si algo falla antes de los
     // correos, el checklist igual muestra los 3 pendientes y el boton reintentar.
-    if (!despachoEstado) despachoEstado = {};
+    if (!despachoEstado) despachoEstado = reapertura ? despachoDeReapertura() : {};
     try {
         let pov = val('m_pov').trim().toUpperCase() || "SIN_POV";
         let dateStr = val('m_fecha_gen') || getLocalDateISO();
@@ -1346,9 +1542,10 @@ async function despacharVueloCerrado() {
         await new Promise(r => setTimeout(r, 800));
 
         let pdfMaster = await generarPdfSilencioso('.pdf-page');
-        let pdfPlan = await generarPdfSilencioso('#print-folios-wrapper .pdf-page');
-        let pdfSms = await generarPdfSilencioso('#print-sms-wrapper .pdf-page');
-        let pdfSec = await generarPdfSilencioso('#print-sec-forms-wrapper .pdf-page');
+        const porEnviar = despachosPendientes(); // vuelo reabierto: solo los PDF que van por correo
+        let pdfPlan = porEnviar.includes('plan') ? await generarPdfSilencioso('#print-folios-wrapper .pdf-page') : null;
+        let pdfSms = porEnviar.includes('sms') ? await generarPdfSilencioso('#print-sms-wrapper .pdf-page') : null;
+        let pdfSec = porEnviar.includes('seg') ? await generarPdfSilencioso('#print-sec-forms-wrapper .pdf-page') : null;
 
         restoreUiAfterPdf();
         uiPrepared = false;
@@ -1424,6 +1621,7 @@ function aplicarEstadoCierre() {
         if (vueloCerrado) canvasEl.classList.add('signature-pad-locked');
         else canvasEl.classList.remove('signature-pad-locked');
     }
+    actualizarBloqueoFirma();
 
     if (!vueloCerrado) {
         const smsSinObs = el('m_sms_sin_obs')?.checked;
@@ -1450,8 +1648,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.47'
-                : '<span class="version-dot"></span>v2.47 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.50'
+                : '<span class="version-dot"></span>v2.50 · TEST DICIEMBRE';
         }
     }
 
@@ -1468,6 +1666,26 @@ function aplicarEstadoCierre() {
 // ==========================================
 let signatureCanvas, sigCtx, isDrawing = false, hasSignatureStrokes = false;
 let modalCanvas, modalCtx, isModalDrawing = false, hasModalStrokes = false;
+
+// Firma aceptada: el recuadro queda bloqueado para no rayarla al deslizar la página.
+let firmaAceptada = false;
+
+function bloquearFirma(aceptar) {
+    if (vueloCerrado) return;
+    firmaAceptada = aceptar;
+    actualizarBloqueoFirma();
+}
+
+function actualizarBloqueoFirma() {
+    const hayFirma = !!val('m_firma_data');
+    if (!hayFirma) firmaAceptada = false;
+    else if (vueloCerrado) firmaAceptada = true; // al reabrir, la firma sigue bloqueada
+    const bloqueada = firmaAceptada && !vueloCerrado, mostrar = (id, si) => { if (el(id)) el(id).style.display = si ? '' : 'none'; };
+    el('firma-canvas')?.classList.toggle('signature-pad-aceptada', bloqueada);
+    mostrar('firma_ayuda', !bloqueada); mostrar('firma_ayuda_aceptada', bloqueada);
+    mostrar('btn_ampliar_firma', !bloqueada); mostrar('btn_limpiar_firma', !bloqueada);
+    mostrar('btn_aceptar_firma', hayFirma && !firmaAceptada); mostrar('btn_desbloquear_firma', bloqueada);
+}
 
 function initSignaturePad() {
     signatureCanvas = el('firma-canvas');
@@ -1490,7 +1708,7 @@ function initSignaturePad() {
     };
 
     const startDraw = (e) => {
-        if(vueloCerrado) return;
+        if(vueloCerrado || firmaAceptada) return;
         isDrawing = true;
         hasSignatureStrokes = true;
         const pos = getPos(e);
@@ -1609,6 +1827,7 @@ function cerrarModalFirma(aplicar) {
             const dataURL = modalCanvas.toDataURL("image/png");
             el('m_firma_data').value = dataURL;
             cargarFirmaEnCanvas(dataURL);
+            firmaAceptada = true;
         } else {
             hasSignatureStrokes = false;
             if (sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
@@ -1621,14 +1840,10 @@ function cerrarModalFirma(aplicar) {
 
 function limpiarFirma() {
     if(vueloCerrado) return;
-    const prevFirma = val('m_firma_data');
     hasSignatureStrokes = false;
     if(sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
     el('m_firma_data').value = "";
     triggerUpdate();
-    if (prevFirma) {
-        mostrarUndoToast("🧹 Firma borrada", { type: 'signature_cleared', firmaData: prevFirma });
-    }
 }
 
 function guardarFirmaEnInput() {
@@ -2312,6 +2527,11 @@ return `<details class="card" id="leg_card_${id}" open>
     <span class="arrow"></span>
 </summary>
 <div class="card-content">
+<div id="ui_t${id}_duty_box" class="time-sequence-box" style="display:none; margin-top:0;">
+<div style="font-size:0.8rem; color:var(--text-main); margin-bottom:8px; font-weight:bold;">🕒 PERIODO DE SERVICIO (<span id="ui_t${id}_duty_dia"></span>)</div>
+<div class="form-group" style="margin-bottom:0;"><label style="color:var(--accent);">Inicio Duty Period (UTC)</label><input type="text" class="time-input" enterkeyhint="next" placeholder="HH:MM" maxlength="5" inputmode="numeric" id="m_t${id}_duty_start" oninput="formatTime(this)" onblur="validateTime(this)"></div>
+<div id="ui_t${id}_duty_nota" style="font-size:0.76rem; color:var(--warning); margin-top:6px; font-weight:600;"></div>
+</div>
 <div class="grid-4" style="margin-bottom: 8px;">
 <div class="form-group"><label>Desde <span class="link-btn" id="lbtn_desde_${id}" onclick="toggleLink(${id}, 'desde')">🔗 Vinculado</span></label><input type="text" list="aerodromos-list" id="m_t${id}_desde" enterkeyhint="next" maxlength="4" data-linked="true" value="${defaultOrigin}" style="text-transform: uppercase;" oninput="triggerUpdate()"></div>
 <div class="form-group"><label>Destino</label><input type="text" list="aerodromos-list" id="m_t${id}_dest" enterkeyhint="next" maxlength="4" oninput="triggerUpdate()" style="text-transform: uppercase;"></div>
@@ -2490,7 +2710,11 @@ if(vueloCerrado) return;
 if (legIds.length <= 1) return;
 const snapshotJson = getAllData();
 const removedIndex = legIds.indexOf(id) + 1;
+const dutyDia = val(`m_t${id}_duty_start`), fechaDia = val(`m_t${id}_fecha`);
 legIds = legIds.filter(l => l !== id); el(`leg_card_${id}`).remove();
+// El inicio de servicio del día no se pierde al eliminar su primer tramo: pasa al siguiente de esa fecha.
+const sigDia = dutyDia ? legIds.find(l => val(`m_t${l}_fecha`) === fechaDia) : null;
+if (sigDia && !val(`m_t${sigDia}_duty_start`)) setVal(`m_t${sigDia}_duty_start`, dutyDia);
 legIds.forEach((lId, i) => { 
     const summarySpan = el(`leg_card_${lId}`)?.querySelector('.leg-title-span');
     if(summarySpan) summarySpan.innerHTML = `🛫 ${ordinals[i + 1] || (i+1) + '°'} TRAMO (Leg #${i+1})`; 
@@ -2542,9 +2766,13 @@ function updatePreCloseChecklist(legDetails, invalidCrewSet) {
         if (pend.length > 0 && despachoEstado.errorCierre) {
             html += `<div class="preclose-item preclose-err" style="grid-column: 1 / -1;">⚠️ El cierre se interrumpió en la etapa "${despachoEstado.errorCierre.fase}": ${despachoEstado.errorCierre.msg}</div>`;
         }
-        ['plan','sms','seg'].forEach(k => {
+        ['plan','sms','seg', ...DESPACHO_AVISOS.filter(k => despachoEstado[k])].forEach(k => {
             const st = despachoEstado[k];
-            if (st && st.enviado === true) {
+            if (st && st.previo) {
+                html += `<div class="preclose-item preclose-ok">✅ PDF ${DESPACHO_ROTULOS[k]}: enviado en el cierre anterior</div>`;
+            } else if (st && st.sinCambios) {
+                html += `<div class="preclose-item preclose-ok">✅ Sin cambios respecto del cierre anterior: no se envió aviso</div>`;
+            } else if (st && st.enviado === true) {
                 const hora = st.ts ? new Date(st.ts).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
                 html += `<div class="preclose-item preclose-ok">✅ Correo ${DESPACHO_ROTULOS[k]} enviado${hora ? ' (' + hora + ')' : ''}</div>`;
             } else {
@@ -2791,6 +3019,13 @@ sortedDates.forEach((date, i) => {
     let dLegs = legsByDate[date];
     let first = dLegs[0], last = dLegs[dLegs.length-1];
     let dStart = "", dEnd = "";
+    // Inicio de servicio del día 2 en adelante: se ingresa en el primer tramo de esa fecha.
+    dLegs.forEach((l, k) => {
+        const box = el(`ui_t${l.id}_duty_box`), mostrar = i > 0 && k === 0;
+        if (!box) return;
+        if (mostrar && box.style.display === 'none') el(`leg_card_${l.id}`).open = true; // al soltar el 🔗 de la fecha la tarjeta queda plegada
+        box.style.display = mostrar ? '' : 'none';
+    });
     if (i === 0) { 
         dStart = val('duty_start'); 
         if (globalEndEl.dataset.manual === "true" && globalEndEl.value.length === 5) { 
@@ -2804,6 +3039,14 @@ sortedDates.forEach((date, i) => {
     } else { 
         if (first.tOff) dStart = addMins(first.tOff, -60); 
         if (last.tIn) dEnd = addMins(last.tIn, 30); 
+        // Si cambió cuál es el primer tramo del día, la hora ingresada lo sigue.
+        const conHora = dLegs.find(l => val(`m_t${l.id}_duty_start`) !== '');
+        if (conHora && conHora !== first) { setVal(`m_t${first.id}_duty_start`, val(`m_t${conHora.id}_duty_start`)); setVal(`m_t${conHora.id}_duty_start`, ''); }
+        const ingresado = val(`m_t${first.id}_duty_start`), autoStart = dStart;
+        if (/^\d\d:\d\d$/.test(ingresado)) dStart = ingresado;
+        setTxt(`ui_t${first.id}_duty_dia`, `DÍA ${i + 1} · ${formatDatePdf(date)}`);
+        setTxt(`ui_t${first.id}_duty_nota`, ingresado ? '' : (autoStart ? `⚠️ Sin ingresar: se usa ${autoStart} (AIR OFF − 60 min)` : '⚠️ Sin ingresar: se usará AIR OFF − 60 min'));
+        const cajaDia = el(`ui_t${first.id}_duty_box`); if (cajaDia) cajaDia.dataset.inicio = dStart;
     }
     let dur = (dStart && dEnd) ? timeDiffMins(dStart, dEnd) : 0; 
     dailyStats[date] = { start: dStart, end: dEnd, duration: dur };
@@ -3315,6 +3558,7 @@ globalFields.forEach(id => { let element = el(id); if (element && element.datase
 data.globals.vuelo_cerrado = vueloCerrado;
 data.globals.haSidoGuardado = haSidoGuardado;
 data.despacho = despachoEstado;
+if (reapertura) data.reapertura = reapertura;
 
 legIds.forEach(id => { 
     data.legData[id] = {}; 
@@ -3401,11 +3645,35 @@ function clearAllData() {
     window.location.reload(); 
 }
 
+// Vuelo programado en Planificación: cada tramo trae su fecha UTC, pero vinculada a la fecha inicial.
+// Devuelve la fecha de los tramos de un día de servicio posterior (null = sigue la fecha inicial).
+// Si despega el mismo día en Chile que el tramo anterior (cruce de las 00Z), o antes de 8 h de su llegada, es el mismo servicio.
+function fechasDePlanificacion(data) {
+    const inicial = (data.globals || {}).m_fecha_gen || '', plan = (data.planificacion || {}).tramos_planificados || [];
+    const ms = (fecha, hora) => /^\d\d:\d\d$/.test(hora || '') ? new Date(`${fecha}T${hora}:00Z`).getTime() : NaN;
+    const diaChile = t => new Date(t).toLocaleDateString('es-CL', { timeZone: 'America/Santiago' });
+    let dia = inicial, etdPrevio = NaN, etaPrevio = NaN;
+    return Object.keys(data.legData || {}).map((id, i) => {
+        const f = data.legData[id][`m_t${id}_fecha`] || {}, etd = ms(f.value, (plan[i] || {}).etd_utc);
+        let eta = ms(f.value, (plan[i] || {}).eta_utc);
+        if (eta <= etd) eta += 86400000;
+        const mismoServicio = !isNaN(etd) && !isNaN(etdPrevio) && (diaChile(etd) === diaChile(etdPrevio) || etd - (isNaN(etaPrevio) ? etdPrevio : etaPrevio) < 8 * 3600000);
+        etdPrevio = etd; etaPrevio = eta;
+        if (i === 0 || !inicial || f.linked !== 'true') return null;
+        if (f.value > dia && !mismoServicio) dia = f.value;
+        return dia === inicial ? null : dia;
+    });
+}
+
 function loadDataIntoApp(data) {
 if (!data) return;
 vueloCerrado = !!(data.globals && (data.globals.vuelo_cerrado === true || data.globals.vuelo_cerrado === "true"));
 haSidoGuardado = !!(data.globals && (data.globals.haSidoGuardado === true || data.globals.haSidoGuardado === "true"));
 despachoEstado = data.despacho || null;
+// Los tramos se renumeran al cargar: ids pasa a la numeración nueva (0 = tramo eliminado).
+const idsGuardados = Object.keys(data.legData || {}), idsNuevos = r => Object.assign({}, r, { ids: r.ids.map(x => idsGuardados.indexOf(String(x)) + 1) });
+reapertura = data.reapertura ? idsNuevos(data.reapertura) : null;
+if (reapertura && reapertura.bases) reapertura.bases = Object.fromEntries(Object.entries(reapertura.bases).map(([k, r]) => [k, idsNuevos(r)]));
 
 if (data.globals) { for (let key in data.globals) { let element = el(key); if (element) { if(element.type === 'checkbox') element.checked = (data.globals[key] === true || data.globals[key] === "true"); else setVal(key, data.globals[key]); } } }
 // BUG 4: restaurar el flag manual antes de updateAll. Los archivos guardados sin
@@ -3424,9 +3692,10 @@ for(let i=0; i<legCount; i++) {
 }
 
 if (data.legData) {
-let savedIds = Object.keys(data.legData);
+let savedIds = Object.keys(data.legData), fechasPlan = fechasDePlanificacion(data);
 for(let i=0; i<legIds.length; i++) {
 let currentId = legIds[i]; let savedId = savedIds[i]; if(!savedId) continue; let savedLeg = data.legData[savedId];
+if (fechasPlan[i]) savedLeg = Object.assign({}, savedLeg, { [`m_t${savedId}_fecha`]: { value: fechasPlan[i], linked: "false", manual: "false" } });
 for (let inputId in savedLeg) {
 let targetId = inputId.replace(`_t${savedId}_`, `_t${currentId}_`); let element = el(targetId);
 if (element) {
@@ -3472,6 +3741,7 @@ if (element) {
 
 lookupAircraft(); toggleSinObservaciones(); lookupPilots(); 
 if (val('m_firma_data')) cargarFirmaEnCanvas(val('m_firma_data'));
+firmaAceptada = !!val('m_firma_data');
 
 updateAll();
 aplicarEstadoCierre();
