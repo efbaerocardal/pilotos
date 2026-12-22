@@ -679,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.17";  // 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.19";  // 2.19: «crear otro» conserva lo escrito si el POV ya existe en Drive y Repetir cuenta solo los vuelos que guardó y los vuelos programados no suman experiencia reciente (solo cuenta lo ingresado en el EFB) (necesita común 18) · 2.18: no sobrescribe un POV que ya existe en Drive (avisa y no guarda) y un vuelo de varios días cuenta un PSV por día (si entre días hay descanso DAN 135), sus pernoctes siguen contando como días seguidos (necesita común 18) y aparece en la vista diaria de cada día · 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -1233,10 +1233,49 @@
         material: normalizeMaterialCode(o.material, o.aircraft), aircraft: o.aircraft,
         picIni: o.picIni || "", sicIni: o.sicIni || "", refIni: o.refIni || "",
         crew: [o.picIni, o.sicIni, o.refIni].filter(Boolean),
-        legEvents: [], isClosed: false, hasEfbData: false,
+        // Un vuelo programado no suma experiencia reciente: solo cuentan los despegues y aterrizajes ingresados en el EFB.
+        legEvents: [{ hasTakeoff: false, hasLanding: false }], isClosed: false, hasEfbData: false,
         startMs, endMs, psvMin: Math.round((endMs - startMs) / 60000), blockMin,
         baseType: lastDest === "SCEL" ? "BASE" : "POSTA", route: o.route || "", source: "PLAN"
       };
+    }
+
+    // Vuelo de varios días: un PSV por cada día que empieza después de un descanso DAN 135 completo
+    // (tabla + longitud + 60 min de traslado desde la ETA + 15 + 30 min, el mismo cálculo del motor).
+    // Sin ese descanso, o si falta una hora, sigue siendo un solo PSV. Un vuelo de un día no cambia.
+    function opToMotorFlights(o) {
+      const legs = o.legs || [], grupos = [[]];
+      legs.forEach((l, i) => {
+        const prev = legs[i - 1], g = grupos[grupos.length - 1];
+        const etdPrev = prev ? legEtdMs(prev) : null, etd = legEtdMs(l), ini = g.length ? legEtdMs(g[0]) : null;
+        let eta = prev ? utcLegMs(prev.fecha, prev.eta_utc) : null;
+        if (eta != null && etdPrev != null && eta <= etdPrev) eta += 86400000;
+        if (etdPrev != null && etd != null && eta != null && ini != null) {
+          const finPsv = eta + (15 + 30) * 60000, iniPsv = ini - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
+          const desc = calcRequiredRestBreakdown(Math.round((finPsv - iniPsv) / 60000), "BASE", [g[0].origen, ...g.map(x => x.destino)].join("-"));
+          if (etd - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000 >= finPsv + desc.totalUnavailableMin * 60000 && cltISODate(etd) > cltISODate(etdPrev)) grupos.push([]);
+        }
+        grupos[grupos.length - 1].push(l);
+      });
+      const base = opToMotorFlight(o);
+      if (grupos.length < 2) return [base];
+      return grupos.map((g, k) => {
+        const ult = g[g.length - 1], etdUlt = legEtdMs(ult);
+        let eta = utcLegMs(ult.fecha, ult.eta_utc);
+        if (eta != null && eta <= etdUlt) eta += 86400000;
+        const startMs = legEtdMs(g[0]) - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
+        const endMs = k === grupos.length - 1 ? base.endMs : eta + (15 + 30) * 60000;
+        let blockMin = 0;
+        g.forEach(l => {
+          const a = legEtdMs(l), b = utcLegMs(l.fecha, l.eta_utc);
+          if (a != null && b != null) blockMin += ((b - a) / 60000 + 1440) % 1440;
+        });
+        return {
+          ...base, id: `${o.pov}_PLAN_${k + 1}`, date: k === 0 ? o.date : cltISODate(legEtdMs(g[0])),
+          startMs, endMs, psvMin: Math.round((endMs - startMs) / 60000), blockMin,
+          baseType: (ult.destino || "SCEL").toUpperCase() === "SCEL" ? "BASE" : "POSTA", route: [g[0].origen, ...g.map(x => x.destino)].join("-")
+        };
+      });
     }
 
     // Vuelos del Dashboard (lo ya volado en el EFB) + la programación vigente.
@@ -1249,7 +1288,7 @@
       const plan = [...getAllCombinedOps(), ...extraOps]
         .filter(o => o.estado !== "CANCELADO" && hasValidTimeInterval(o) && !conCabina.has(String(o.pov)));
       const povsPlan = new Set(plan.map(o => String(o.pov)));
-      const out = dash.filter(f => !povsPlan.has(String(f.pov))).concat(plan.map(opToMotorFlight));
+      const out = dash.filter(f => !povsPlan.has(String(f.pov))).concat(plan.flatMap(opToMotorFlights));
       _cacheMotor.vuelos.set(key, out);
       return out;
     }
@@ -1279,11 +1318,39 @@
 
       if (hasInterval) {
         const bloqueMin = bloqueVueloMin ?? Math.round((endMs - startMs) / 60000);
-        const r = validarAsignacion(pilot, material, startMs, {
+        // Vuelo de varios días con descanso entre días: se revisa cada PSV; los otros días del mismo vuelo cuentan como vuelos propios.
+        const psvs = vuelo ? opToMotorFlights(vuelo) : [];
+        const r = psvs.length > 1 ? psvs.reduce((acc, f, k) => {
+          const x = validarAsignacion(pilot, material, f.startMs + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000, {
+            rol: roleType === "PIC" ? "PIC" : "SIC", finMs: f.endMs, bloqueMin: k === 0 ? bloqueMin : 0, route: f.route,
+            vuelos: vuelos.filter(v => !ignorarPov || String(v.pov) !== String(ignorarPov)).concat(psvs.filter(p => p !== f))
+          });
+          x.errors.forEach(e => { if (!acc.errors.includes(e)) acc.errors.push(e); });
+          x.warnings.forEach(w => { if (!acc.warnings.includes(w)) acc.warnings.push(w); });
+          return acc;
+        }, { errors: [], warnings: [] }) : validarAsignacion(pilot, material, startMs, {
           rol: roleType === "PIC" ? "PIC" : "SIC",
           finMs: endMs + (15 + 30) * 60000, bloqueMin, ignorarPov, route: vuelo ? (vuelo.route || "") : "",
           vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
         });
+        // Un vuelo de varios días ocupa a su tripulación del primer al último día, también en los pernoctes (como cuando era un solo PSV).
+        if (!r.errors.some(e => e.startsWith("Choca con POV"))) {
+          const iniNuevo = psvs.length > 1 ? psvs[0].startMs : startMs - DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000;
+          const finNuevo = psvs.length > 1 ? psvs[psvs.length - 1].endMs : endMs + (15 + 30) * 60000;
+          const ocupados = [];
+          vuelos.filter(f => (!ignorarPov || String(f.pov) !== String(ignorarPov)) && Array.isArray(f.crew) && f.crew.some(c => String(c).toUpperCase() === pilot.ini.toUpperCase()) && !isNaN(f.startMs) && !isNaN(f.endMs)).forEach(f => {
+            const viaje = f.source === "PLAN" && ocupados.find(x => x.source === "PLAN" && x.pov === f.pov);
+            if (viaje) { viaje.startMs = Math.min(viaje.startMs, f.startMs); viaje.endMs = Math.max(viaje.endMs, f.endMs); }
+            else ocupados.push({ pov: f.pov, source: f.source, startMs: f.startMs, endMs: f.endMs });
+          });
+          const choque = ocupados.find(x => x.startMs < finNuevo && x.endMs > iniNuevo);
+          if (choque) {
+            const iDesc = r.errors.findIndex(e => e.startsWith("Descanso insuficiente antes del POV"));
+            const iSig = r.errors.findIndex(e => e.startsWith("Tiene registrado") || e.startsWith("Bloqueo por jornadas"));
+            r.errors = r.errors.filter(e => !e.startsWith("Descanso insuficiente antes del POV"));
+            r.errors.splice(iDesc >= 0 ? iDesc : (iSig >= 0 ? iSig : r.errors.length), 0, `Choca con POV ${choque.pov} (${formatCltDateTime(choque.startMs)} – ${formatCltShortTime(choque.endMs)} CLT).`);
+          }
+        }
         if (r.errors.length) res = { status: "RED", blocked: true, reason: r.errors[0], all: r.errors };
         else if (r.warnings.length) res = { status: "YELLOW", blocked: false, reason: r.warnings[0], all: r.warnings };
         else res = { status: "GREEN", blocked: false, reason: "Disponible" };
@@ -1927,6 +1994,11 @@
       // Caso B: PROGRAMADO / CONFIRMADO / REPROGRAMADO / CANCELADO
       const draftsRemaining = getDraftsList().filter(d => d.id !== op.id);
       const eraBorrador = draftsRemaining.length < getDraftsList().length;
+      // Vuelo que escribe este número de POV por primera vez (vuelo nuevo, borrador que se programa o número cambiado):
+      // si en Drive ya hay un Progreso.json con ese número, es otro vuelo y no se sobrescribe.
+      const previo = getOpsList().find(o => o.id === op.id);
+      const povNuevo = !previo || String(previo.pov) !== String(op.pov);
+      const borradoresAntes = getDraftsList(), opsAntes = getOpsList();
       saveDraftsList(draftsRemaining);
 
       const cachedDrive = drivePovFolderCache.get(op.pov);
@@ -1959,6 +2031,17 @@
           const r = await fetch(`https://www.googleapis.com/drive/v3/files/${progFileId}?alt=media&supportsAllDrives=true`, { headers });
           if (!r.ok) throw new Error(`no se pudo releer Progreso.json (HTTP ${r.status})`);
           baseJson = await r.json();
+        }
+        if (povNuevo && progFileId) {
+          // El número ya es de otro vuelo en Drive: no se escribe nada y este equipo queda como estaba.
+          saveDraftsList(borradoresAntes);
+          saveOpsList(opsAntes);
+          if (!skipRender) renderAll();
+          const otro = opDesdeProgreso(baseJson, op.pov);
+          const detalle = [otro.date ? otro.date.split("-").reverse().join("/") : "", otro.route, otro.aircraft, otro.picIni ? `PIC ${otro.picIni}` : ""].filter(Boolean).join(" · ");
+          lbl.textContent = `POV ${op.pov} ya existe en Drive: no se guardó`;
+          alert(`⚠️ El POV ${op.pov} ya existe en Drive y es otro vuelo${detalle ? ` (${detalle})` : ""}.\n\nNo se guardó nada, para no sobrescribirlo. Cambie el número de POV y vuelva a guardar.\n\nSi en este equipo faltan POV que están en Drive, pulse «☁️ Sincronizar Drive (00_POV)».`);
+          return false;
         }
         const pilotAlreadyEdited = pilotoIngresoDatos(baseJson);
         if (pilotAlreadyEdited) {
@@ -2216,7 +2299,9 @@
         const toSave = JSON.parse(JSON.stringify(q));
         toSave.id = `POV_${toSave.pov}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         recalculateFlightTimesFromLegs(toSave);
-        await persistOperation(toSave, true, { skipConfirm: true, silentSync: true });
+        const saved = await persistOperation(toSave, true, { skipConfirm: true, silentSync: true });
+        // No se guardó porque el número de POV ya existe en Drive: la fila conserva lo escrito.
+        if (saved === false) return;
       }
       quickFormState = createDefaultQuickDraft(anchorDate);
       renderDailyView();
@@ -2906,19 +2991,20 @@
         if (!proceed) return;
       }
 
+      let creados = 0; // solo los que se guardaron (una copia con un POV que ya existe en Drive no se guarda)
       for (let i = 0; i < toCreate.length; i++) {
         const flightCopy = JSON.parse(JSON.stringify(toCreate[i]));
         recalculateFlightTimesFromLegs(flightCopy);
-        await persistOperation(flightCopy, true, {
+        if (await persistOperation(flightCopy, true, {
           skipConfirm: true,
           silentSync: true,
           skipRender: i < toCreate.length - 1
-        });
+        })) creados++;
       }
 
       closeModal("modalCopyRepeat");
       renderAll();
-      document.getElementById("syncStatus").textContent = `✅ ${toCreate.length} vuelo(s) creados`;
+      document.getElementById("syncStatus").textContent = `✅ ${creados} vuelo(s) creados`;
     }
 
     /* =========================================================================
@@ -3108,7 +3194,7 @@
       document.getElementById("dailyGridTitle").textContent = `PLANILLA OPERACIONAL — ${anchorDate} (${tzMode})`;
       document.getElementById("dailyTimelineTitle").textContent = `TIMELINE DE FLOTA Y TRIPULACIONES — ${anchorDate} (${tzMode})`;
 
-      const dayOps = getAllCombinedOps().filter(o => o.date === anchorDate && matchesFilters(o));
+      const dayOps = getAllCombinedOps().filter(o => diasDelVuelo(o).includes(anchorDate) && matchesFilters(o));
       const allIssues = [];
       const tbody = document.getElementById("dailyExcelBody");
 
@@ -3480,9 +3566,9 @@
       const crewRows = activeInis.map(ini => {
         const p = PILOTOS_DB.find(x => x.ini === ini);
         const pOps = dayOps.filter(o => [o.picIni, o.sicIni, o.refIni].includes(ini) && o.estado !== "CANCELADO" && hasValidTimeInterval(o));
-        const bars = pOps.flatMap(o => {
+        // Un vuelo de varios días muestra en cada día solo el PSV de ese día.
+        const bars = pOps.flatMap(o => opToMotorFlights(o).filter((f, k, psvs) => psvs.length === 1 || (f.startMs < dayEnd && f.endMs > dayStart)).flatMap(f => {
           // PSV del motor: presentación 60 min antes y cierre ETA + 15 + 30 min.
-          const f = opToMotorFlight(o);
           const left = Math.max(0, ((f.startMs - dayStart) / 86400000) * 100);
           const width = Math.min(100 - left, ((Math.min(dayEnd, f.endMs) - Math.max(dayStart, f.startMs)) / 86400000) * 100);
           const desc = calcRequiredRestBreakdown(f.psvMin, f.baseType, f.route);
@@ -3493,7 +3579,7 @@
           const list = [`<div class="tl-bar tl-bar-conf" style="left:${left}%; width:${Math.max(4, width)}%;" title="PSV ${formatTimeByTz(f.startMs)}–${formatTimeByTz(f.endMs)}">PSV POV ${esc(o.pov)}</div>`];
           if (rWidth > 1) list.push(`<div class="tl-bar tl-bar-rest" style="left:${rLeft}%; width:${rWidth}%;" title="Descanso ${desc.tableH} h${desc.lonTxt} + 60 min traslado, hasta ${formatTimeByTz(restEnd)}">Descanso ${desc.tableH}h${desc.lonExtraMin ? ` + ${desc.lonExtraMin / 60}h long.` : ""} + 1h</div>`);
           return list;
-        }).join("");
+        })).join("");
 
         return `<div class="tl-row"><div class="tl-label">👨‍✈️ ${p ? esc(p.displayName) : esc(ini)}</div><div class="tl-track">${bars}</div></div>`;
       }).join("");
