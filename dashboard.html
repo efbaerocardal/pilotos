@@ -159,6 +159,10 @@
     .modal-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 960px; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: var(--sombra-modal); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
     .modal-head h3 { margin: 0; font-size: 15px; color: var(--texto-fuerte); }
+    .pov-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; border-bottom: 1px solid var(--border); }
+    .pov-tab { border: none; background: none; font-family: inherit; font-size: 12.5px; font-weight: 800; color: var(--texto-2); padding: 8px 12px; border-bottom: 3px solid transparent; cursor: pointer; }
+    .pov-tab:hover { color: var(--primario); }
+    .pov-tab.on { color: var(--primario); border-bottom-color: var(--primario); }
 
     select, input, textarea { font-family: inherit; }
     select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primario) !important; box-shadow: 0 0 0 3px var(--primario-tinte); }
@@ -187,6 +191,8 @@
     .top-control-row { display: grid; grid-template-columns: 1fr 275px; gap: 14px; margin-bottom: 14px; align-items: start; }
     @media (max-width: 900px) { .top-control-row { grid-template-columns: 1fr; } }
     @media (min-width: 901px) { .top-control-row:has(> .ops-sim-card.plegada) { grid-template-columns: 1fr auto; } }
+    /* Materiales e indicadores (con Horario de evaluación) queda fija arriba al bajar por la página. En pantallas angostas no, porque tapa media pantalla. */
+    @media (min-width: 901px) { .top-control-row { position: sticky; top: 0; z-index: 60; background: var(--bg-main); padding-top: 8px; margin-top: -8px; } }
     .filter-kpi-box { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--sombra-card); }
     .section-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .material-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -381,9 +387,29 @@
     .dl-cell.quitado { color:var(--text-muted); }
     .dl-cell.servicio { box-shadow: inset 0 -3px 0 var(--primario); }
     .dl-cell.conflicto { background:var(--conflicto-bg) !important; color:var(--texto-fuerte); box-shadow: inset 0 0 0 1px var(--err); }
+    .dl-table.bloqueada .dl-cell { cursor:default; }
     .dl-sum { padding:3px 8px; font-size:11px; white-space:nowrap; text-align:center; }
     .dl-legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--text-muted); margin:8px 0 10px; }
     .dl-legend i { display:inline-block; width:14px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
+
+    /* Pestañas KPI y Data KPI */
+    .kpi-elegir { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; margin-bottom:14px; }
+    .kpi-elegir .kpi-card { font-family:inherit; color:inherit; display:flex; flex-direction:column; align-items:center; gap:3px; }
+    .kpi-elegir .kpi-title { flex:1; display:flex; align-items:center; justify-content:center; }
+    .kpi-elegir .kpi-num { margin-top:0; }
+    .kpi-elegir .status-pill { font-size:9.5px; padding:3px 8px; }
+    .kpi-aguja { width:100%; max-width:230px; }
+    .kpi-aguja svg { display:block; width:100%; }
+    .kpi-vistas { display:inline-flex; background:var(--fondo-hundido); border:1px solid var(--border); border-radius:9px; padding:2px; gap:2px; }
+    .kpi-vistas button { border:0; background:none; font-family:inherit; font-weight:800; font-size:12px; color:var(--texto-2); padding:6px 13px; border-radius:7px; cursor:pointer; }
+    .kpi-vistas button.on { background:var(--accent-blue); color:#FFFFFF; }
+    .kpi-ficha { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+    .kpi-ficha h3 { margin:0 0 8px; font-size:14px; color:var(--texto-fuerte); }
+    .kpi-fila { display:grid; grid-template-columns:130px 1fr; gap:10px; padding:5px 0; font-size:12.5px; }
+    .kpi-fila > span:first-child { font-weight:800; color:var(--texto-2); }
+    .kpi-ingreso { width:100px; padding:5px 8px; }
+    .kpi-ingreso.falta { border-color:var(--warn); background:var(--warn-tinte); }
+    @media (max-width: 640px) { .kpi-elegir { grid-template-columns:repeat(2, minmax(0, 1fr)); } .kpi-elegir .status-pill { white-space:normal; } .kpi-fila { grid-template-columns:1fr; gap:2px; } }
 
     /* =======================================================
        IMPRESION: solo el modal abierto (informe 96 h DGAC)
@@ -452,8 +478,7 @@
       </nav>
       <span class="toolbar-sep"></span>
       <button class="btn btn-blue" onclick="syncFromGoogleDrive()" id="btnDriveSync">☁️ Sincronizar Drive (POV)</button>
-      <button class="btn" onclick="openPovsModal()" id="btnViewPovs">📋 POVs (0)</button>
-      <button class="btn" onclick="abrirEstadoEfb()" id="btnEstadoEfb">🧾 Llenado EFB (0)</button>
+      <button class="btn" onclick="abrirPovStatus()" id="btnViewPovs">📋 POV status (0)</button>
       <button class="btn" onclick="exportSigoCSV()">📑 Exportar SIGO</button>
       <button class="btn" onclick="openModal('modalExcess96')">⚠️ Informe 96h</button>
       <button class="btn" onclick="abrirReporteFinanzas()">💰 Reporte Finanzas</button>
@@ -547,6 +572,12 @@
         </button>
         <button class="mod-tab" data-tab="TAB_ESTAD" onclick="switchModuleTab('TAB_ESTAD', this)">
           📈 Estadísticas
+        </button>
+        <button class="mod-tab" data-tab="TAB_KPI" onclick="switchModuleTab('TAB_KPI', this)">
+          🎯 KPI
+        </button>
+        <button class="mod-tab" data-tab="TAB_DATAKPI" onclick="switchModuleTab('TAB_DATAKPI', this)">
+          🗂️ Data KPI
         </button>
       </div>
 
@@ -694,6 +725,7 @@
           <div class="info-body">
             <strong>Horas del piloto:</strong> horas iniciales cargadas a la fecha de corte, más las horas de bloque (calzos fuera a calzos dentro) de cada vuelo posterior a esa fecha en que figura como PIC, SIC o refuerzo. Sin fecha de corte no se suma ningún vuelo.<br>
             <strong>Tipo de motor:</strong> <code>L-410</code>, <code>D-228</code> y <code>PC-12</code> suman a Turbohélice; <code>PC-24</code> y <code>G-150</code> suman a Jet; todos salvo el <code>PC-12</code> suman a Multimotor. Los vuelos en A109 solo suman a las horas totales.<br>
+            <strong>Monomotor, IFR e IFR simulador:</strong> solo se muestran en la ficha de cada piloto y no entran en las pólizas. A Monomotor suman los vuelos en <code>PC-12</code> posteriores a la fecha de corte; a IFR, el tiempo IFR de los tramos del EFB posteriores a esa fecha en que el piloto fue PF o PM. IFR simulador no suma nada solo: se actualiza a mano.<br>
             <strong>Requisitos:</strong> un requisito en blanco no se exige. Control informativo: no bloquea la disponibilidad ni la asignación. La tabla de cumplimiento sigue el filtro de material de arriba.
           </div>
         </div>
@@ -722,7 +754,7 @@
         <div class="section-label"><span>HORAS INICIALES DE CADA PILOTO (A LA FECHA DE CORTE)</span></div>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>PILOTO</th><th>FECHA DE CORTE</th><th>TOTALES</th><th>L-410</th><th>D-228</th><th>PC-12</th><th>PC-24</th><th>G-150</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th><th>SUMADO DESDE POV</th></tr></thead>
+            <thead><tr><th>PILOTO</th><th>FECHA DE CORTE</th><th>TOTALES</th><th>L-410</th><th>D-228</th><th>PC-12</th><th>PC-24</th><th>G-150</th><th>TURBOHÉLICE</th><th>JET</th><th>MULTIMOTOR</th><th>MONOMOTOR</th><th>IFR</th><th>IFR SIMULADOR</th><th>SUMADO DESDE POV</th></tr></thead>
             <tbody id="segHorasBody"></tbody>
           </table>
         </div>
@@ -804,6 +836,57 @@
       </div>
 
       <!-- ===================================================================
+           VISTA 3F: PESTAÑA KPI (CONTROL OPERACIONAL, POR MES, YTD O TOTAL)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_KPI" data-plegable="kpi" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🎯 KPI DE CONTROL OPERACIONAL</h2>
+          <div class="dl-toolbar">
+            <div class="kpi-vistas" id="kpiVistas">
+              <button type="button" data-vista="mes" onclick="elegirVistaKpi('mes')">Mes</button>
+              <button type="button" data-vista="ytd" onclick="elegirVistaKpi('ytd')">YTD</button>
+              <button type="button" data-vista="total" onclick="elegirVistaKpi('total')">Totales</button>
+            </div>
+            <button class="btn btn-sm" id="kpiAntes" onclick="moverMesKpi(-1)">‹</button>
+            <div class="dl-month" id="kpiMesLabel">—</div>
+            <button class="btn btn-sm" id="kpiDespues" onclick="moverMesKpi(1)">›</button>
+            <button class="btn btn-sm" id="kpiHoy" onclick="moverMesKpi(0)">Mes actual</button>
+          </div>
+        </div>
+        <div class="info-banner" data-plegable="criterios_kpi">
+          <div class="info-head"><span>ℹ️ Criterio: fórmulas de «Ejemplos Prácticos: KPIs de Control Operacional»</span></div>
+          <div class="info-body">
+            <strong>Agujas:</strong> rojo a la izquierda y verde a la derecha en todos los KPI, también donde menos es mejor. El color cambia en el umbral de Data KPI; sin umbral, el arco queda gris.<br>
+            <strong>Horas:</strong> airtime (despegue a aterrizaje) anotado en el EFB para los KPI 6, 7 y 8. El KPI 4 usa bloque, como el tope DAN 135 y la columna MES de la tabla principal.<br>
+            <strong>Período:</strong> Mes; YTD, de enero a la fecha evaluada; Totales, todo lo registrado. Ninguno de los dos parte antes del primer mes con vuelos del EFB. Un vuelo es del mes en que parte su PSV, en hora de Chile.<br>
+            <strong>Mes en curso:</strong> los KPI 6 y 8 se comparan con lo que corresponde a los días transcurridos.<br>
+            <strong>Descansos:</strong> el requerido sale de la misma tabla DAN 135 del Dashboard, y del tiempo entre servicios se restan los 60 min de traslado. Dos POV que parten el mismo día sin descanso suficiente entre ellos cuentan como un solo PSV.<br>
+            <strong>Alcance:</strong> toda la flota. Esta pestaña no sigue el filtro de material de arriba.
+          </div>
+        </div>
+        <div class="section-label"><span>BLOQUE 1: PREVENCIÓN DE DÉFICIT Y FATIGA DE PILOTOS</span></div>
+        <div class="kpi-elegir" id="kpiBloque1"></div>
+        <div class="section-label"><span>BLOQUE 2: PLANIFICACIÓN ANUAL (3.900 H) Y PRODUCTIVIDAD</span></div>
+        <div class="kpi-elegir" id="kpiBloque2"></div>
+        <div id="kpiResultado"></div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA 3G: PESTAÑA DATA KPI (LO QUE SE INGRESA A MANO)
+           =================================================================== -->
+      <div class="table-panel" id="view_TAB_DATAKPI" data-plegable="data_kpi" style="display:none;">
+        <div class="table-header-bar">
+          <h2>🗂️ DATA KPI — DATOS QUE SE INGRESAN A MANO</h2>
+          <div class="dl-toolbar">
+            <button class="btn btn-sm" onclick="moverAnioDataKpi(-1)">‹</button>
+            <div class="dl-month" id="dataKpiAnio" style="min-width:70px;">—</div>
+            <button class="btn btn-sm" onclick="moverAnioDataKpi(1)">›</button>
+          </div>
+        </div>
+        <div id="dataKpiCampos"></div>
+      </div>
+
+      <!-- ===================================================================
            VISTA 4: CONTROL DE JORNADAS CONSECUTIVAS Y DESCANSO (LEY 20.321)
            =================================================================== -->
       <div class="table-panel" id="view_TAB_CONSEC" data-plegable="jornadas" style="display:none;">
@@ -874,6 +957,7 @@
             <div class="dl-month" id="dlMonthLabel">—</div>
             <button class="btn btn-sm" onclick="moverMesLibres(1)">›</button>
             <button class="btn btn-sm" onclick="moverMesLibres(0)">Mes actual</button>
+            <button class="btn btn-sm" id="dlCandado" onclick="alternarCandadoLibres()" title="La grilla parte bloqueada: ábrala para marcar o quitar días libres y cambiar el patrón">🔒 Bloqueado</button>
           </div>
         </div>
         <div class="info-banner" data-plegable="criterios_libres">
@@ -881,6 +965,7 @@
           <div class="info-body">
             <strong>Patrón 12x2:</strong> elija en cada piloto su primer fin de semana libre del mes; el sistema marca ese fin de semana y repite el ciclo cada 14 días, también en los meses siguientes.
             <strong>Ajustes:</strong> haga clic en un día para marcarlo o quitarlo, o arrastre sobre varios días.
+            <strong>Candado:</strong> la grilla y el patrón parten bloqueados cada vez que se abre el Dashboard, para que pasar el dedo o el mouse no marque días; presione 🔒 para editar y 🔓 para volver a bloquear.
             Los días libres aparecen como LIBRE en la tabla principal; si se asigna un vuelo ese día, el validador avisa y las horas cuentan como part-time.
           </div>
         </div>
@@ -891,7 +976,7 @@
           <span><i style="background:var(--conflicto-bg);"></i>Libre con vuelo (part-time)</span>
         </div>
         <div class="table-scroll">
-          <table class="dl-table">
+          <table class="dl-table bloqueada">
             <thead id="dlHead"></thead>
             <tbody id="dlBody"></tbody>
           </table>
@@ -969,17 +1054,44 @@
         <h3 id="pilotDetailTitle">Ficha Operacional del Tripulante</h3>
         <button class="btn btn-sm" onclick="closeModal('modalPilotDetail')">✕</button>
       </div>
+      <div class="solo-impresion">
+        <div class="print-cabecera">
+          <img data-logo="aerocardal" alt="Aerocardal">
+          <div>
+            <div class="print-empresa">AEROCARDAL</div>
+            <div class="print-area">Gerencia de Operaciones · Ficha operacional del tripulante</div>
+          </div>
+        </div>
+      </div>
       <div id="pilotDetailBody"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="closeModal('modalPilotDetail')">Cerrar</button>
+        <button class="btn btn-blue" onclick="window.print()">🖨️ Imprimir ficha</button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL: VUELOS POV SINCRONIZADOS -->
+  <!-- MODAL: POV STATUS (PENDIENTES DE LLENADO EN EL EFB + VUELOS POV CARGADOS DESDE DRIVE) -->
   <div class="modal-backdrop" id="modalPovs">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>📋 Vuelos POV Cargados desde Drive (00_POV)</h3>
+        <h3>📋 POV status</h3>
         <button class="btn btn-sm" onclick="closeModal('modalPovs')">✕</button>
       </div>
+      <div class="pov-tabs">
+        <button class="pov-tab" id="povTabPend" onclick="verPovStatus('PEND')">⏳ Pendientes de llenado · <span id="povTabPendN">0</span></button>
+        <button class="pov-tab" id="povTabCarg" onclick="verPovStatus('CARG')">✅ Cargados desde Drive (00_POV) · <span id="povTabCargN">0</span></button>
+      </div>
+      <div id="povPanelPend">
+      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+        Según el Progreso.json de cada POV en Drive, leído en la última sincronización (horas en CLT). Lo que el piloto tenga en el iPad sin presionar 💾 Guardar no se ve aquí.
+      </div>
+      <div id="estadoEfbBody"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="closeModal('modalPovs')">Cerrar</button>
+      </div>
+      </div>
+      <div id="povPanelCarg" style="display:none;">
       <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
         Incluye vuelos creados desde Planificación y registros activos en el EFB (horas en CLT).
       </div>
@@ -1007,22 +1119,6 @@
           <button class="btn" onclick="closeModal('modalPovs')">Cerrar</button>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL: ESTADO DE LLENADO DEL EFB POR VUELO -->
-  <div class="modal-backdrop" id="modalEstadoEfb">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>🧾 Estado de llenado del EFB por vuelo</h3>
-        <button class="btn btn-sm" onclick="closeModal('modalEstadoEfb')">✕</button>
-      </div>
-      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
-        Según el Progreso.json de cada POV en Drive, leído en la última sincronización (horas en CLT). Lo que el piloto tenga en el iPad sin presionar 💾 Guardar no se ve aquí.
-      </div>
-      <div id="estadoEfbBody"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-        <button class="btn" onclick="closeModal('modalEstadoEfb')">Cerrar</button>
       </div>
     </div>
   </div>
@@ -1235,9 +1331,13 @@
         </div>
       </div>
       <div class="solo-pantalla" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:10px;">
-        <div class="form-field" style="width:190px;">
-          <label for="finMes">Mes del período (21 al 20)</label>
-          <input type="month" id="finMes" onchange="renderReporteFinanzas()" />
+        <div class="form-field" style="width:160px;">
+          <label for="finDesde">Desde</label>
+          <input type="date" id="finDesde" onchange="renderReporteFinanzas()" />
+        </div>
+        <div class="form-field" style="width:160px;">
+          <label for="finHasta">Hasta</label>
+          <input type="date" id="finHasta" onchange="renderReporteFinanzas()" />
         </div>
         <div style="font-size:11.5px; color:var(--text-muted); flex:1; min-width:220px;">
           Airtime: despegue a aterrizaje de cada tramo, para toda la tripulación. Part-time: airtime volado en un día libre de la grilla 12x2. Fin de semana con vuelo: el piloto despegó sábado o domingo.
@@ -1312,7 +1412,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.14";   // 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.18";   // 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1820,8 +1920,8 @@
 
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
-          // Los 9 archivos se leen en paralelo y se aplican en el mismo orden de antes.
-          const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90] = await Promise.all([
+          // Los 10 archivos se leen en paralelo y se aplican en el mismo orden de antes.
+          const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90, sharedKpi] = await Promise.all([
             readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json"),
             readOpsConfigJson(headers, opsConfigFolderId, RECURRENT_ARCHIVO),
@@ -1830,7 +1930,8 @@
             readOpsConfigJson(headers, opsConfigFolderId, POV_CANCELADOS_ARCHIVO),
             readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "jornadas_consecutivas_auth.json"),
-            readOpsConfigJson(headers, opsConfigFolderId, "entrenamiento_90d_base.json")
+            readOpsConfigJson(headers, opsConfigFolderId, "entrenamiento_90d_base.json"),
+            readOpsConfigJson(headers, opsConfigFolderId, KPI_ARCHIVO)
           ]);
           if (Array.isArray(sharedActs)) saveActivities(sharedActs);
 
@@ -1849,6 +1950,8 @@
           if (Array.isArray(sharedAuth)) saveConsecAuthList(sharedAuth);
 
           if (sharedBase90 && typeof sharedBase90 === "object") saveBaseline90dStore(sharedBase90);
+
+          if (sharedKpi && typeof sharedKpi === "object" && !Array.isArray(sharedKpi)) persist(KPI_KEY, sharedKpi);
 
           // Pilotos retirados: se borran sus registros y se suben los archivos corregidos.
           purgarPilotosRetirados().forEach(nombre => writeOpsConfigJson(nombre, archivoCompartido(nombre)));
@@ -1877,7 +1980,7 @@
       activeModuleTab = tabId;
       document.querySelectorAll(".mod-tab").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
-      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_RECURRENT", "TAB_SEGUROS", "TAB_CONSEC", "TAB_LIBRES", "TAB_IFR", "TAB_ESTAD"].forEach(id => {
+      ["TAB_MAIN", "TAB_90D", "TAB_QUALS", "TAB_RECURRENT", "TAB_SEGUROS", "TAB_CONSEC", "TAB_LIBRES", "TAB_IFR", "TAB_ESTAD", "TAB_KPI", "TAB_DATAKPI"].forEach(id => {
         const el = document.getElementById(`view_${id}`);
         if (el) el.style.display = (id === tabId) ? "block" : "none";
       });
@@ -1996,7 +2099,7 @@
       const validFlights = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs));
       const crucesPov = povsQueSeCruzan(validFlights);
       const nCruzados = new Set(validFlights.filter(f => crucesPov.has(f.id)).map(f => String(f.pov))).size;
-      document.getElementById("btnViewPovs").textContent = `📋 POVs (${validFlights.length})${nCruzados ? ` · ⚠️ ${nCruzados} cruzados` : ""}`;
+      povStatusCargados = { n: validFlights.length, cruzados: nCruzados };
       actualizarBotonEstadoEfb();
 
       const allEvaluated = PILOTOS_DB.map(p => computePilotStatus(p, evalMs, selectedMaterial));
@@ -2161,6 +2264,8 @@
       if (activeModuleTab === "TAB_LIBRES") renderLibresTab();
       if (activeModuleTab === "TAB_IFR") renderIfrTab();
       if (activeModuleTab === "TAB_ESTAD") renderEstadisticasTab();
+      if (activeModuleTab === "TAB_KPI") renderKpiTab(allEvaluated);
+      if (activeModuleTab === "TAB_DATAKPI") renderDataKpiTab();
     }
 
     function updateModuleTabBadges(allEvaluated) {
@@ -2693,14 +2798,15 @@
        material. No entra en computePilotStatus ni en validarAsignacion.
        Archivos en _OPS_CONFIG (solo los usa este dashboard):
          seguros_requisitos.json      { MATERIAL: { PIC: { total, tipo, turbohelice, jet, multimotor }, SIC: { ... } } }
-         seguros_horas_iniciales.json { INI: { fecha, total, tipo: { MATERIAL: horas }, turbohelice, jet, multimotor } }
+         seguros_horas_iniciales.json { INI: { fecha, total, tipo: { MATERIAL: horas }, turbohelice, jet, multimotor, monomotor, ifr, ifrSim } }
+         (monomotor, ifr e ifrSim, desde la 2.16, solo se usan en la ficha del piloto; no entran en las pólizas)
        Horas del piloto = iniciales + horas de bloque de los vuelos posteriores
        a la fecha de corte en que figura en la tripulación. */
     const SEG_MATERIALES = ["L-410", "D-228", "PC-12", "PC-24", "G-150"];
     const SEG_MOTOR = {
       "L-410": ["turbohelice", "multimotor"],
       "D-228": ["turbohelice", "multimotor"],
-      "PC-12": ["turbohelice"],
+      "PC-12": ["turbohelice", "monomotor"],
       "PC-24": ["jet", "multimotor"],
       "G-150": ["jet", "multimotor"]
     };
@@ -2738,6 +2844,7 @@
       const h = {
         fecha: ini.fecha || "",
         total: _numSeg(ini.total), turbohelice: _numSeg(ini.turbohelice), jet: _numSeg(ini.jet), multimotor: _numSeg(ini.multimotor),
+        monomotor: _numSeg(ini.monomotor), ifr: _numSeg(ini.ifr), ifrSim: _numSeg(ini.ifrSim),
         tipo: {}, povHoras: 0, povJornadas: 0
       };
       SEG_MATERIALES.forEach(m => { h.tipo[m] = _numSeg(tipoIni[m]); });
@@ -2858,6 +2965,9 @@
             <td>${inp("turbohelice", ini.turbohelice)}</td>
             <td>${inp("jet", ini.jet)}</td>
             <td>${inp("multimotor", ini.multimotor)}</td>
+            <td>${inp("monomotor", ini.monomotor)}</td>
+            <td>${inp("ifr", ini.ifr)}</td>
+            <td>${inp("ifrSim", ini.ifrSim)}</td>
             <td data-seg-pov="${esc(p.ini)}">${celdaPovSeg(horasSeguroPiloto(p))}</td>
           </tr>
         `;
@@ -2980,6 +3090,16 @@
 
     let libresMes = null;          // "YYYY-MM"
     let libresPintando = null;     // { valor, cambios } mientras se arrastra
+    let libresBloqueado = true;    // candado: parte bloqueado en cada carga de la página
+
+    function alternarCandadoLibres() {
+      libresBloqueado = !libresBloqueado;
+      const btn = document.getElementById("dlCandado");
+      btn.textContent = libresBloqueado ? "🔒 Bloqueado" : "🔓 Editando";
+      btn.classList.toggle("btn-amber", !libresBloqueado);
+      document.querySelector(".dl-table").classList.toggle("bloqueada", libresBloqueado);
+      renderLibresTab();
+    }
 
     function mesLibresActual() {
       if (!libresMes) libresMes = msToLocalISODate(getEvalTimestampMs()).slice(0, 7);
@@ -3085,7 +3205,7 @@
         const fdsColor = fds >= 2 ? "var(--ok)" : "var(--warn)";
         return `<tr>
           <td class="dl-pilot"><strong>${esc(p.displayName)}</strong> <span style="color:var(--text-muted);">(${esc(p.ini)})</span></td>
-          <td class="dl-pat"><select onchange="setPatronLibres('${escJs(p.ini)}', this.value)">${opciones}</select></td>
+          <td class="dl-pat"><select ${libresBloqueado ? "disabled" : ""} onchange="setPatronLibres('${escJs(p.ini)}', this.value)">${opciones}</select></td>
           ${celdas}
           <td class="dl-sum"><strong>${libres}</strong></td>
           <td class="dl-sum"><strong style="color:${fdsColor};">${fds}</strong></td>
@@ -3127,7 +3247,7 @@
       const body = document.getElementById("dlBody");
       body.addEventListener("pointerdown", (ev) => {
         const td = ev.target.closest(".dl-cell");
-        if (!td || ev.button > 0) return;
+        if (!td || ev.button > 0 || libresBloqueado) return;
         ev.preventDefault();
         libresPintando = { valor: !td.classList.contains("libre"), cambios: 0, vistos: new Set() };
         libresPintando.vistos.add(td);
@@ -3152,7 +3272,7 @@
     }
 
     /* =========================================================================
-       10c. REPORTE PARA FINANZAS (PERÍODO DEL 21 DEL MES ANTERIOR AL 20)
+       10c. REPORTE PARA FINANZAS (DESDE / HASTA; POR DEFECTO, DEL 21 DEL MES ANTERIOR AL 20)
        ========================================================================= */
     function periodoFinanzas(mesISO) {
       const [y, m] = mesISO.split("-").map(Number);
@@ -3163,23 +3283,33 @@
     }
 
     function abrirReporteFinanzas() {
-      const el = document.getElementById("finMes");
-      if (!el.value) {
-        // Por defecto, el período que contiene la fecha evaluada.
+      const elD = document.getElementById("finDesde"), elH = document.getElementById("finHasta");
+      if (!elD.value && !elH.value) {
+        // Por defecto, el período (21 al 20) que contiene la fecha evaluada.
         const p = cltParts(getEvalTimestampMs());
         const d = new Date(Date.UTC(p.year, p.month - 1 + (p.day > 20 ? 1 : 0), 1));
-        el.value = `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}`;
+        const per = periodoFinanzas(`${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}`);
+        elD.value = per.desdeISO;
+        elH.value = per.hastaISO;
       }
       renderReporteFinanzas();
       openModal("modalFinanzas");
     }
 
     function renderReporteFinanzas() {
-      const mes = document.getElementById("finMes").value;
-      if (!mes) return;
-      const per = periodoFinanzas(mes);
+      const desdeISO = document.getElementById("finDesde").value, hastaISO = document.getElementById("finHasta").value;
+      if (!desdeISO || !hastaISO) return;
       const fmtFecha = (iso) => iso.split("-").reverse().join("/");
-      const [y, m] = mes.split("-").map(Number);
+      if (desdeISO > hastaISO) {
+        document.getElementById("finResumen").innerHTML = `<span style="color:var(--err);">La fecha Desde (${fmtFecha(desdeISO)}) es posterior a Hasta (${fmtFecha(hastaISO)}).</span>`;
+        document.getElementById("finTabla").innerHTML = "";
+        return;
+      }
+      // Hasta incluye el día completo.
+      const per = { desdeISO, hastaISO, desdeMs: isoDateStartMs(desdeISO), hastaMs: isoDateStartMs(addDaysToISODate(hastaISO, 1)) };
+      // Si las fechas calzan con un período del 21 al 20, se sigue mostrando el mes, como antes.
+      const [y, m] = hastaISO.split("-").map(Number);
+      const esPeriodo = periodoFinanzas(hastaISO.slice(0, 7)).desdeISO === desdeISO && hastaISO.slice(8) === "20";
 
       const filas = [...PILOTOS_DB]
         .sort((a, b) => a.displayName.localeCompare(b.displayName, "es"))
@@ -3188,7 +3318,7 @@
       const horas = (min) => `${formatHHMM(min)} <span style="color:var(--text-muted); font-size:10.5px;">(${(min / 60).toFixed(1)} h)</span>`;
 
       document.getElementById("finResumen").innerHTML = `
-        <strong>Período:</strong> ${fmtFecha(per.desdeISO)} al ${fmtFecha(per.hastaISO)} (${MESES_ES[m - 1]} ${y}) ·
+        <strong>Período:</strong> ${fmtFecha(per.desdeISO)} al ${fmtFecha(per.hastaISO)}${esPeriodo ? ` (${MESES_ES[m - 1]} ${y})` : ""} ·
         <strong>Emitido:</strong> ${formatCltDateTime(Date.now())}`;
 
       document.getElementById("finTabla").innerHTML = `
@@ -3531,7 +3661,19 @@
       const st = computePilotStatus(pilot, evalMs, "TODOS");
 
       document.getElementById("pilotDetailTitle").textContent = `Ficha Operacional Integral — ${pilot.displayName} (${pilot.ini})`;
+      fichaIniAbierta = pilot.ini;
       document.getElementById("pilotDetailBody").innerHTML = `
+        <div class="qual-card" style="margin-bottom:14px; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <div>
+            <div class="section-label" style="margin-bottom:2px;">LICENCIA (PDF) · ${esc(pilot.lic)}</div>
+            <div style="font-size:12px;" id="fichaLicenciaEstado">Consultando Drive…</div>
+          </div>
+          <div style="display:flex; gap:6px;" id="fichaLicenciaAcciones">
+            <input type="file" id="fichaLicenciaArchivo" accept="application/pdf,.pdf" style="display:none" onchange="subirLicenciaFicha('${escJs(pilot.ini)}', this)" />
+            <button class="btn btn-sm" onclick="document.getElementById('fichaLicenciaArchivo').click()">⬆️ Subir / reemplazar</button>
+          </div>
+        </div>
+
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:14px;">
           <div class="qual-card">
             <div class="section-label">ESTADO Y PRÓXIMO DESPEGUE</div>
@@ -3554,6 +3696,8 @@
             <div style="font-size:11.5px;">Descanso máx 7d: <strong>${st.maxRest7dHours}h</strong></div>
           </div>
         </div>
+
+        ${htmlHorasFicha(pilot, evalMs)}
 
         <div class="section-label">ENTRENAMIENTO RECIENTE 90 DÍAS POR MATERIAL</div>
         <div class="table-scroll" style="margin-bottom:14px;">
@@ -3593,6 +3737,167 @@
         </div>
       `;
       openModal("modalPilotDetail");
+      cargarLicenciaFicha(pilot.ini);
+    }
+
+    /* --- Ficha: horas de vuelo, IFR y licencia (2.16) ---
+       Horas: las iniciales de Seguros › Horas iniciales más el bloque de los POV
+       posteriores a la fecha de corte (horasSeguroPiloto). IFR: inicial + tiempo
+       IFR de los tramos del EFB posteriores a la fecha de corte, como PF o PM,
+       con el mismo criterio que la pestaña Requisitos IFR. Licencia: un PDF por
+       piloto en 00_POV/_OPS_CONFIG/licencias/INI.pdf. */
+    const LICENCIAS_CARPETA = "licencias";
+    const LICENCIA_MAX_MB = 5;
+    let fichaIniAbierta = null;
+
+    // 2.048 → "2 KB"; 5.242.890 → "5,1 MB" (redondea hacia arriba, para que nunca diga que pesa justo el máximo).
+    function _pesoArchivo(bytes) {
+      if (bytes < 1048576) return `${Math.max(1, Math.ceil(bytes / 1024)).toLocaleString("es-CL")} KB`;
+      return `${(Math.ceil(bytes / 104857.6) / 10).toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
+    }
+
+    // Minutos IFR de un tramo (IFR = bloque, VFR = 0, MIX = bloque − VFR); null si no hay dato.
+    function _ifrMinTramo(t) {
+      if (!(t.blockMin > 0)) return null;
+      if (t.rv === "IFR") return t.blockMin;
+      if (t.rv === "VFR") return 0;
+      if (t.rv === "MIX") { const vfr = _hhmmAMin(t.vfr); return (vfr != null && vfr <= t.blockMin) ? t.blockMin - vfr : null; }
+      return null;
+    }
+
+    function horasIfrPiloto(pilot, fechaCorte, evalMs) {
+      const hasta = msToLocalISODate(evalMs);
+      let y = Number(hasta.slice(0, 4)), m = Number(hasta.slice(5, 7)) - 6;
+      if (m < 1) { m += 12; y -= 1; }
+      const desde6m = `${y}-${_pad2(m)}-01`;
+      const r = { desde6m, hasta, min6m: 0, sd6m: 0, minCorte: 0, sdCorte: 0 };
+      getTramosEfb().forEach(t => {
+        if (!(t.blockMin > 0) || (t.pf !== pilot.ini && t.pm !== pilot.ini)) return;
+        const ifr = _ifrMinTramo(t);
+        if (_enPeriodo(t, desde6m, hasta)) { if (ifr == null) r.sd6m++; else r.min6m += ifr; }
+        if (fechaCorte && (t.fecha || "") > fechaCorte) { if (ifr == null) r.sdCorte++; else r.minCorte += ifr; }
+      });
+      return r;
+    }
+
+    function htmlHorasFicha(pilot, evalMs) {
+      const h = horasSeguroPiloto(pilot);
+      const ifr = horasIfrPiloto(pilot, h.fecha, evalMs);
+      const f = (x) => fmtHorasSeg(x);
+      const fecha = iso => String(iso || "").split("-").reverse().join("/");
+      const fila = (k, v, sub) => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:2px 0;"><span>${k}</span><span style="text-align:right;"><strong>${v}</strong>${sub ? `<div style="color:var(--text-muted); font-size:10.5px;">${sub}</div>` : ""}</span></div>`;
+      const tipos = SEG_MATERIALES.filter(m => pilot.hab.includes(m));
+      const sinTipo = pilot.hab.filter(m => !SEG_MATERIALES.includes(m));
+      const sd = n => n ? `${n} tramo(s) sin IFR/VFR marcado no se cuentan` : "";
+      return `
+        <div class="section-label"><span>HORAS DE VUELO</span><span style="text-transform:none; letter-spacing:0; font-weight:600;">${h.fecha ? `Iniciales al ${fecha(h.fecha)} (Seguros › Horas iniciales) + bloque de los POV posteriores` : "Sin fecha de corte en Seguros › Horas iniciales: no se suman los POV"}</span></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div class="qual-card">
+            <div class="section-label">TOTALES Y POR TYPE</div>
+            ${fila("Horas totales", f(h.total))}
+            ${tipos.map(m => fila(m, f(h.tipo[m]))).join("")}
+            ${sinTipo.length ? `<div style="font-size:10.5px; color:var(--text-muted);">${esc(sinTipo.join(", "))}: sin horas por tipo (sus vuelos solo suman a las totales).</div>` : ""}
+          </div>
+          <div class="qual-card">
+            <div class="section-label">CLASS Y TIPO DE MOTOR</div>
+            ${fila("Multimotor", f(h.multimotor))}
+            ${fila("Monomotor", f(h.monomotor))}
+            ${fila("Turbohélice", f(h.turbohelice))}
+            ${fila("Jet", f(h.jet))}
+          </div>
+          <div class="qual-card">
+            <div class="section-label">IFR</div>
+            ${fila("IFR total", f(h.ifr + ifr.minCorte / 60), h.fecha ? sd(ifr.sdCorte) : "")}
+            ${fila("IFR últimos 6 meses", f(ifr.min6m / 60), `${fecha(ifr.desde6m)} al ${fecha(ifr.hasta)}, tramos del EFB${ifr.sd6m ? ` · ${sd(ifr.sd6m)}` : ""}`)}
+            ${fila("IFR en simulador", f(h.ifrSim), "Anotado a mano en Seguros › Horas iniciales")}
+          </div>
+        </div>`;
+    }
+
+    async function _carpetaLicencias(headers, crear) {
+      if (opsSync.folderIds._LICENCIAS) return opsSync.folderIds._LICENCIAS;
+      const cfgId = await _carpetaOpsConfig(headers);
+      const q = encodeURIComponent(`'${cfgId}' in parents and name = '${LICENCIAS_CARPETA}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!r.ok) throw new Error(`HTTP ${r.status} buscando la carpeta ${LICENCIAS_CARPETA}`);
+      let id = (await r.json()).files?.[0]?.id || null;
+      if (!id && crear) {
+        const c = await fetch("https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ name: LICENCIAS_CARPETA, mimeType: "application/vnd.google-apps.folder", parents: [cfgId] })
+        });
+        if (!c.ok) throw new Error(`HTTP ${c.status} creando la carpeta ${LICENCIAS_CARPETA}`);
+        id = (await c.json()).id;
+      }
+      if (id) opsSync.folderIds._LICENCIAS = id;
+      return id;
+    }
+
+    async function _buscarLicencia(headers, ini, crearCarpeta) {
+      const carpeta = await _carpetaLicencias(headers, crearCarpeta);
+      if (!carpeta) return { carpeta: null, archivo: null };
+      const q = encodeURIComponent(`'${carpeta}' in parents and name = '${ini}.pdf' and trashed = false`);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime,webViewLink,size)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!r.ok) throw new Error(`HTTP ${r.status} buscando la licencia`);
+      return { carpeta, archivo: (await r.json()).files?.[0] || null };
+    }
+
+    async function cargarLicenciaFicha(ini) {
+      const caja = document.getElementById("fichaLicenciaEstado");
+      const token = getCachedDriveToken();
+      if (!token) {
+        caja.innerHTML = `<span style="color:var(--text-muted);">Sin sesión de Drive: pulsa «Sincronizar Drive (POV)» para ver o subir la licencia.</span>`;
+        return;
+      }
+      caja.textContent = "Consultando Drive…";
+      try {
+        const { archivo } = await _buscarLicencia({ Authorization: `Bearer ${token}` }, ini, false);
+        if (fichaIniAbierta !== ini) return;
+        const ver = document.getElementById("fichaLicenciaVer");
+        if (ver) ver.remove();
+        if (!archivo) { caja.innerHTML = `<span style="color:var(--text-muted);">Sin licencia subida.</span>`; return; }
+        caja.innerHTML = `📄 <strong>${esc(archivo.name)}</strong> · subida el ${formatCltDateTime(Date.parse(archivo.modifiedTime))}${archivo.size ? ` · ${_pesoArchivo(Number(archivo.size))}` : ""}`;
+        if (archivo.webViewLink) document.getElementById("fichaLicenciaAcciones").insertAdjacentHTML("afterbegin",
+          `<a id="fichaLicenciaVer" href="${escUrl(archivo.webViewLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-blue">📂 Ver PDF</a>`);
+      } catch (e) {
+        if (fichaIniAbierta === ini) caja.innerHTML = `<span style="color:var(--err);">No se pudo consultar Drive: ${esc(e.message)}</span>`;
+      }
+    }
+
+    async function subirLicenciaFicha(ini, input) {
+      const archivo = input.files && input.files[0];
+      input.value = "";
+      if (!archivo) return;
+      if (archivo.type !== "application/pdf" && !/\.pdf$/i.test(archivo.name)) { mostrarToast("La licencia tiene que ser un PDF.", "error"); return; }
+      if (archivo.size > LICENCIA_MAX_MB * 1048576) {
+        mostrarToast(`El PDF pesa ${_pesoArchivo(archivo.size)}; el máximo es ${LICENCIA_MAX_MB} MB.`, "error");
+        return;
+      }
+      const token = getCachedDriveToken();
+      if (!token) { mostrarToast("No hay sesión de Drive: pulsa «Sincronizar Drive (POV)» y vuelve a subir la licencia.", "warn"); return; }
+      const headers = { Authorization: `Bearer ${token}` };
+      document.getElementById("fichaLicenciaEstado").textContent = "Subiendo licencia…";
+      try {
+        const { carpeta, archivo: existente } = await _buscarLicencia(headers, ini, true);
+        const nombre = `${ini}.pdf`;
+        const boundary = "aerocardal_lic_boundary_" + Date.now();
+        const metadata = existente ? { name: nombre } : { name: nombre, parents: [carpeta], mimeType: "application/pdf" };
+        const body = new Blob([
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/pdf\r\n\r\n`,
+          archivo,
+          `\r\n--${boundary}--`
+        ]);
+        const url = existente
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existente.id}?uploadType=multipart&supportsAllDrives=true&fields=id`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id`;
+        const up = await fetch(url, { method: existente ? "PATCH" : "POST", headers: { ...headers, "Content-Type": `multipart/related; boundary=${boundary}` }, body });
+        if (!up.ok) throw new Error(`HTTP ${up.status} al subir`);
+        mostrarToast(`Licencia de ${ini} guardada en Drive`, "ok");
+      } catch (e) {
+        mostrarToast(`No se pudo subir la licencia: ${e.message}`, "error");
+      }
+      if (fichaIniAbierta === ini) cargarLicenciaFicha(ini);
     }
 
     /* =========================================================================
@@ -3757,7 +4062,24 @@
           `;
         }).join("");
       }
+      verPovStatus("CARG");
       openModal("modalPovs");
+    }
+
+    // POV status: una sola ventana con las pestañas Pendientes de llenado y Cargados desde Drive.
+    let povStatusCargados = { n: 0, cruzados: 0 };
+
+    function verPovStatus(cual) {
+      document.getElementById("povPanelPend").style.display = cual === "PEND" ? "" : "none";
+      document.getElementById("povPanelCarg").style.display = cual === "CARG" ? "" : "none";
+      document.getElementById("povTabPend").classList.toggle("on", cual === "PEND");
+      document.getElementById("povTabCarg").classList.toggle("on", cual === "CARG");
+    }
+
+    // Arma las dos pestañas y abre en Pendientes de llenado.
+    function abrirPovStatus() {
+      openPovsModal();
+      abrirEstadoEfb();
     }
 
     function deleteSingleFlight(id) {
@@ -3824,7 +4146,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, KPI_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
@@ -3962,12 +4284,17 @@
     }
 
     function actualizarBotonEstadoEfb() {
-      document.getElementById("btnEstadoEfb").textContent = `🧾 Llenado EFB (${clasificarEstadoEfb().pendientes})`;
+      const pend = clasificarEstadoEfb().pendientes;
+      const { n, cruzados } = povStatusCargados;
+      document.getElementById("btnViewPovs").textContent = `📋 POV status (${n}) · ⏳ ${pend} pendientes${cruzados ? ` · ⚠️ ${cruzados} cruzados` : ""}`;
+      document.getElementById("povTabPendN").textContent = pend;
+      document.getElementById("povTabCargN").textContent = `${n}${cruzados ? ` · ⚠️ ${cruzados} cruzados` : ""}`;
     }
 
     function abrirEstadoEfb() {
       renderEstadoEfb();
-      openModal("modalEstadoEfb");
+      verPovStatus("PEND");
+      openModal("modalPovs");
     }
 
     // Tick «Cancelado»: aparta el POV del panel. Se comparte en _OPS_CONFIG.
@@ -4186,7 +4513,14 @@
       return m ? parseFloat(m[0]) : null;
     }
 
-    function _fmtNum(n) { return n == null ? "—" : (Math.round(n * 10) / 10).toLocaleString("es-CL", { maximumFractionDigits: 1 }); }
+    // Decimales que trae el número anotado ("0,24" → 2), hasta 2.
+    function _decLibre(s) {
+      const m = String(s || "").replace(/,/g, ".").match(/-?\d+(?:\.(\d+))?/);
+      return m && m[1] ? Math.min(m[1].length, 2) : 0;
+    }
+
+    // Con dec = 2 (algún valor se anotó con dos decimales) muestra hasta dos; si no, uno, como antes.
+    function _fmtNum(n, dec) { const d = dec >= 2 ? 2 : 1, f = d === 2 ? 100 : 10; return n == null ? "—" : (Math.round(n * f) / f).toLocaleString("es-CL", { maximumFractionDigits: d }); }
 
     function _ordenTramo(a, b) { return (a.fecha || "").localeCompare(b.fecha || "") || (Number(a.pov) || 0) - (Number(b.pov) || 0) || a.tramo - b.tramo; }
 
@@ -4195,7 +4529,7 @@
       if (!lect.length) return null;
       const ns = lect.map(x => x.n);
       const ult = [...lect].sort((a, b) => _ordenTramo(a.t, b.t)).pop();
-      return { prom: ns.reduce((s, x) => s + x, 0) / ns.length, min: Math.min(...ns), max: Math.max(...ns), ult, n: ns.length };
+      return { prom: ns.reduce((s, x) => s + x, 0) / ns.length, min: Math.min(...ns), max: Math.max(...ns), ult, n: ns.length, dec: Math.max(...lect.map(x => x.d || 0)) };
     }
 
     function renderEstadisticasTab() {
@@ -4212,7 +4546,7 @@
       }
       const leer = (lista, casilla) => {
         const lect = []; let sinLeer = 0;
-        lista.forEach(t => { const x = t.prm[casilla]; if (!x) return; const n = _numLibre(x); if (n == null) sinLeer++; else lect.push({ n, t }); });
+        lista.forEach(t => { const x = t.prm[casilla]; if (!x) return; const n = _numLibre(x); if (n == null) sinLeer++; else lect.push({ n, t, d: _decLibre(x) }); });
         return { lect, sinLeer };
       };
       const celdaLect = (res, extra) => `${res ? res.n : 0}${extra ? ` <span style="color:var(--text-muted); font-size:11px;">(${extra})</span>` : ""}`;
@@ -4227,8 +4561,8 @@
           if (!xl && !xr) return;
           const l = _numLibre(xl), r = _numLibre(xr);
           if ((xl && l == null) || (xr && r == null)) { ffSinLeer++; return; }
-          if (mono) { if (l != null) ff.push({ n: l, t }); else ffInc++; }
-          else if (l != null && r != null) ff.push({ n: l + r, t });
+          if (mono) { if (l != null) ff.push({ n: l, t, d: _decLibre(xl) }); else ffInc++; }
+          else if (l != null && r != null) ff.push({ n: l + r, t, d: Math.max(_decLibre(xl), _decLibre(xr)) });
           else ffInc++;
         });
         const gs = leer(lista, "gspd");
@@ -4242,15 +4576,15 @@
           <tr>
             ${i === 0 ? `<td rowspan="3"><span class="mat-tag">${esc(mat)}</span></td>` : ""}
             <td><strong>${nom}</strong></td>
-            <td class="text-center"><strong>${_fmtNum(res && res.prom)}</strong></td>
-            <td class="text-center">${_fmtNum(res && res.min)}</td>
-            <td class="text-center">${_fmtNum(res && res.max)}</td>
+            <td class="text-center"><strong>${_fmtNum(res && res.prom, res && res.dec)}</strong></td>
+            <td class="text-center">${_fmtNum(res && res.min, res && res.dec)}</td>
+            <td class="text-center">${_fmtNum(res && res.max, res && res.dec)}</td>
             <td class="text-center">${celdaLect(res, extra)}</td>
           </tr>`).join("");
       }).join("");
 
       // 2. Mantenimiento (ECTM) por matrícula y motor
-      const ultimo = res => res ? `${_fmtNum(res.ult.n)}<br><span style="color:var(--text-muted); font-size:11px;">${esc(res.ult.t.fecha ? res.ult.t.fecha.split("-").reverse().join("/") : "")} · POV ${esc(res.ult.t.pov)}</span>` : "—";
+      const ultimo = res => res ? `${_fmtNum(res.ult.n, res.dec)}<br><span style="color:var(--text-muted); font-size:11px;">${esc(res.ult.t.fecha ? res.ult.t.fecha.split("-").reverse().join("/") : "")} · POV ${esc(res.ult.t.pov)}</span>` : "—";
       ectmBody.innerHTML = mats.map(mat => {
         const lista = tramos.filter(t => (t.material || "SIN MATERIAL") === mat);
         const regs = [...new Set(lista.map(t => t.aircraft || "SIN MATRÍCULA"))].sort();
@@ -4272,13 +4606,13 @@
             ${primeraMat ? `<td rowspan="${total}"><span class="mat-tag">${esc(mat)}</span></td>` : ""}
             ${i === 0 ? `<td rowspan="${b.filas.length}"><strong>${esc(b.reg)}</strong></td>` : ""}
             <td><strong>${f.nom}</strong></td>
-            <td class="text-center"><strong>${_fmtNum(f.rl && f.rl.prom)}</strong></td>
-            <td class="text-center">${_fmtNum(f.rl && f.rl.min)}</td>
-            <td class="text-center">${_fmtNum(f.rl && f.rl.max)}</td>
+            <td class="text-center"><strong>${_fmtNum(f.rl && f.rl.prom, f.rl && f.rl.dec)}</strong></td>
+            <td class="text-center">${_fmtNum(f.rl && f.rl.min, f.rl && f.rl.dec)}</td>
+            <td class="text-center">${_fmtNum(f.rl && f.rl.max, f.rl && f.rl.dec)}</td>
             <td class="text-center">${ultimo(f.rl)}</td>
-            <td class="text-center"><strong>${_fmtNum(f.rr && f.rr.prom)}</strong></td>
-            <td class="text-center">${_fmtNum(f.rr && f.rr.min)}</td>
-            <td class="text-center">${_fmtNum(f.rr && f.rr.max)}</td>
+            <td class="text-center"><strong>${_fmtNum(f.rr && f.rr.prom, f.rr && f.rr.dec)}</strong></td>
+            <td class="text-center">${_fmtNum(f.rr && f.rr.min, f.rr && f.rr.dec)}</td>
+            <td class="text-center">${_fmtNum(f.rr && f.rr.max, f.rr && f.rr.dec)}</td>
             <td class="text-center">${ultimo(f.rr)}</td>
             <td class="text-center">${f.rl ? f.rl.n : 0} / ${f.rr ? f.rr.n : 0}${sl ? `<br><span style="color:var(--text-muted); font-size:11px;">${sl}</span>` : ""}</td>
           </tr>`;
@@ -4286,6 +4620,624 @@
           return fila;
         }).join("")).join("");
       }).join("");
+    }
+
+    /* =========================================================================
+       14C. KPI DE CONTROL OPERACIONAL Y DATA KPI (2.18)
+       Fórmulas de «Ejemplos Prácticos: KPIs de Control Operacional (30 Días)».
+       Cada tarjeta muestra su aguja; al elegirla se ven los datos, el cálculo, el
+       estado y el detalle, por mes, YTD o en total. Lo que no está en los POV se
+       ingresa en Data KPI y se guarda en _OPS_CONFIG/kpi_datos.json (solo lo usa
+       este dashboard):
+         { planta: { INI: { contrato: "FT" | "PT" | "NC" } }, picRequeridos: { FLOTA: n },
+           umbrales: { KPI: { verde, rojo, tope } }, temporadas: { "AAAA-MM": "ALTA" | "BAJA" },
+           metas: { "AAAA-MM": horas de airtime }, reten: { "AAAA-MM": { turnos, volaron } },
+           aog: { "AAAA-MM": horas } }
+       No entra en computePilotStatus ni en validarAsignacion.
+       ========================================================================= */
+    const KPI_KEY = "aerocardal_ops_v1_kpi_datos";
+    const KPI_ARCHIVO = "kpi_datos.json";
+    const KPI_META_ANUAL_H = 3900;
+    const KPI_FLOTAS = ["G-150", "D-228", "PC-12", "L-410", "PC-24", "A109"];
+    const KPI_ESTADOS = {
+      verde: ["META (VERDE)", "st-ok"], amarillo: ["PREVENTIVA (AMARILLO)", "st-warn"], rojo: ["CRÍTICA (ROJO)", "st-alert"],
+      base: ["LÍNEA BASE", "st-psv"], sinUmbral: ["SIN UMBRAL", "st-na"], bajo: ["BAJO LA META", "st-na"], sobre: ["SOBRE LA META", "st-na"], noCritico: ["NO CRÍTICO", "st-na"],
+      falta: ["FALTAN DATOS", "st-na"], vacio: ["SIN REGISTROS", "st-na"], umbral: ["REVISAR UMBRAL", "st-na"]
+    };
+    const KPI_SIN_ACCION = "El documento no trae acción para este estado.";
+    // menos: menos es mejor (verde ≤, rojo >). Si no, más es mejor (verde ≥, rojo <).
+    // extremos: valores del borde izquierdo (peor) y derecho (mejor) del arco.
+    const KPI_LISTA = [
+      { n: 1, bloque: 1, nombre: "Cobertura de Mando PIC", calc: kpiCoberturaPic, un: "x", extremos: [0, 3] },
+      { n: 2, bloque: 1, nombre: "Saturación en Días de Máxima Demanda", calc: kpiSaturacion, un: "%", menos: true, extremos: [100, 0] },
+      { n: 3, bloque: 1, nombre: "Eficiencia Alerta (12h)", calc: kpiAlerta, un: "%", extremos: [0, 100] },
+      { n: 4, bloque: 1, nombre: "Tope Horario DAN 135", calc: kpiTopeHorario, un: " h", menos: true, extremos: [100, 0] },
+      { n: 5, bloque: 1, nombre: "Cumplimiento Descansos", calc: kpiCumplimientoDescansos, un: "%", extremos: [0, 100] },
+      { n: 6, bloque: 2, nombre: "Cumplimiento Horas Presupuesto Flota", calc: kpiPresupuesto, un: "%", extremos: [0, 120] },
+      { n: 7, bloque: 2, nombre: "Eficiencia del PSV", calc: kpiEficienciaPsv, un: "%", extremos: [0, 100] },
+      { n: 8, bloque: 2, nombre: "Productividad Horaria por Piloto FT", calc: kpiProductividad, un: " h", extremos: [0, 70] },
+      { n: 9, bloque: 2, nombre: "Horas Perdidas por AOG / Mantenimiento", calc: kpiAog, un: "%", menos: true, extremos: [20, 0] }
+    ];
+    // Umbrales del documento. Los que no trae quedan sin definir hasta que se ingresen en Data KPI.
+    const KPI_UMBRALES = {
+      "1": { verde: 1.3 }, "2": { verde: 80, rojo: 92 }, "3": { rojo: 45 }, "4": { verde: 80, rojo: 90 }, "5": { verde: 100 },
+      "6": { verde: 95 }, "7": {}, "8A": { verde: 46, rojo: 38, tope: 55 }, "8B": {}, "9": { verde: 3, rojo: 8 }
+    };
+
+    let kpiElegido = 1;
+    let kpiVista = "mes";        // mes | ytd | total
+    let kpiMesElegido = null;    // null: el mes de la fecha evaluada
+    let dataKpiAnioElegido = null;
+    let dataKpiClave = "";       // año de los campos en pantalla: no se rehacen mientras se escribe
+    let kpiSoloCalculos = false;
+
+    function getKpiDatos() {
+      const s = _objSeg(cachedParse(KPI_KEY, {}));
+      ["planta", "picRequeridos", "umbrales", "temporadas", "metas", "reten", "aog"].forEach(k => { s[k] = _objSeg(s[k]); });
+      return s;
+    }
+    function kpiNum(x, dec = 1) { return x.toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+    function kpiCorto(x) { return x.toLocaleString("es-CL", { maximumFractionDigits: 1 }); }
+    function kpiHoras(min) { return kpiNum(min / 60); }
+    // Un dato en cero vale; uno que no se ha ingresado queda en null.
+    function kpiDato(v) { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; }
+    function kpiMesActual() { return msToLocalISODate(getEvalTimestampMs()).slice(0, 7); }
+    function kpiMes() { return kpiMesElegido || kpiMesActual(); }
+    function kpiMesTexto(mes) { return `${MESES_ES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`; }
+    function kpiFecha(iso) { return iso.split("-").reverse().join("/"); }
+
+    function kpiMesesEntre(a, b) {
+      const out = [];
+      let [y, m] = a.split("-").map(Number);
+      for (let g = 0; g < 600; g++) {
+        const x = `${y}-${_pad2(m)}`;
+        if (x > b) break;
+        out.push(x);
+        if (++m > 12) { m = 1; y++; }
+      }
+      return out;
+    }
+
+    // En YTD las flechas pasan de año; en Totales no hay nada que mover.
+    function moverMesKpi(delta) {
+      if (!delta) kpiMesElegido = null;
+      else {
+        const [y, m] = kpiMes().split("-").map(Number);
+        const d = new Date(Date.UTC(y, m - 1 + delta * (kpiVista === "ytd" ? 12 : 1), 1));
+        kpiMesElegido = `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}`;
+      }
+      renderDashboard();
+    }
+    function elegirVistaKpi(v) { kpiVista = v; renderDashboard(); }
+    function elegirKpi(n) { kpiElegido = n; renderDashboard(); }
+    function irADataKpi() { switchModuleTab("TAB_DATAKPI", document.querySelector('.mod-tab[data-tab="TAB_DATAKPI"]')); }
+
+    function kpiTemporada(mes) { const t = getKpiDatos().temporadas; return mes in t ? t[mes] : (mes.endsWith("-01") ? "ALTA" : ""); }
+
+    // Umbral vigente: lo ingresado en Data KPI o, si no se ha tocado, lo del documento. null = sin definir.
+    function kpiUmbral(clave) {
+      const s = _objSeg(getKpiDatos().umbrales[clave]), d = KPI_UMBRALES[clave];
+      const v = c => kpiDato(c in s ? s[c] : d[c]);
+      return { verde: v("verde"), rojo: v("rojo"), tope: v("tope") };
+    }
+
+    // El umbral del KPI 8 depende de la temporada: en varios meses, el promedio de los de cada mes.
+    function kpiUmbralDe(k, cx) {
+      if (k.n !== 8) return kpiUmbral(String(k.n));
+      const r = { verde: null, rojo: null, tope: null };
+      const us = cx.meses.map(m => { const t = kpiTemporada(m); return t ? kpiUmbral(t === "ALTA" ? "8A" : "8B") : r; });
+      Object.keys(r).forEach(c => { if (us.length && us.every(u => u[c] !== null)) r[c] = us.reduce((s, u) => s + u[c], 0) / us.length; });
+      return r;
+    }
+
+    function kpiEstado(k, u, v) {
+      const g = u.verde, r = u.rojo, sg = k.menos ? -1 : 1;
+      if (g === null && r === null) return k.n === 7 ? "base" : "sinUmbral";   // el documento deja el KPI 7 como línea base
+      if (g !== null && r !== null && (g - r) * sg < 0) return "umbral";
+      if (g !== null && (v - g) * sg >= 0) return u.tope !== null && v > u.tope ? "sobre" : "verde";
+      if (r !== null && (v - r) * sg < 0) return "rojo";
+      if (g !== null && r !== null) return "amarillo";
+      return g !== null ? "bajo" : "noCritico";
+    }
+
+    // Posición de la aguja: 0 es el borde izquierdo (peor) y 1 el derecho (mejor). Cada color ocupa un tercio.
+    function kpiPosicion(k, u, v) {
+      const [peor, mejor] = k.extremos, g = u.verde, r = u.rojo;
+      const e = kpiEstado(k, u, v);
+      const [desde, hasta, a, b] = ["base", "sinUmbral", "umbral"].includes(e) ? [0, 1, peor, mejor]
+        : e === "verde" || e === "sobre" ? [2 / 3, 1, g, mejor]
+        : e === "rojo" ? [0, 1 / 3, peor, r]
+        : e === "amarillo" ? [1 / 3, 2 / 3, r, g]
+        : e === "bajo" ? [0, 2 / 3, peor, g] : [1 / 3, 1, r, mejor];
+      // El tramo sin ancho (100% como verde en el KPI 5) deja la aguja al centro de su color.
+      const t = (b - a) * (k.menos ? -1 : 1) > 0 ? (v - a) / (b - a) : 0.5;
+      return Math.min(0.98, Math.max(0.02, desde + Math.min(0.98, Math.max(0.02, t)) * (hasta - desde)));
+    }
+
+    function kpiTextoUmbral(k, u) {
+      const f = x => kpiCorto(x) + k.un, p = [];
+      if (u.verde !== null) p.push(`Verde ${k.menos ? "≤" : "≥"} ${f(u.verde)}${u.tope !== null ? ` y hasta ${f(u.tope)}` : ""}`);
+      if (u.rojo !== null) p.push(`rojo ${k.menos ? ">" : "<"} ${f(u.rojo)}`);
+      if (u.verde !== null && u.rojo !== null) p.push("amarillo entre ambos");
+      const falta = [u.verde === null ? "verde" : "", u.rojo === null ? "rojo" : ""].filter(Boolean);
+      const t = p.join(", ");
+      return `${t ? t[0].toUpperCase() + t.slice(1) + "." : ""}${falta.length ? ` Sin umbral de ${falta.join(" ni de ")}: se ingresa en Data KPI${k.n === 8 ? ", con la temporada de cada mes" : ""}.` : ""}`.trim();
+    }
+
+    // Estilo A (zonas): tres franjas que cambian de color en el umbral. Lo que no tiene umbral queda gris.
+    function kpiAguja(k, r, u) {
+      const cx = 100, cy = 92, R = 74;
+      const pt = (rad, a) => `${(cx - rad * Math.cos(a * Math.PI)).toFixed(2)} ${(cy - rad * Math.sin(a * Math.PI)).toFixed(2)}`;
+      const arco = (a, b, color) => `<path d="M${pt(R, a)}A${R} ${R} 0 0 1 ${pt(R, b)}" fill="none" stroke="${color}" stroke-width="20"/>`;
+      const gris = "var(--border-light)", malo = u.verde !== null && u.rojo !== null && kpiEstado(k, u, 0) === "umbral";
+      const zonas = [u.rojo !== null ? "var(--err)" : gris, u.rojo !== null && u.verde !== null ? "#F5A524" : gris, u.verde !== null ? "var(--ok)" : gris];
+      const borde = [u.rojo !== null, u.verde !== null];
+      const g = 0.008;
+      const arcos = malo ? arco(0, 1, gris) : zonas.map((c, i) => arco(i / 3 + (i && borde[i - 1] ? g : 0), (i + 1) / 3 - (i < 2 && borde[i] ? g : 0), c)).join("");
+      const texto = (i, v) => { const [x, y] = pt(R + 18, i / 3).split(" "); return `<text x="${x}" y="${y}" text-anchor="${i === 1 ? "end" : "start"}" font-size="13" font-weight="700" fill="var(--text-muted)">${kpiCorto(v)}${k.un}</text>`; };
+      const etiquetas = malo ? "" : (u.rojo !== null ? texto(1, u.rojo) : "") + (u.verde !== null ? texto(2, u.verde) : "");
+      const aguja = typeof r.v !== "number" ? "" : `<g transform="rotate(${(kpiPosicion(k, u, r.v) * 180 - 90).toFixed(1)} ${cx} ${cy})"><path d="M${cx - 4.5} ${cy}L${cx} ${cy - 70}L${cx + 4.5} ${cy}Z" fill="var(--texto-fuerte)"/></g>`;
+      return `<svg viewBox="0 0 200 104" role="img" aria-label="${esc(`${k.nombre}: ${r.valor}. ${KPI_ESTADOS[r.estado][0]}`)}">${arcos}${etiquetas}${aguja}<circle cx="${cx}" cy="${cy}" r="8" fill="var(--texto-fuerte)"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--bg-card)"/></svg>`;
+    }
+
+    function kpiPlanta() {
+      const planta = getKpiDatos().planta;
+      const r = { ft: [], pt: [], sin: [] };
+      [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).forEach(p => {
+        const c = _objSeg(planta[p.ini]).contrato;
+        if (c === "FT") r.ft.push(p); else if (c === "PT") r.pt.push(p); else if (c !== "NC") r.sin.push(p);
+      });
+      return r;
+    }
+    function kpiFaltaPlanta(pl) { return `Falta indicar el contrato (FT / PT) de ${pl.sin.length} piloto(s): ${pl.sin.map(p => p.ini).join(", ")}. Se ingresa en Data KPI.`; }
+
+    // Vuelos hechos hasta la fecha evaluada, por POV y día: airtime (OFF a ON) de sus tramos y si el EFB
+    // tiene alguna hora real. Un tramo cuyo POV no está entre los vuelos cargados queda con f = null.
+    function kpiVuelosReales(evalMs) {
+      const porDia = new Map(), primero = new Map(), acc = new Map();
+      const hoy = msToLocalISODate(evalMs);
+      const agregar = (k, f, pov, dia, material) => { if (!acc.has(k)) acc.set(k, { f, pov, dia, material: material || "SIN MATERIAL", bloque: 0, air: f ? tramosConAirtime(f).reduce((s, x) => s + x.airMin, 0) : 0 }); return acc.get(k); };
+      getFlights().forEach(f => {
+        if (isNaN(f.startMs) || isNaN(f.endMs)) return;
+        const pov = String(f.pov);
+        porDia.set(`${pov}|${f.date}`, f);
+        if (!primero.has(pov) || f.startMs < primero.get(pov).startMs) primero.set(pov, f);
+        if (f.startMs <= evalMs) agregar(f.id, f, pov, msToLocalISODate(f.startMs), normalizeMaterialCode(f.material, f.aircraft));
+      });
+      getTramosEfb().forEach(t => {
+        if (!(t.blockMin > 0) || !t.fecha) return;
+        const pov = String(t.pov), fecha = normalizeDateToISO(t.fecha);
+        const f = porDia.get(`${pov}|${fecha}`) || primero.get(pov) || null;
+        if (f ? f.startMs > evalMs : fecha > hoy) return;
+        agregar(f ? f.id : `${pov}|${fecha}`, f, pov, fecha, t.material).bloque += t.blockMin;
+      });
+      return [...acc.values()].filter(v => v.air > 0 || v.bloque > 0);
+    }
+
+    function kpiFalta(texto) { return { valor: "—", estado: "falta", datos: esc(texto), calculo: "—" }; }
+
+    // 1. PIC FT vigentes en cada flota ÷ PIC requeridos en un día normal. A la fecha evaluada.
+    function kpiCoberturaPic(cx) {
+      const pl = kpiPlanta(), d = getKpiDatos();
+      if (pl.sin.length) return kpiFalta(kpiFaltaPlanta(pl));
+      const filas = KPI_FLOTAS.map(m => {
+        const si = [], no = [];
+        pl.ft.filter(p => isPilotPicForMaterial(p, m)).forEach(p => {
+          const st = cx.evaluados.find(e => e.pilot.ini === p.ini);
+          const habs = p.hab.filter(h => m === "A109" ? h.startsWith("A109") : h === m);
+          const act = getActivities().find(a => a.pilotIni === p.ini && cx.evalMs >= a.startMs && cx.evalMs < a.endMs && /Licencia|Permiso/.test(a.type));
+          const motivo = st.quals.hasGlobalHardBlock || habs.every(h => st.quals.expiredTypeRatingMaterials.includes(h)) ? "habilitación vencida o pendiente"
+            : habs.every(h => st.recent90d.redMaterials.includes(h)) ? "90 días incompleto"
+            : act ? (act.type.includes("Permiso") ? "con permiso" : "licencia o vacaciones") : "";
+          if (motivo) no.push(`${p.ini} (${motivo})`); else si.push(p.ini);
+        });
+        const req = kpiDato(d.picRequeridos[m]);
+        return { m, si, no, req, x: req ? si.length / req : null };
+      });
+      const conReq = filas.filter(f => f.x !== null).sort((a, b) => a.x - b.x);
+      const pill = f => f.x === null ? kpiPill("falta") : kpiPill(cx.estado(1, f.x));
+      const tabla = `<table><thead><tr><th>FLOTA</th><th>PIC FT DISPONIBLES</th><th>REQUERIDOS</th><th>COBERTURA</th><th>ESTADO</th><th>CUENTAN</th><th>NO CUENTAN HOY</th></tr></thead><tbody>${filas.map(f => `
+        <tr><td><span class="mat-tag">${f.m === "A109" ? "A109S/SP" : f.m}</span></td><td class="text-center"><strong>${f.si.length}</strong></td><td class="text-center">${f.req === null ? "—" : kpiNum(f.req, 0)}</td>
+          <td class="text-center"><strong>${f.x === null ? "—" : kpiNum(f.x) + "x"}</strong></td><td>${pill(f)}</td><td>${esc(f.si.join(", ")) || "—"}</td><td style="color:var(--text-muted);">${esc(f.no.join(", ")) || "—"}</td></tr>`).join("")}</tbody></table>`;
+      if (!conReq.length) return { ...kpiFalta("Falta indicar cuántos PIC se requieren en un día normal en cada flota. Se ingresa en Data KPI."), tabla };
+      const f = conReq[0];
+      return {
+        valor: `${kpiNum(f.x)}x`, v: f.x, sub: `Flota más justa: ${f.m === "A109" ? "A109S/SP" : f.m}`,
+        datos: `${f.si.length} PIC FT disponibles en ${f.m} (la flota con menor cobertura) y ${kpiNum(f.req, 0)} requeridos en un día normal. Al ${esc(formatCltDateTime(cx.evalMs))}; no depende del período elegido.`,
+        calculo: `${f.si.length} PIC disponibles ÷ ${kpiNum(f.req, 0)} PIC requeridos = <strong>${kpiNum(f.x)}x</strong>`,
+        acciones: { verde: "Respaldo suficiente sin necesidad de activar al piloto Part-Time." },
+        tabla
+      };
+    }
+
+    // 2. Día del período con mayor saturación: pilotos FT con vuelo ÷ pilotos FT disponibles ese día.
+    function kpiSaturacion(cx) {
+      const pl = kpiPlanta();
+      if (pl.sin.length) return kpiFalta(kpiFaltaPlanta(pl));
+      const porDia = new Map();
+      getFlights().forEach(f => {
+        if (isNaN(f.startMs) || !Array.isArray(f.crew)) return;
+        const dia = msToLocalISODate(f.startMs);
+        if (!cx.en(dia)) return;
+        if (!porDia.has(dia)) porDia.set(dia, { dia, inis: new Set(), povs: new Set() });
+        f.crew.forEach(c => porDia.get(dia).inis.add(String(c).toUpperCase()));
+        porDia.get(dia).povs.add(String(f.pov));
+      });
+      const libres = getDiasLibresStore();
+      const acts = getActivities().filter(a => !a.partTime && !isNaN(a.startMs) && !String(a.type).includes("Externo"));
+      const dias = [...porDia.values()].map(x => {
+        const vuela = p => x.inis.has(p.ini.toUpperCase());
+        const ini = inicioDiaMs(x.dia), fin = inicioDiaMs(addDaysToISODate(x.dia, 1));
+        const ausente = p => !vuela(p) && (esDiaLibre(libres, p.ini, x.dia) || acts.some(a => a.pilotIni === p.ini && a.startMs < fin && a.endMs > ini));
+        const fuera = pl.ft.filter(ausente);
+        const vuelan = pl.ft.filter(vuela);
+        const disp = pl.ft.length - fuera.length;
+        return { ...x, vuelan, fuera, disp, pt: pl.pt.filter(vuela), pct: disp ? vuelan.length / disp * 100 : 0 };
+      }).filter(x => x.vuelan.length > 0).sort((a, b) => b.pct - a.pct || b.vuelan.length - a.vuelan.length || a.dia.localeCompare(b.dia));
+      if (!dias.length) return { valor: "—", estado: "vacio", datos: `Sin vuelos de pilotos FT en ${cx.texto}.`, calculo: "—" };
+      const d = dias[0], reserva = d.disp - d.vuelan.length;
+      return {
+        valor: `${kpiNum(d.pct)}%`, v: d.pct, sub: `Día pico: ${kpiFecha(d.dia)}`,
+        datos: `Día pico: ${kpiFecha(d.dia)}, con ${d.povs.size} POV. ${d.vuelan.length} pilotos FT con vuelo y ${d.disp} disponibles (${pl.ft.length} FT menos ${d.fuera.length} con día libre, licencia, permiso, curso o simulador).${d.pt.length ? ` Además volaron ${d.pt.length} PT.` : ""}`,
+        calculo: `(${d.vuelan.length} pilotos volando ÷ ${d.disp} pilotos disponibles) × 100 = <strong>${kpiNum(d.pct)}%</strong>`,
+        acciones: { amarillo: `Quedan ${reserva} pilotos FT en reserva; monitorear de cerca para evitar activar refuerzos PT.`, otro: `Quedan ${reserva} pilotos FT en reserva. ${KPI_SIN_ACCION}` },
+        tituloTabla: `DÍAS DE MAYOR SATURACIÓN (${Math.min(10, dias.length)} DE ${dias.length} CON VUELOS)`,
+        tabla: `<table><thead><tr><th>DÍA</th><th>SATURACIÓN</th><th>ESTADO</th><th>FT VOLANDO</th><th>FT DISPONIBLES</th><th>PT VOLANDO</th><th>POV</th></tr></thead><tbody>${dias.slice(0, 10).map(x => `
+          <tr><td><strong>${kpiFecha(x.dia)}</strong></td><td class="text-center"><strong>${kpiNum(x.pct)}%</strong></td><td>${kpiPill(cx.estado(2, x.pct))}</td><td>${x.vuelan.length} <span style="color:var(--text-muted);">(${esc(x.vuelan.map(p => p.ini).join(", "))})</span></td><td class="text-center">${x.disp}</td><td class="text-center">${x.pt.length || "—"}</td><td>${esc([...x.povs].join(", "))}</td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    // 3. Turnos de retén que terminaron volando ÷ turnos de retén programados. Los dos se ingresan en Data KPI.
+    function kpiAlerta(cx) {
+      const reten = getKpiDatos().reten;
+      const filas = cx.meses.map(m => { const r = _objSeg(reten[m]); return { m, t: kpiDato(r.turnos), v: kpiDato(r.volaron) }; }).filter(x => x.t && x.v !== null);
+      if (!filas.length) return kpiFalta(`Faltan los turnos de retén ${cx.deTexto}. Se ingresan en Data KPI.`);
+      const mal = filas.find(x => x.v > x.t);
+      if (mal) return kpiFalta(`En ${kpiMesTexto(mal.m)} los turnos que volaron (${mal.v}) no pueden ser más que los programados (${mal.t}).`);
+      const turnos = filas.reduce((s, x) => s + x.t, 0), volaron = filas.reduce((s, x) => s + x.v, 0), pct = volaron / turnos * 100;
+      return {
+        valor: `${kpiNum(pct)}%`, v: pct, sub: `${volaron} de ${turnos} turnos`,
+        datos: `${turnos} turnos de retén (alerta 12h) programados en ${cx.texto}; ${volaron} terminaron volando.${cx.aviso(filas.map(x => x.m))}`,
+        calculo: `(${volaron} turnos que vuelan ÷ ${turnos} turnos alerta) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        acciones: { rojo: "Quema de ciclos en tierra. Sugerir a Ventas unificar ventanas horarias con clientes para evitar turnos dobles AM+PM." },
+        tabla: filas.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>TURNOS DE RETÉN</th><th>VOLARON</th><th>EFICIENCIA</th></tr></thead><tbody>${filas.map(x => `
+          <tr><td><strong>${kpiMesTexto(x.m)}</strong></td><td class="text-center">${x.t}</td><td class="text-center">${x.v}</td><td class="text-center"><strong>${kpiNum(x.v / x.t * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    // 4. Horas de cada piloto en un mes: las del acumulado MES de la tabla principal (bloque) más las programadas
+    // que faltan. El tope es mensual: en YTD y Totales cada piloto queda con su mes más cargado.
+    function kpiTopeHorario(cx) {
+      const filas = PILOTOS_DB.map(p => {
+        const iniU = p.ini.toUpperCase(), porMes = new Map();
+        const sumar = (ms, min) => {
+          const m = msToLocalISODate(ms).slice(0, 7);
+          if (!cx.en(m)) return;
+          if (!porMes.has(m)) porMes.set(m, { m, voladas: 0, proyectadas: 0 });
+          porMes.get(m)[ms <= cx.evalMs ? "voladas" : "proyectadas"] += min;
+        };
+        getFlights().forEach(f => { if (!isNaN(f.startMs) && Array.isArray(f.crew) && f.crew.some(c => String(c).toUpperCase() === iniU)) sumar(f.startMs, f.blockMin); });
+        getActivities().forEach(a => { if (a.extFlightMin > 0 && a.pilotIni && a.pilotIni.toUpperCase() === iniU) sumar(a.startMs, a.extFlightMin); });
+        const max = [...porMes.values()].map(x => ({ ...x, h: (x.voladas + x.proyectadas) / 60 })).sort((a, b) => b.h - a.h)[0];
+        return max && max.h > 0 ? { p, ...max } : null;
+      }).filter(Boolean).sort((a, b) => b.h - a.h);
+      if (!filas.length) return { valor: "—", estado: "vacio", datos: `Sin horas voladas ni programadas en ${cx.texto}.`, calculo: "—" };
+      const f = filas[0], n = e => filas.filter(x => cx.estado(4, x.h) === e).length, varios = cx.vista !== "mes";
+      return {
+        valor: `${kpiNum(f.h)} h`, v: f.h, sub: `Más alto: ${f.p.ini}${varios ? ` · ${kpiMesTexto(f.m)}` : ""}`,
+        datos: `${esc(f.p.displayName)} es quien suma más en un mes${varios ? `: ${kpiMesTexto(f.m)}` : ""}, con ${kpiHoras(f.voladas)} h voladas y ${kpiHoras(f.proyectadas)} h programadas por volar. En la flota: ${n("rojo")} en rojo, ${n("amarillo")} en amarillo y ${n("verde")} en verde. Horas de bloque; límite legal: 100 h.`,
+        calculo: `${kpiHoras(f.voladas)} h voladas + ${kpiHoras(f.proyectadas)} h proyectadas = <strong>${kpiNum(f.h)} h/mes</strong>`,
+        acciones: { amarillo: "Zona de precaución; vigilar programación para evitar bloqueo legal antes del cierre." },
+        tituloTabla: varios ? "MES MÁS CARGADO DE CADA PILOTO" : "",
+        tabla: `<table><thead><tr><th>PILOTO</th>${varios ? "<th>MES</th>" : ""}<th>VOLADAS</th><th>PROYECTADAS</th><th>TOTAL MES</th><th>ESTADO</th><th>DISPONIBLES HASTA 100 H</th></tr></thead><tbody>${filas.map(x => `
+          <tr><td><strong>${esc(x.p.displayName)}</strong></td>${varios ? `<td>${kpiMesTexto(x.m)}</td>` : ""}<td class="text-center">${kpiHoras(x.voladas)}</td><td class="text-center">${kpiHoras(x.proyectadas)}</td><td class="text-center"><strong>${kpiNum(x.h)}</strong></td><td>${kpiPill(cx.estado(4, x.h))}</td><td class="text-center">${kpiNum(Math.max(0, DAN135.MAX_MONTH_MIN / 60 - x.h))}</td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    // 5. Descanso cumplido ÷ descanso requerido (tabla DAN 135 del motor común) después de cada PSV volado que
+    // terminó en el período. Del tiempo entre servicios se restan los 60 min de traslado. Dos POV que parten el mismo
+    // día, sin descanso suficiente entre ellos, son un solo PSV. No entran los descansos que aún están corriendo.
+    function kpiCumplimientoDescansos(cx) {
+      const volados = new Set(cx.reales.filter(v => v.f).map(v => v.f.id));
+      // Un vuelo que el piloto ya abrió en el EFB y aún no termina corta el descanso anterior, pero no genera uno nuevo.
+      const servidos = getFlights().filter(f => !isNaN(f.startMs) && !isNaN(f.endMs) && f.startMs <= cx.evalMs && (volados.has(f.id) || f.hasEfbData || f.isClosed)).sort((a, b) => a.startMs - b.startMs);
+      const incumplidos = [];
+      let req = 0, cumplido = 0, n = 0;
+      PILOTOS_DB.forEach(p => {
+        const iniU = p.ini.toUpperCase();
+        const psvs = [];
+        const descanso = x => calcRequiredRestBreakdown(Math.round((x.fin - x.ini) / 60000), x.base, x.ruta);
+        servidos.filter(f => Array.isArray(f.crew) && f.crew.some(c => String(c).toUpperCase() === iniU)).forEach(f => {
+          const u = psvs[psvs.length - 1];
+          if (u && (f.startMs <= u.fin || (msToLocalISODate(f.startMs) === msToLocalISODate(u.ini) && f.startMs - u.fin < descanso(u).totalUnavailableMin * 60000))) {
+            if (f.endMs >= u.fin) { u.fin = f.endMs; u.base = f.baseType; }
+            u.ruta += `-${f.route}`; u.povs.push(f.pov); u.volado = u.volado || volados.has(f.id);
+          } else psvs.push({ ini: f.startMs, fin: f.endMs, base: f.baseType, ruta: String(f.route || ""), povs: [f.pov], volado: volados.has(f.id) });
+        });
+        const servicios = getActivities().filter(a => a.pilotIni && a.pilotIni.toUpperCase() === iniU && isServiceActivityType(a.type) && !a.partTime);
+        psvs.forEach((x, i) => {
+          if (!x.volado || x.fin > cx.evalMs || !cx.en(msToLocalISODate(x.fin))) return;
+          const sig = [];
+          if (psvs[i + 1]) sig.push({ ms: psvs[i + 1].ini, txt: `POV ${psvs[i + 1].povs[0]}` });
+          servicios.forEach(a => { if (a.startMs >= x.fin && a.startMs <= cx.evalMs) sig.push({ ms: a.startMs, txt: a.type }); });
+          sig.sort((a, b) => a.ms - b.ms);
+          const r = descanso(x), hasta = sig.length ? sig[0].ms : cx.evalMs;
+          const real = Math.max(0, Math.round((hasta - x.fin) / 60000) - r.transferToRestMin - r.transferFromRestMin);
+          if (!sig.length && real < r.regRestMin) return;
+          n++; req += r.regRestMin; cumplido += Math.min(real, r.regRestMin);
+          if (real < r.regRestMin) incumplidos.push({ p, x, r, real, sig: sig[0] });
+        });
+      });
+      if (!n) return { valor: "—", estado: "vacio", datos: `Sin descansos terminados en ${cx.texto}.`, calculo: "—" };
+      // Con un solo minuto pendiente no se muestra 100%.
+      const pct = incumplidos.length ? Math.min(99.9, cumplido / req * 100) : 100;
+      incumplidos.sort((a, b) => a.x.fin - b.x.fin);
+      return {
+        valor: `${kpiNum(pct)}%`, v: pct, sub: incumplidos.length ? `${incumplidos.length} incompleto(s) de ${n}` : `${n} descansos`,
+        datos: `${n} descansos después de un PSV volado en ${cx.texto}: correspondían ${kpiHoras(req)} h de descanso reglamentario y se cumplieron ${kpiHoras(cumplido)} h.`,
+        calculo: `(${kpiHoras(cumplido)} h descanso real ÷ ${kpiHoras(req)} h descanso requerido) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        acciones: incumplidos.length ? {} : { verde: "Cumplimiento íntegro sin fatiga acumulada pendiente de compensación." },
+        tituloTabla: "DESCANSOS INCOMPLETOS",
+        tabla: !incumplidos.length ? "" : `<table><thead><tr><th>PILOTO</th><th>POV</th><th>FIN DEL PSV</th><th>SIGUIENTE SERVICIO</th><th>REQUERIDO</th><th>REAL (SIN TRASLADOS)</th><th>FALTÓ</th></tr></thead><tbody>${incumplidos.map(z => `
+          <tr><td><strong>${esc(z.p.displayName)}</strong></td><td>${esc(z.x.povs.join(" + "))}</td><td>${esc(formatCltDateTime(z.x.fin))}</td><td>${esc(formatCltDateTime(z.sig.ms))} · ${esc(z.sig.txt)}</td><td class="text-center">${formatHHMM(z.r.regRestMin)}</td><td class="text-center">${formatHHMM(z.real)}</td><td class="text-center"><strong style="color:var(--err);">${formatHHMM(z.r.regRestMin - z.real)}</strong></td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    function kpiPorMaterial(lista) {
+      const g = new Map();
+      lista.forEach(v => {
+        const m = v.material.startsWith("A109") ? "A109S/SP" : v.material;
+        if (!g.has(m)) g.set(m, { m, povs: new Set(), air: 0, psv: 0 });
+        const r = g.get(m); r.povs.add(v.pov); r.air += v.air; r.psv += v.f ? v.f.psvMin : 0;
+      });
+      return [...g.values()].sort((a, b) => b.air - a.air);
+    }
+    function kpiSinAirtime(lista) { const n = new Set(lista.filter(v => !v.air).map(v => v.pov)).size; return n ? ` ${n} POV sin horas OFF / ON en el EFB no suman.` : ""; }
+
+    // 6. Airtime de la flota ÷ meta. Del mes en curso cuenta la parte de la meta de los días transcurridos.
+    // En YTD y Totales entran solo los meses con meta, en las horas y en la meta.
+    function kpiPresupuesto(cx) {
+      const metas = getKpiDatos().metas;
+      const filas = cx.meses.map(m => {
+        const meta = kpiDato(metas[m]);
+        return { m, meta, aLaFecha: meta ? meta * cx.fraccion(m) : 0, air: cx.delPeriodo.filter(v => v.dia.slice(0, 7) === m).reduce((s, v) => s + v.air, 0) / 60 };
+      });
+      const con = filas.filter(x => x.aLaFecha > 0), total = cx.delPeriodo.reduce((s, v) => s + v.air, 0);
+      const sinAir = kpiSinAirtime(cx.delPeriodo);
+      const porMat = !total ? "" : `<table><thead><tr><th>MATERIAL</th><th>POV</th><th>AIRTIME</th><th>% DE LAS HORAS</th></tr></thead><tbody>${kpiPorMaterial(cx.delPeriodo).map(r => `
+          <tr><td><span class="mat-tag">${esc(r.m)}</span></td><td class="text-center">${r.povs.size}</td><td class="text-center"><strong>${kpiHoras(r.air)}</strong></td><td class="text-center">${kpiNum(r.air / total * 100)}%</td></tr>`).join("")}</tbody></table>`;
+      if (!con.length && filas.some(x => x.meta)) return { valor: "—", estado: "vacio", datos: `${cx.texto} todavía no empieza. Meta: ${kpiNum(filas.reduce((s, x) => s + (x.meta || 0), 0), 0)} h de airtime.`, calculo: "—" };
+      if (!con.length) return { ...kpiFalta(`Falta la meta ${cx.deTexto}. La flota lleva ${kpiHoras(total)} h de airtime.${sinAir} La meta se ingresa en Data KPI.`), tabla: porMat };
+      const air = con.reduce((s, x) => s + x.air, 0), meta = con.reduce((s, x) => s + x.aLaFecha, 0), completa = con.reduce((s, x) => s + x.meta, 0), pct = air / meta * 100;
+      const enCurso = con.some(x => x.m === cx.mesHoy);
+      const porMes = con.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>AIRTIME</th><th>META</th><th>CUMPLIMIENTO</th></tr></thead><tbody>${con.map(x => `
+          <tr><td><strong>${kpiMesTexto(x.m)}</strong>${x.m === cx.mesHoy ? ` <span style="color:var(--text-muted);">(${cx.avance})</span>` : ""}</td><td class="text-center">${kpiNum(x.air)}</td><td class="text-center">${kpiNum(x.aLaFecha)}</td><td class="text-center"><strong>${kpiNum(x.air / x.aLaFecha * 100)}%</strong></td></tr>`).join("")}</tbody></table>`;
+      return {
+        valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiNum(air)} de ${kpiNum(meta, enCurso ? 1 : 0)} h${enCurso ? " a la fecha" : ""}`,
+        datos: `Meta ${cx.deTexto}: ${kpiNum(completa, 0)} h de airtime.${enCurso ? ` A la fecha corresponden ${kpiNum(meta)} h (${cx.avance} del mes en curso); sobre la meta completa va en ${kpiNum(air / completa * 100)}%.` : ""} Voladas: ${kpiNum(air)} h.${sinAir}${cx.aviso(con.map(x => x.m))}`,
+        calculo: `(${kpiNum(air)} h reales ÷ ${kpiNum(meta, enCurso ? 1 : 0)} h presupuesto) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        acciones: { verde: enCurso ? "Va cumpliendo el objetivo comercial a la fecha." : `Se cumple el objetivo comercial del ${cx.vista === "mes" ? "mes" : "período"}.` },
+        tituloTabla: porMes ? "MES A MES Y POR MATERIAL" : "", tabla: porMes + porMat
+      };
+    }
+
+    // 7. Airtime ÷ horas de PSV de los mismos vuelos (una vez por tripulación).
+    function kpiEficienciaPsv(cx) {
+      const con = cx.delPeriodo.filter(v => v.air > 0 && v.f.psvMin > 0);
+      if (!con.length) return { valor: "—", estado: "vacio", datos: `Sin vuelos con airtime del EFB en ${cx.texto}.`, calculo: "—" };
+      const air = con.reduce((s, v) => s + v.air, 0), psv = con.reduce((s, v) => s + v.f.psvMin, 0), pct = air / psv * 100;
+      return {
+        valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiHoras(air)} de ${kpiHoras(psv)} h`,
+        datos: `${kpiHoras(air)} h de airtime y ${kpiHoras(psv)} h de PSV (presentación, esperas en tierra y post-vuelo) en ${con.length} PSV ${cx.deTexto}. El PSV se cuenta una vez por tripulación.${kpiSinAirtime(cx.delPeriodo)}`,
+        calculo: `(${kpiHoras(air)} h de vuelo ÷ ${kpiHoras(psv)} h de PSV) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        acciones: { base: "Sirve como referencia para detectar esperas excesivas en tierra y optimizar tramos consecutivos." },
+        tabla: `<table><thead><tr><th>MATERIAL</th><th>AIRTIME</th><th>HORAS DE PSV</th><th>EFICIENCIA</th></tr></thead><tbody>${kpiPorMaterial(con).map(r => `
+          <tr><td><span class="mat-tag">${esc(r.m)}</span></td><td class="text-center">${kpiHoras(r.air)}</td><td class="text-center">${kpiHoras(r.psv)}</td><td class="text-center"><strong>${kpiNum(r.air / r.psv * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    // 8. Horas-piloto de airtime de los FT ÷ pilotos FT ÷ meses. Cada tripulante suma el airtime completo; el mes en
+    // curso vale la fracción de días transcurridos, así que el resultado siempre es horas por mes.
+    function kpiProductividad(cx) {
+      const pl = kpiPlanta();
+      if (pl.sin.length) return kpiFalta(kpiFaltaPlanta(pl));
+      if (!pl.ft.length) return kpiFalta("No hay ningún piloto marcado como FT en Data KPI.");
+      const de = p => cx.delPeriodo.reduce((s, v) => s + (v.f && Array.isArray(v.f.crew) && v.f.crew.some(c => String(c).toUpperCase() === p.ini.toUpperCase()) ? v.air : 0), 0);
+      const filas = [...pl.ft.map(p => ({ p, c: "FT", min: de(p) })), ...pl.pt.map(p => ({ p, c: "PT", min: de(p) }))].sort((a, b) => a.c.localeCompare(b.c) || b.min - a.min);
+      const suma = c => filas.filter(x => x.c === c).reduce((s, x) => s + x.min, 0);
+      const minFt = suma("FT"), minPt = suma("PT"), meses = cx.meses.reduce((s, m) => s + cx.fraccion(m), 0);
+      if (!minFt || !meses) return { valor: "—", estado: "vacio", datos: `Sin airtime de pilotos FT en ${cx.texto}.`, calculo: "—" };
+      const h = minFt / 60 / pl.ft.length / meses, entero = meses === 1, u = cx.umbral(8);
+      return {
+        valor: `${kpiNum(h)} h`, v: h, sub: entero ? "por piloto FT" : "por piloto FT al mes",
+        datos: `${kpiHoras(minFt)} horas-piloto de airtime en ${cx.texto} por ${pl.ft.length} pilotos FT.${entero ? "" : ` Período: ${kpiNum(meses, 2)} meses${cx.enCurso ? ` (el mes en curso cuenta por ${cx.avance})` : ""}.`} Los PT volaron ${kpiHoras(minPt)} horas-piloto, que no entran en el cálculo.${kpiSinAirtime(cx.delPeriodo)}`,
+        calculo: `${kpiHoras(minFt)} h-piloto ÷ ${pl.ft.length} pilotos FT${entero ? "" : ` ÷ ${kpiNum(meses, 2)} meses`} = <strong>${kpiNum(h)} h/piloto${entero ? "" : " al mes"}</strong>`,
+        acciones: { amarillo: `Por debajo de la meta verde (${u.verde === null ? "" : kpiCorto(u.verde)}${u.tope === null ? "" : `–${kpiCorto(u.tope)}`} h); suspender llamados PT para absorber carga con planta FT y ahorrar gasto variable.` },
+        tabla: `<table><thead><tr><th>PILOTO</th><th>CONTRATO</th><th>AIRTIME DEL PERÍODO</th></tr></thead><tbody>${filas.map(x => `
+          <tr><td><strong>${esc(x.p.displayName)}</strong></td><td>${x.c}</td><td class="text-center"><strong>${kpiHoras(x.min)}</strong></td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    // 9. Horas programadas que se perdieron por AOG ÷ meta de los mismos meses (completa, también la del mes en curso).
+    function kpiAog(cx) {
+      const d = getKpiDatos();
+      const filas = cx.meses.map(m => ({ m, meta: kpiDato(d.metas[m]), p: kpiDato(d.aog[m]) }));
+      const con = filas.filter(x => x.meta && x.p !== null);
+      if (!con.length) return kpiFalta(`${filas.some(x => x.meta) ? `Faltan las horas perdidas por AOG ${cx.deTexto} (0 si no hubo)` : `Falta la meta ${cx.deTexto}`}. Se ingresa en Data KPI.`);
+      const perdidas = con.reduce((s, x) => s + x.p, 0), meta = con.reduce((s, x) => s + x.meta, 0), pct = perdidas / meta * 100;
+      return {
+        valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiNum(perdidas)} de ${kpiNum(meta, 0)} h`,
+        datos: `${kpiNum(perdidas)} h de vuelo programadas perdidas por AOG en ${cx.texto}, frente a la meta de ${kpiNum(meta, 0)} h.${cx.aviso(con.map(x => x.m))}`,
+        calculo: `(${kpiNum(perdidas)} h perdidas ÷ ${kpiNum(meta, 0)} h meta) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        acciones: { amarillo: `Supera el ideal de ≤ ${kpiCorto(cx.umbral(9).verde ?? 0)}%; requiere revisión preventiva conjunta con Mantenimiento.` },
+        tabla: con.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>HORAS PERDIDAS</th><th>META</th><th>% PERDIDO</th></tr></thead><tbody>${con.map(x => `
+          <tr><td><strong>${kpiMesTexto(x.m)}</strong></td><td class="text-center">${kpiNum(x.p)}</td><td class="text-center">${kpiNum(x.meta, 0)}</td><td class="text-center"><strong>${kpiNum(x.p / x.meta * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
+      };
+    }
+
+    function kpiPill(estado) { const [t, c] = KPI_ESTADOS[estado]; return `<span class="status-pill ${c}">${t}</span>`; }
+
+    // Meses del período, qué parte de cada uno ha transcurrido y los vuelos hechos en él.
+    function kpiContexto(evaluados) {
+      const evalMs = getEvalTimestampMs(), hoy = msToLocalISODate(evalMs), mesHoy = hoy.slice(0, 7), mes = kpiMes();
+      const reales = kpiVuelosReales(evalMs);
+      const primero = reales.reduce((m, v) => (!m || v.dia.slice(0, 7) < m ? v.dia.slice(0, 7) : m), "") || mesHoy;
+      const anio = mes.slice(0, 4), dic = `${anio}-12`, ene = `${anio}-01`;
+      const meses = kpiVista === "mes" ? [mes]
+        : kpiVista === "ytd" ? kpiMesesEntre(ene < primero ? primero : ene, dic < mesHoy ? dic : mesHoy) : kpiMesesEntre(primero, mesHoy);
+      const diasMes = new Date(Date.UTC(Number(mesHoy.slice(0, 4)), Number(mesHoy.slice(5)), 0)).getUTCDate(), dia = Number(hoy.slice(8));
+      const conjunto = new Set(meses), tramo = !meses.length ? "" : meses.length === 1 ? kpiMesTexto(meses[0]) : `${kpiMesTexto(meses[0])} a ${kpiMesTexto(meses[meses.length - 1])}`;
+      const cx = {
+        evalMs, evaluados, reales, meses, mesHoy, vista: kpiVista, enCurso: conjunto.has(mesHoy),
+        texto: kpiVista === "mes" ? kpiMesTexto(mes) : kpiVista === "ytd" ? `el YTD ${anio}${tramo ? ` (${tramo})` : ""}` : `el total (${tramo})`,
+        deTexto: kpiVista === "mes" ? `de ${kpiMesTexto(mes)}` : kpiVista === "ytd" ? `del YTD ${anio}${tramo ? ` (${tramo})` : ""}` : `del total (${tramo})`,
+        etiqueta: kpiVista === "mes" ? kpiMesTexto(mes) : kpiVista === "ytd" ? `Año ${anio}` : `Desde ${kpiMesTexto(primero)}`,
+        en: iso => conjunto.has(iso.slice(0, 7)),
+        fraccion: m => m < mesHoy ? 1 : m > mesHoy ? 0 : dia / diasMes,
+        avance: `día ${dia} de ${diasMes}`,
+        delPeriodo: reales.filter(v => conjunto.has(v.dia.slice(0, 7))),
+        umbral: n => kpiUmbralDe(KPI_LISTA[n - 1], cx),
+        estado: (n, v) => kpiEstado(KPI_LISTA[n - 1], cx.umbral(n), v),
+        // En varios meses, dice cuáles quedaron fuera por no tener el dato en Data KPI.
+        aviso: con => { const fuera = meses.filter(m => !con.includes(m)); return fuera.length ? ` No entran por falta de datos en Data KPI: ${fuera.map(kpiMesTexto).join(", ")}.` : ""; }
+      };
+      return cx;
+    }
+
+    function renderKpiTab(evaluados) {
+      const cx = kpiContexto(evaluados);
+      document.getElementById("kpiMesLabel").textContent = cx.etiqueta;
+      document.querySelectorAll("#kpiVistas button").forEach(b => { const on = b.dataset.vista === kpiVista; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+      ["kpiAntes", "kpiDespues", "kpiHoy"].forEach(id => { document.getElementById(id).style.display = kpiVista === "total" ? "none" : ""; });
+      document.getElementById("kpiHoy").textContent = kpiVista === "ytd" ? "Año actual" : "Mes actual";
+
+      // 1. Tarjetas con su aguja. Se crean una vez y después solo se actualizan.
+      const resultados = new Map(KPI_LISTA.map(k => {
+        const r = k.calc(cx), u = cx.umbral(k.n);
+        if (!r.estado) r.estado = kpiEstado(k, u, r.v);
+        return [k.n, { ...r, u }];
+      }));
+      [1, 2].forEach(b => {
+        const caja = document.getElementById(`kpiBloque${b}`);
+        if (!caja.children.length) caja.innerHTML = KPI_LISTA.filter(k => k.bloque === b).map(k => `
+          <button type="button" class="kpi-card" id="kpiCard${k.n}" onclick="elegirKpi(${k.n})"><span class="kpi-title">${k.n}. ${esc(k.nombre)}</span><span class="kpi-aguja" data-g></span><span class="kpi-num" data-v></span><span class="kpi-sub" data-s></span><span data-p></span></button>`).join("");
+      });
+      KPI_LISTA.forEach(k => {
+        const el = document.getElementById(`kpiCard${k.n}`), r = resultados.get(k.n);
+        el.classList.toggle("active-filter", k.n === kpiElegido);
+        el.setAttribute("aria-pressed", k.n === kpiElegido ? "true" : "false");
+        el.querySelector("[data-g]").innerHTML = kpiAguja(k, r, r.u);
+        el.querySelector("[data-v]").textContent = r.valor;
+        el.querySelector("[data-s]").textContent = r.sub || "";
+        el.querySelector("[data-p]").innerHTML = kpiPill(r.estado);
+      });
+
+      // 2. El KPI elegido: datos, cálculo, estado y detalle.
+      const k = KPI_LISTA.find(x => x.n === kpiElegido), r = resultados.get(k.n);
+      const fila = (t, v) => `<div class="kpi-fila"><span>${t}</span><span>${v}</span></div>`;
+      const a = r.acciones || {}, accion = r.estado === "falta" || r.estado === "vacio" ? ""
+        : r.estado === "umbral" ? "El verde y el rojo están cruzados en Data KPI." : a[r.estado] || a.otro || KPI_SIN_ACCION;
+      document.getElementById("kpiResultado").innerHTML = `
+        <div class="kpi-ficha">
+          <h3>${k.n}. ${esc(k.nombre)}</h3>
+          ${fila("Datos del período:", r.datos)}
+          ${fila("Cálculo:", r.calculo)}
+          ${fila("Estado y acción:", `${kpiPill(r.estado)} ${accion}`)}
+          ${fila("Umbral:", `<span style="color:var(--text-muted);">${esc(kpiTextoUmbral(k, r.u))}</span>`)}
+          ${r.estado === "falta" || r.estado === "umbral" ? `<button class="btn btn-sm btn-blue" onclick="irADataKpi()">🗂️ Ir a Data KPI</button>` : ""}
+        </div>
+        ${r.tabla ? `<div class="section-label"><span>${r.tituloTabla || "DETALLE"}</span></div><div class="table-scroll" style="margin-bottom:16px;">${r.tabla}</div>` : ""}`;
+    }
+
+    /* --- Pestaña Data KPI: todo lo que se ingresa a mano para los KPI --- */
+    function moverAnioDataKpi(delta) { dataKpiAnioElegido = String(Number(dataKpiAnio()) + delta); renderDashboard(); }
+    function dataKpiAnio() { return dataKpiAnioElegido || kpiMesActual().slice(0, 4); }
+
+    function renderDataKpiTab() {
+      const anio = dataKpiAnio(), d = getKpiDatos(), caja = document.getElementById("dataKpiCampos");
+      const suma = grupo => MESES_ES.reduce((s, x, i) => s + (kpiDato(d[grupo][`${anio}-${_pad2(i + 1)}`]) || 0), 0);
+      const total = () => {
+        document.getElementById("dataKpiTotal").textContent = `${kpiCorto(suma("metas"))} h de las ${kpiNum(KPI_META_ANUAL_H, 0)} h del plan anual`;
+        const n = kpiPlanta().sin.length;
+        document.getElementById("dataKpiSinContrato").textContent = n ? `${n} piloto(s) sin indicar` : "Todos indicados";
+      };
+      document.getElementById("dataKpiAnio").textContent = anio;
+      if (dataKpiClave === anio && (kpiSoloCalculos || caja.contains(document.activeElement))) { total(); return; }
+      dataKpiClave = anio;
+
+      const campo = (v, accion, etiqueta, marcar) => `<input type="number" min="0" step="any" inputmode="decimal" class="kpi-ingreso${marcar && kpiDato(v) === null ? " falta" : ""}" aria-label="${etiqueta}" value="${kpiDato(v) === null ? "" : kpiDato(v)}" placeholder="—" onchange="${accion}" />`;
+      const tabla = (titulo, nota, cab, filas) => `<div class="section-label"><span>${titulo}</span><span style="text-transform:none; letter-spacing:0;">${nota}</span></div><div class="table-scroll" style="margin-bottom:18px;"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>`;
+      const op = (o, v) => `<td style="white-space:nowrap;"><span style="display:inline-block; width:16px; color:var(--text-muted); font-weight:800;">${o}</span>${v}</td>`;
+
+      const meses = MESES_ES.map((x, i) => {
+        const m = `${anio}-${_pad2(i + 1)}`, r = _objSeg(d.reten[m]), t = kpiTemporada(m);
+        return `<tr><td><strong>${x}</strong></td>
+          <td><select style="width:100px; padding:5px 8px;" aria-label="Temporada ${x}" onchange="guardarKpiTemporada('${m}', this.value)">${[["", "—"], ["ALTA", "Alta"], ["BAJA", "Baja"]].map(([v, l]) => `<option value="${v}" ${t === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+          <td>${campo(d.metas[m], `guardarKpiNumero('metas', '${m}', this.value)`, `Meta ${x}`)}</td>
+          <td>${campo(r.turnos, `guardarKpiReten('${m}', 'turnos', this.value)`, `Turnos de retén ${x}`)}</td>
+          <td>${campo(r.volaron, `guardarKpiReten('${m}', 'volaron', this.value)`, `Turnos que volaron ${x}`)}</td>
+          <td>${campo(d.aog[m], `guardarKpiNumero('aog', '${m}', this.value)`, `Horas AOG ${x}`)}</td></tr>`;
+      }).join("");
+      const umbrales = KPI_LISTA.flatMap(k => k.n === 8 ? [["8A", k, "temporada alta"], ["8B", k, "temporada baja"]] : [[String(k.n), k, ""]]).map(([c, k, t]) => {
+        const u = kpiUmbral(c), nom = `${k.nombre}${t ? ` (${t})` : ""}`;
+        const f = lado => campo(u[lado], `guardarKpiUmbral('${c}', '${lado}', this.value)`, `Umbral ${lado} ${nom}`, true);
+        return `<tr><td><strong>${k.n}. ${esc(nom)}</strong></td>${op(k.menos ? "≤" : "≥", f("verde") + (k.n === 8 ? ` <span style="color:var(--text-muted);">hasta</span> ${campo(u.tope, `guardarKpiUmbral('${c}', 'tope', this.value)`, `Umbral tope ${nom}`)}` : ""))}<td style="color:var(--text-muted);">entre ambos</td>${op(k.menos ? "&gt;" : "&lt;", f("rojo"))}<td>${k.un.trim() === "h" ? "h por mes" : k.un.trim()}</td></tr>`;
+      }).join("");
+      const pilotos = [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).map(p => {
+        const c = _objSeg(d.planta[p.ini]).contrato || "";
+        return `<tr><td><strong>${esc(p.displayName)}</strong> <span style="color:var(--text-muted);">(${esc(p.ini)})</span></td>
+          <td><select style="width:150px; padding:5px 8px;" aria-label="Contrato de ${esc(p.displayName)}" onchange="guardarKpiContrato('${escJs(p.ini)}', this.value)">${[["", "— Sin indicar"], ["FT", "FT (full time)"], ["PT", "PT (part time)"], ["NC", "No cuenta"]].map(([v, l]) => `<option value="${v}" ${c === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`;
+      }).join("");
+
+      caja.innerHTML =
+        tabla(`1. DATOS DE CADA MES DE ${anio}`, `Metas ingresadas: <strong id="dataKpiTotal"></strong>`, ["MES", "TEMPORADA", "META (H DE AIRTIME)", "TURNOS DE RETÉN", "TURNOS QUE VOLARON", "HORAS PERDIDAS POR AOG"], meses) +
+        tabla("2. UMBRALES DE CADA KPI", "En amarillo: no viene en el documento, falta ingresarlo", ["KPI", "VERDE", "AMARILLO", "ROJO", "UNIDAD"], umbrales) +
+        tabla("3. PIC REQUERIDOS EN UN DÍA NORMAL (VUELO + RETÉN)", "", KPI_FLOTAS.map(f => f === "A109" ? "A109S/SP" : f), `<tr>${KPI_FLOTAS.map(f => `<td>${campo(d.picRequeridos[f], `guardarKpiNumero('picRequeridos', '${f}', this.value)`, `PIC requeridos ${f}`)}</td>`).join("")}</tr>`) +
+        tabla("4. CONTRATO DE CADA PILOTO", `<span id="dataKpiSinContrato"></span> <button class="btn btn-sm" onclick="marcarFtPendientes()">Marcar FT a los que faltan</button>`, ["PILOTO", "CONTRATO"], pilotos);
+      total();
+    }
+
+    // Guarda en el equipo, recalcula sin rehacer los campos (se está escribiendo en ellos) y comparte en Drive.
+    function guardarKpiDatos(store) {
+      persist(KPI_KEY, store);
+      kpiSoloCalculos = true;
+      try { renderDashboard(); } finally { kpiSoloCalculos = false; }
+      return writeOpsConfigJson(KPI_ARCHIVO, store);
+    }
+    function guardarKpiNumero(grupo, clave, val) {
+      const s = getKpiDatos(), n = kpiDato(val);
+      if (n === null) delete s[grupo][clave]; else s[grupo][clave] = n;
+      return guardarKpiDatos(s);
+    }
+    function guardarKpiTemporada(mes, val) {
+      const s = getKpiDatos();
+      s.temporadas[mes] = val;
+      return guardarKpiDatos(s);
+    }
+    // Un umbral borrado queda en null (sin definir): no vuelve al del documento.
+    function guardarKpiUmbral(clave, lado, val) {
+      const s = getKpiDatos();
+      s.umbrales[clave] = _objSeg(s.umbrales[clave]);
+      s.umbrales[clave][lado] = kpiDato(val);
+      return guardarKpiDatos(s);
+    }
+    function guardarKpiReten(mes, campo, val) {
+      const s = getKpiDatos(), n = kpiDato(val);
+      s.reten[mes] = _objSeg(s.reten[mes]);
+      if (n === null) delete s.reten[mes][campo]; else s.reten[mes][campo] = n;
+      return guardarKpiDatos(s);
+    }
+    function guardarKpiContrato(ini, val) {
+      const s = getKpiDatos();
+      s.planta[ini] = _objSeg(s.planta[ini]);
+      if (val) s.planta[ini].contrato = val; else delete s.planta[ini].contrato;
+      return guardarKpiDatos(s);
+    }
+    function marcarFtPendientes() {
+      const s = getKpiDatos();
+      kpiPlanta().sin.forEach(p => { s.planta[p.ini] = { ..._objSeg(s.planta[p.ini]), contrato: "FT" }; });
+      dataKpiClave = "";
+      return guardarKpiDatos(s);
     }
 
     /* =========================================================================
