@@ -399,7 +399,7 @@
     .kpi-elegir .kpi-num { margin-top:0; }
     .kpi-elegir .status-pill { font-size:9.5px; padding:3px 8px; }
     .kpi-aguja { width:100%; max-width:230px; }
-    .kpi-aguja svg { display:block; width:100%; }
+    .kpi-aguja svg { display:block; width:100%; overflow:visible; }
     .kpi-vistas { display:inline-flex; background:var(--fondo-hundido); border:1px solid var(--border); border-radius:9px; padding:2px; gap:2px; }
     .kpi-vistas button { border:0; background:none; font-family:inherit; font-weight:800; font-size:12px; color:var(--texto-2); padding:6px 13px; border-radius:7px; cursor:pointer; }
     .kpi-vistas button.on { background:var(--accent-blue); color:#FFFFFF; }
@@ -409,6 +409,7 @@
     .kpi-fila > span:first-child { font-weight:800; color:var(--texto-2); }
     .kpi-ingreso { width:100px; padding:5px 8px; }
     .kpi-ingreso.falta { border-color:var(--warn); background:var(--warn-tinte); }
+    .kpi-ingreso.sugerido { color:var(--text-muted); font-style:italic; }
     @media (max-width: 640px) { .kpi-elegir { grid-template-columns:repeat(2, minmax(0, 1fr)); } .kpi-elegir .status-pill { white-space:normal; } .kpi-fila { grid-template-columns:1fr; gap:2px; } }
 
     /* =======================================================
@@ -854,12 +855,13 @@
           </div>
         </div>
         <div class="info-banner" data-plegable="criterios_kpi">
-          <div class="info-head"><span>ℹ️ Criterio: fórmulas de «Ejemplos Prácticos: KPIs de Control Operacional»</span></div>
+          <div class="info-head"><span>ℹ️ Criterio: fórmulas de «Ejemplos Prácticos: KPIs de Control Operacional», con las correcciones de diciembre de 2026</span></div>
           <div class="info-body">
             <strong>Agujas:</strong> rojo a la izquierda y verde a la derecha en todos los KPI, también donde menos es mejor. El color cambia en el umbral de Data KPI; sin umbral, el arco queda gris.<br>
-            <strong>Horas:</strong> airtime (despegue a aterrizaje) anotado en el EFB para los KPI 6, 7 y 8. El KPI 4 usa bloque, como el tope DAN 135 y la columna MES de la tabla principal.<br>
+            <strong>Horas:</strong> airtime (despegue a aterrizaje) anotado en el EFB para los KPI 6, 7, 8 y 9. El KPI 4 usa bloque, como los topes DAN 135 de la tabla principal.<br>
             <strong>Período:</strong> Mes; YTD, de enero a la fecha evaluada; Totales, todo lo registrado. Ninguno de los dos parte antes del primer mes con vuelos del EFB. Un vuelo es del mes en que parte su PSV, en hora de Chile.<br>
             <strong>Mes en curso:</strong> los KPI 6 y 8 se comparan con lo que corresponde a los días transcurridos.<br>
+            <strong>AOG:</strong> sale de los partes diarios que guarda Planificación. Un día sin parte repite el anterior, hasta 7 días. Las horas perdidas son una estimación: días en AOG por el airtime diario promedio de esa aeronave en los últimos 90 días.<br>
             <strong>Descansos:</strong> el requerido sale de la misma tabla DAN 135 del Dashboard, y del tiempo entre servicios se restan los 60 min de traslado. Dos POV que parten el mismo día sin descanso suficiente entre ellos cuentan como un solo PSV.<br>
             <strong>Alcance:</strong> toda la flota. Esta pestaña no sigue el filtro de material de arriba.
           </div>
@@ -876,7 +878,7 @@
            =================================================================== -->
       <div class="table-panel" id="view_TAB_DATAKPI" data-plegable="data_kpi" style="display:none;">
         <div class="table-header-bar">
-          <h2>🗂️ DATA KPI — DATOS QUE SE INGRESAN A MANO</h2>
+          <h2>🗂️ DATA KPI — DATOS Y UMBRALES DE LOS KPI</h2>
           <div class="dl-toolbar">
             <button class="btn btn-sm" onclick="moverAnioDataKpi(-1)">‹</button>
             <div class="dl-month" id="dataKpiAnio" style="min-width:70px;">—</div>
@@ -1412,7 +1414,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.18";   // 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.19";   // 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -1920,8 +1922,8 @@
 
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
-          // Los 10 archivos se leen en paralelo y se aplican en el mismo orden de antes.
-          const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90, sharedKpi] = await Promise.all([
+          // Los 11 archivos se leen en paralelo y se aplican en el mismo orden de antes.
+          const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90, sharedKpi, sharedPartes] = await Promise.all([
             readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json"),
             readOpsConfigJson(headers, opsConfigFolderId, RECURRENT_ARCHIVO),
@@ -1931,7 +1933,8 @@
             readOpsConfigJson(headers, opsConfigFolderId, "dias_libres.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "jornadas_consecutivas_auth.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "entrenamiento_90d_base.json"),
-            readOpsConfigJson(headers, opsConfigFolderId, KPI_ARCHIVO)
+            readOpsConfigJson(headers, opsConfigFolderId, KPI_ARCHIVO),
+            readOpsConfigJson(headers, opsConfigFolderId, KPI_PARTES_ARCHIVO)
           ]);
           if (Array.isArray(sharedActs)) saveActivities(sharedActs);
 
@@ -1952,6 +1955,8 @@
           if (sharedBase90 && typeof sharedBase90 === "object") saveBaseline90dStore(sharedBase90);
 
           if (sharedKpi && typeof sharedKpi === "object" && !Array.isArray(sharedKpi)) persist(KPI_KEY, sharedKpi);
+
+          if (sharedPartes && typeof sharedPartes === "object" && !Array.isArray(sharedPartes)) persist(KPI_PARTES_KEY, sharedPartes);
 
           // Pilotos retirados: se borran sus registros y se suben los archivos corregidos.
           purgarPilotosRetirados().forEach(nombre => writeOpsConfigJson(nombre, archivoCompartido(nombre)));
@@ -4146,7 +4151,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, KPI_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, KPI_KEY, KPI_PARTES_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
@@ -4623,27 +4628,32 @@
     }
 
     /* =========================================================================
-       14C. KPI DE CONTROL OPERACIONAL Y DATA KPI (2.18)
+       14C. KPI DE CONTROL OPERACIONAL Y DATA KPI (2.19)
        Fórmulas de «Ejemplos Prácticos: KPIs de Control Operacional (30 Días)».
        Cada tarjeta muestra su aguja; al elegirla se ven los datos, el cálculo, el
-       estado y el detalle, por mes, YTD o en total. Lo que no está en los POV se
-       ingresa en Data KPI y se guarda en _OPS_CONFIG/kpi_datos.json (solo lo usa
-       este dashboard):
+       estado y el detalle, por mes, YTD o en total. Lo que no está en los POV viene
+       sugerido en Data KPI; lo que se cambia ahí se guarda en
+       _OPS_CONFIG/kpi_datos.json (solo lo usa este dashboard):
          { planta: { INI: { contrato: "FT" | "PT" | "NC" } }, picRequeridos: { FLOTA: n },
-           umbrales: { KPI: { verde, rojo, tope } }, temporadas: { "AAAA-MM": "ALTA" | "BAJA" },
+           umbrales: { KPI: { verde, rojo, tope } },
            metas: { "AAAA-MM": horas de airtime }, reten: { "AAAA-MM": { turnos, volaron } },
-           aog: { "AAAA-MM": horas } }
+           aog: { "AAAA-MM": horas }, paradas: { "CC-XXX|MOTIVO": "AOG" | "PROG" } }
+       La disponibilidad de flota sale de _OPS_CONFIG/parte_historial.json, que escribe
+       Planificación (2.20). Aquí solo se lee.
        No entra en computePilotStatus ni en validarAsignacion.
        ========================================================================= */
     const KPI_KEY = "aerocardal_ops_v1_kpi_datos";
     const KPI_ARCHIVO = "kpi_datos.json";
+    const KPI_PARTES_KEY = "aerocardal_ops_v1_parte_historial";
+    const KPI_PARTES_ARCHIVO = "parte_historial.json";
     const KPI_META_ANUAL_H = 3900;
     const KPI_FLOTAS = ["G-150", "D-228", "PC-12", "L-410", "PC-24", "A109"];
     const KPI_ESTADOS = {
       verde: ["META (VERDE)", "st-ok"], amarillo: ["PREVENTIVA (AMARILLO)", "st-warn"], rojo: ["CRÍTICA (ROJO)", "st-alert"],
-      base: ["LÍNEA BASE", "st-psv"], sinUmbral: ["SIN UMBRAL", "st-na"], bajo: ["BAJO LA META", "st-na"], sobre: ["SOBRE LA META", "st-na"], noCritico: ["NO CRÍTICO", "st-na"],
+      base: ["LÍNEA BASE", "st-psv"], sinUmbral: ["SIN UMBRAL", "st-na"], bajo: ["BAJO LA META", "st-na"], sobre: ["RETÉN CORTO", "st-warn"], noCritico: ["NO CRÍTICO", "st-na"],
       falta: ["FALTAN DATOS", "st-na"], vacio: ["SIN REGISTROS", "st-na"], umbral: ["REVISAR UMBRAL", "st-na"]
     };
+    const KPI_UNIDADES = { 1: "PIC por puesto", 4: "% del tope", 8: "% de lo esperado", 9: "% de la meta" };
     const KPI_SIN_ACCION = "El documento no trae acción para este estado.";
     // menos: menos es mejor (verde ≤, rojo >). Si no, más es mejor (verde ≥, rojo <).
     // extremos: valores del borde izquierdo (peor) y derecho (mejor) del arco.
@@ -4651,18 +4661,26 @@
       { n: 1, bloque: 1, nombre: "Cobertura de Mando PIC", calc: kpiCoberturaPic, un: "x", extremos: [0, 3] },
       { n: 2, bloque: 1, nombre: "Saturación en Días de Máxima Demanda", calc: kpiSaturacion, un: "%", menos: true, extremos: [100, 0] },
       { n: 3, bloque: 1, nombre: "Eficiencia Alerta (12h)", calc: kpiAlerta, un: "%", extremos: [0, 100] },
-      { n: 4, bloque: 1, nombre: "Tope Horario DAN 135", calc: kpiTopeHorario, un: " h", menos: true, extremos: [100, 0] },
+      { n: 4, bloque: 1, nombre: "Tope Horario DAN 135", calc: kpiTopeHorario, un: "%", menos: true, extremos: [100, 0] },
       { n: 5, bloque: 1, nombre: "Cumplimiento Descansos", calc: kpiCumplimientoDescansos, un: "%", extremos: [0, 100] },
       { n: 6, bloque: 2, nombre: "Cumplimiento Horas Presupuesto Flota", calc: kpiPresupuesto, un: "%", extremos: [0, 120] },
       { n: 7, bloque: 2, nombre: "Eficiencia del PSV", calc: kpiEficienciaPsv, un: "%", extremos: [0, 100] },
-      { n: 8, bloque: 2, nombre: "Productividad Horaria por Piloto FT", calc: kpiProductividad, un: " h", extremos: [0, 70] },
+      { n: 8, bloque: 2, nombre: "Productividad Horaria por Piloto FT", calc: kpiProductividad, un: "%", extremos: [0, 120] },
       { n: 9, bloque: 2, nombre: "Horas Perdidas por AOG / Mantenimiento", calc: kpiAog, un: "%", menos: true, extremos: [20, 0] }
     ];
-    // Umbrales del documento. Los que no trae quedan sin definir hasta que se ingresen en Data KPI.
+    // Umbrales del documento, completados y corregidos. Se editan en Data KPI.
     const KPI_UMBRALES = {
-      "1": { verde: 1.3 }, "2": { verde: 80, rojo: 92 }, "3": { rojo: 45 }, "4": { verde: 80, rojo: 90 }, "5": { verde: 100 },
-      "6": { verde: 95 }, "7": {}, "8A": { verde: 46, rojo: 38, tope: 55 }, "8B": {}, "9": { verde: 3, rojo: 8 }
+      "1": { verde: 1.3, rojo: 1 }, "2": { verde: 80, rojo: 92 }, "3": { verde: 40, rojo: 25, tope: 70 }, "4": { verde: 80, rojo: 90 }, "5": { verde: 100, rojo: 100 },
+      "6": { verde: 95, rojo: 85 }, "7": { verde: 45, rojo: 30 }, "8": { verde: 95, rojo: 80 }, "9": { verde: 3, rojo: 8 }
     };
+    // Valen mientras no se ingrese otro valor en Data KPI. Un campo borrado queda vacío: no vuelve al sugerido.
+    const KPI_SUGERIDO = {
+      metas: [397, 358, 395, 300, 310, 300, 310, 310, 300, 310, 300, 310],   // de enero a diciembre: 3.900 h
+      picRequeridos: { "G-150": 2, "D-228": 2, "PC-12": 1, "L-410": 3, "PC-24": 1, "A109": 4 },
+      contratos: { FE: "PT", JA: "FT", JPA: "FT", FC: "FT", AC: "FT", RE: "FT", IF: "FT", CG: "FT", FG: "FT", EI: "FT", AK: "FT", EM: "FT", NM: "FT", CM: "FT", JO: "FT", SS: "FT", MS: "FT", CV: "FT", MV: "FT", KW: "FT" }
+    };
+    // Motivos del parte que se toman como mantención programada. Lo demás es AOG, y se corrige en Data KPI.
+    const KPI_PROGRAMADA = /INSPEC|PROGRAM|CHEQUEO|OVERHAUL|PINTURA|CALENDARI|\bANUAL|\b\d+ ?(H|HR|HRS|HORAS|FH|MESES)\b/;
 
     let kpiElegido = 1;
     let kpiVista = "mes";        // mes | ytd | total
@@ -4673,7 +4691,7 @@
 
     function getKpiDatos() {
       const s = _objSeg(cachedParse(KPI_KEY, {}));
-      ["planta", "picRequeridos", "umbrales", "temporadas", "metas", "reten", "aog"].forEach(k => { s[k] = _objSeg(s[k]); });
+      ["planta", "picRequeridos", "umbrales", "metas", "reten", "aog", "paradas"].forEach(k => { s[k] = _objSeg(s[k]); });
       return s;
     }
     function kpiNum(x, dec = 1) { return x.toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
@@ -4681,6 +4699,9 @@
     function kpiHoras(min) { return kpiNum(min / 60); }
     // Un dato en cero vale; uno que no se ha ingresado queda en null.
     function kpiDato(v) { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; }
+    function kpiMeta(mes) { const m = getKpiDatos().metas; return kpiDato(mes in m ? m[mes] : KPI_SUGERIDO.metas[Number(mes.slice(5)) - 1]); }
+    function kpiPicRequeridos(flota) { const r = getKpiDatos().picRequeridos; return kpiDato(flota in r ? r[flota] : KPI_SUGERIDO.picRequeridos[flota]); }
+    function kpiContrato(ini) { const c = _objSeg(getKpiDatos().planta[ini]); return "contrato" in c ? c.contrato : KPI_SUGERIDO.contratos[ini] || ""; }
     function kpiMesActual() { return msToLocalISODate(getEvalTimestampMs()).slice(0, 7); }
     function kpiMes() { return kpiMesElegido || kpiMesActual(); }
     function kpiMesTexto(mes) { return `${MESES_ES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`; }
@@ -4712,22 +4733,11 @@
     function elegirKpi(n) { kpiElegido = n; renderDashboard(); }
     function irADataKpi() { switchModuleTab("TAB_DATAKPI", document.querySelector('.mod-tab[data-tab="TAB_DATAKPI"]')); }
 
-    function kpiTemporada(mes) { const t = getKpiDatos().temporadas; return mes in t ? t[mes] : (mes.endsWith("-01") ? "ALTA" : ""); }
-
-    // Umbral vigente: lo ingresado en Data KPI o, si no se ha tocado, lo del documento. null = sin definir.
+    // Umbral vigente: lo ingresado en Data KPI o, si no se ha tocado, el de KPI_UMBRALES. null = sin definir.
     function kpiUmbral(clave) {
       const s = _objSeg(getKpiDatos().umbrales[clave]), d = KPI_UMBRALES[clave];
       const v = c => kpiDato(c in s ? s[c] : d[c]);
       return { verde: v("verde"), rojo: v("rojo"), tope: v("tope") };
-    }
-
-    // El umbral del KPI 8 depende de la temporada: en varios meses, el promedio de los de cada mes.
-    function kpiUmbralDe(k, cx) {
-      if (k.n !== 8) return kpiUmbral(String(k.n));
-      const r = { verde: null, rojo: null, tope: null };
-      const us = cx.meses.map(m => { const t = kpiTemporada(m); return t ? kpiUmbral(t === "ALTA" ? "8A" : "8B") : r; });
-      Object.keys(r).forEach(c => { if (us.length && us.every(u => u[c] !== null)) r[c] = us.reduce((s, u) => s + u[c], 0) / us.length; });
-      return r;
     }
 
     function kpiEstado(k, u, v) {
@@ -4740,13 +4750,15 @@
       return g !== null ? "bajo" : "noCritico";
     }
 
-    // Posición de la aguja: 0 es el borde izquierdo (peor) y 1 el derecho (mejor). Cada color ocupa un tercio.
+    // Posición de la aguja: 0 es el borde izquierdo (peor) y 1 el derecho (mejor). Cada color ocupa un tercio; con tope, el último sexto es de aviso.
     function kpiPosicion(k, u, v) {
       const [peor, mejor] = k.extremos, g = u.verde, r = u.rojo;
       const e = kpiEstado(k, u, v);
+      const mitad = g !== null && g === r;   // sin amarillo: rojo y verde se reparten el arco
       const [desde, hasta, a, b] = ["base", "sinUmbral", "umbral"].includes(e) ? [0, 1, peor, mejor]
-        : e === "verde" || e === "sobre" ? [2 / 3, 1, g, mejor]
-        : e === "rojo" ? [0, 1 / 3, peor, r]
+        : e === "verde" ? [mitad ? 1 / 2 : 2 / 3, u.tope === null ? 1 : 5 / 6, g, u.tope === null ? mejor : u.tope]
+        : e === "sobre" ? [5 / 6, 1, u.tope, mejor]
+        : e === "rojo" ? [0, mitad ? 1 / 2 : 1 / 3, peor, r]
         : e === "amarillo" ? [1 / 3, 2 / 3, r, g]
         : e === "bajo" ? [0, 2 / 3, peor, g] : [1 / 3, 1, r, mejor];
       // El tramo sin ancho (100% como verde en el KPI 5) deja la aguja al centro de su color.
@@ -4758,33 +4770,36 @@
       const f = x => kpiCorto(x) + k.un, p = [];
       if (u.verde !== null) p.push(`Verde ${k.menos ? "≤" : "≥"} ${f(u.verde)}${u.tope !== null ? ` y hasta ${f(u.tope)}` : ""}`);
       if (u.rojo !== null) p.push(`rojo ${k.menos ? ">" : "<"} ${f(u.rojo)}`);
-      if (u.verde !== null && u.rojo !== null) p.push("amarillo entre ambos");
+      if (u.verde !== null && u.rojo !== null && u.verde !== u.rojo) p.push("amarillo entre ambos");
       const falta = [u.verde === null ? "verde" : "", u.rojo === null ? "rojo" : ""].filter(Boolean);
       const t = p.join(", ");
-      return `${t ? t[0].toUpperCase() + t.slice(1) + "." : ""}${falta.length ? ` Sin umbral de ${falta.join(" ni de ")}: se ingresa en Data KPI${k.n === 8 ? ", con la temporada de cada mes" : ""}.` : ""}`.trim();
+      return `${t ? t[0].toUpperCase() + t.slice(1) + "." : ""}${falta.length ? ` Sin umbral de ${falta.join(" ni de ")}: se ingresa en Data KPI.` : ""}`.trim();
     }
 
-    // Estilo A (zonas): tres franjas que cambian de color en el umbral. Lo que no tiene umbral queda gris.
+    // Estilo A (zonas): franjas que cambian de color en el umbral. Lo que no tiene umbral queda gris.
     function kpiAguja(k, r, u) {
       const cx = 100, cy = 92, R = 74;
       const pt = (rad, a) => `${(cx - rad * Math.cos(a * Math.PI)).toFixed(2)} ${(cy - rad * Math.sin(a * Math.PI)).toFixed(2)}`;
       const arco = (a, b, color) => `<path d="M${pt(R, a)}A${R} ${R} 0 0 1 ${pt(R, b)}" fill="none" stroke="${color}" stroke-width="20"/>`;
       const gris = "var(--border-light)", malo = u.verde !== null && u.rojo !== null && kpiEstado(k, u, 0) === "umbral";
-      const zonas = [u.rojo !== null ? "var(--err)" : gris, u.rojo !== null && u.verde !== null ? "#F5A524" : gris, u.verde !== null ? "var(--ok)" : gris];
-      const borde = [u.rojo !== null, u.verde !== null];
-      const g = 0.008;
-      const arcos = malo ? arco(0, 1, gris) : zonas.map((c, i) => arco(i / 3 + (i && borde[i - 1] ? g : 0), (i + 1) / 3 - (i < 2 && borde[i] ? g : 0), c)).join("");
-      const texto = (i, v) => { const [x, y] = pt(R + 18, i / 3).split(" "); return `<text x="${x}" y="${y}" text-anchor="${i === 1 ? "end" : "start"}" font-size="13" font-weight="700" fill="var(--text-muted)">${kpiCorto(v)}${k.un}</text>`; };
-      const etiquetas = malo ? "" : (u.rojo !== null ? texto(1, u.rojo) : "") + (u.verde !== null ? texto(2, u.verde) : "");
+      const mitad = u.verde !== null && u.verde === u.rojo, tope = u.verde !== null && u.tope !== null;
+      const zonas = malo ? [[0, 1, gris]] : [
+        [0, mitad ? 1 / 2 : 1 / 3, u.rojo !== null ? "var(--err)" : gris],
+        ...(mitad ? [] : [[1 / 3, 2 / 3, u.rojo !== null && u.verde !== null ? "#F5A524" : gris]]),
+        [mitad ? 1 / 2 : 2 / 3, tope ? 5 / 6 : 1, u.verde !== null ? "var(--ok)" : gris],
+        ...(tope ? [[5 / 6, 1, "#F5A524"]] : [])];
+      const marcas = (malo ? [] : mitad ? [[1 / 2, u.verde]] : [[1 / 3, u.rojo], [2 / 3, u.verde], [5 / 6, tope ? u.tope : null]]).filter(m => m[1] !== null);
+      const g = 0.008, corte = x => marcas.some(m => m[0] === x) ? g : 0;
+      const arcos = zonas.map(([a, b, c]) => arco(a + corte(a), b - corte(b), c)).join("");
+      const etiquetas = marcas.map(([a, v]) => { const [x, y] = pt(R + 18, a).split(" "); return `<text x="${x}" y="${y}" text-anchor="${a < 0.5 ? "end" : a > 0.5 ? "start" : "middle"}" font-size="13" font-weight="700" fill="var(--text-muted)">${kpiCorto(v)}${k.un}</text>`; }).join("");
       const aguja = typeof r.v !== "number" ? "" : `<g transform="rotate(${(kpiPosicion(k, u, r.v) * 180 - 90).toFixed(1)} ${cx} ${cy})"><path d="M${cx - 4.5} ${cy}L${cx} ${cy - 70}L${cx + 4.5} ${cy}Z" fill="var(--texto-fuerte)"/></g>`;
-      return `<svg viewBox="0 0 200 104" role="img" aria-label="${esc(`${k.nombre}: ${r.valor}. ${KPI_ESTADOS[r.estado][0]}`)}">${arcos}${etiquetas}${aguja}<circle cx="${cx}" cy="${cy}" r="8" fill="var(--texto-fuerte)"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--bg-card)"/></svg>`;
+      return `<svg viewBox="${mitad ? "0 -12 200 116" : "0 0 200 104"}" role="img" aria-label="${esc(`${k.nombre}: ${r.valor}. ${KPI_ESTADOS[r.estado][0]}`)}">${arcos}${etiquetas}${aguja}<circle cx="${cx}" cy="${cy}" r="8" fill="var(--texto-fuerte)"/><circle cx="${cx}" cy="${cy}" r="3" fill="var(--bg-card)"/></svg>`;
     }
 
     function kpiPlanta() {
-      const planta = getKpiDatos().planta;
       const r = { ft: [], pt: [], sin: [] };
       [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).forEach(p => {
-        const c = _objSeg(planta[p.ini]).contrato;
+        const c = kpiContrato(p.ini);
         if (c === "FT") r.ft.push(p); else if (c === "PT") r.pt.push(p); else if (c !== "NC") r.sin.push(p);
       });
       return r;
@@ -4816,9 +4831,10 @@
 
     function kpiFalta(texto) { return { valor: "—", estado: "falta", datos: esc(texto), calculo: "—" }; }
 
-    // 1. PIC FT vigentes en cada flota ÷ PIC requeridos en un día normal. A la fecha evaluada.
+    // 1. PIC FT vigentes en cada flota ÷ PIC requeridos en un día normal. A la fecha evaluada. Como un PIC cuenta en
+    // cada flota que vuela, el total los cuenta una sola vez: PIC distintos ÷ requeridos en todas las flotas.
     function kpiCoberturaPic(cx) {
-      const pl = kpiPlanta(), d = getKpiDatos();
+      const pl = kpiPlanta();
       if (pl.sin.length) return kpiFalta(kpiFaltaPlanta(pl));
       const filas = KPI_FLOTAS.map(m => {
         const si = [], no = [];
@@ -4831,19 +4847,21 @@
             : act ? (act.type.includes("Permiso") ? "con permiso" : "licencia o vacaciones") : "";
           if (motivo) no.push(`${p.ini} (${motivo})`); else si.push(p.ini);
         });
-        const req = kpiDato(d.picRequeridos[m]);
+        const req = kpiPicRequeridos(m);
         return { m, si, no, req, x: req ? si.length / req : null };
       });
       const conReq = filas.filter(f => f.x !== null).sort((a, b) => a.x - b.x);
+      const distintos = new Set(conReq.flatMap(f => f.si)).size, reqTotal = conReq.reduce((s, f) => s + f.req, 0), total = reqTotal ? distintos / reqTotal : 0;
       const pill = f => f.x === null ? kpiPill("falta") : kpiPill(cx.estado(1, f.x));
       const tabla = `<table><thead><tr><th>FLOTA</th><th>PIC FT DISPONIBLES</th><th>REQUERIDOS</th><th>COBERTURA</th><th>ESTADO</th><th>CUENTAN</th><th>NO CUENTAN HOY</th></tr></thead><tbody>${filas.map(f => `
         <tr><td><span class="mat-tag">${f.m === "A109" ? "A109S/SP" : f.m}</span></td><td class="text-center"><strong>${f.si.length}</strong></td><td class="text-center">${f.req === null ? "—" : kpiNum(f.req, 0)}</td>
-          <td class="text-center"><strong>${f.x === null ? "—" : kpiNum(f.x) + "x"}</strong></td><td>${pill(f)}</td><td>${esc(f.si.join(", ")) || "—"}</td><td style="color:var(--text-muted);">${esc(f.no.join(", ")) || "—"}</td></tr>`).join("")}</tbody></table>`;
+          <td class="text-center"><strong>${f.x === null ? "—" : kpiNum(f.x) + "x"}</strong></td><td>${pill(f)}</td><td>${esc(f.si.join(", ")) || "—"}</td><td style="color:var(--text-muted);">${esc(f.no.join(", ")) || "—"}</td></tr>`).join("")}${conReq.length ? `
+        <tr><td><strong>TOTAL</strong></td><td class="text-center"><strong>${distintos}</strong></td><td class="text-center">${kpiNum(reqTotal, 0)}</td><td class="text-center"><strong>${kpiNum(total, 2)}x</strong></td><td>${kpiPill(cx.estado(1, total))}</td><td colspan="2" style="color:var(--text-muted);">PIC distintos: cada uno cuenta una sola vez</td></tr>` : ""}</tbody></table>`;
       if (!conReq.length) return { ...kpiFalta("Falta indicar cuántos PIC se requieren en un día normal en cada flota. Se ingresa en Data KPI."), tabla };
       const f = conReq[0];
       return {
-        valor: `${kpiNum(f.x)}x`, v: f.x, sub: `Flota más justa: ${f.m === "A109" ? "A109S/SP" : f.m}`,
-        datos: `${f.si.length} PIC FT disponibles en ${f.m} (la flota con menor cobertura) y ${kpiNum(f.req, 0)} requeridos en un día normal. Al ${esc(formatCltDateTime(cx.evalMs))}; no depende del período elegido.`,
+        valor: `${kpiNum(f.x)}x`, v: f.x, sub: `Flota más justa: ${f.m === "A109" ? "A109S/SP" : f.m} · total ${kpiNum(total, 2)}x`,
+        datos: `${f.si.length} PIC FT disponibles en ${f.m} (la flota con menor cobertura) y ${kpiNum(f.req, 0)} requeridos en un día normal. En total hay ${distintos} PIC distintos para ${kpiNum(reqTotal, 0)} puestos: ${kpiNum(total, 2)}x. Al ${esc(formatCltDateTime(cx.evalMs))}; no depende del período elegido.`,
         calculo: `${f.si.length} PIC disponibles ÷ ${kpiNum(f.req, 0)} PIC requeridos = <strong>${kpiNum(f.x)}x</strong>`,
         acciones: { verde: "Respaldo suficiente sin necesidad de activar al piloto Part-Time." },
         tabla
@@ -4875,10 +4893,11 @@
         return { ...x, vuelan, fuera, disp, pt: pl.pt.filter(vuela), pct: disp ? vuelan.length / disp * 100 : 0 };
       }).filter(x => x.vuelan.length > 0).sort((a, b) => b.pct - a.pct || b.vuelan.length - a.vuelan.length || a.dia.localeCompare(b.dia));
       if (!dias.length) return { valor: "—", estado: "vacio", datos: `Sin vuelos de pilotos FT en ${cx.texto}.`, calculo: "—" };
-      const d = dias[0], reserva = d.disp - d.vuelan.length;
+      const d = dias[0], reserva = d.disp - d.vuelan.length, u = cx.umbral(2);
+      const sobre = [u.verde, u.rojo].filter(x => x !== null).map(x => { const n = dias.filter(y => y.pct > x).length; return `${n} día${n === 1 ? "" : "s"} sobre ${kpiCorto(x)}%`; });
       return {
-        valor: `${kpiNum(d.pct)}%`, v: d.pct, sub: `Día pico: ${kpiFecha(d.dia)}`,
-        datos: `Día pico: ${kpiFecha(d.dia)}, con ${d.povs.size} POV. ${d.vuelan.length} pilotos FT con vuelo y ${d.disp} disponibles (${pl.ft.length} FT menos ${d.fuera.length} con día libre, licencia, permiso, curso o simulador).${d.pt.length ? ` Además volaron ${d.pt.length} PT.` : ""}`,
+        valor: `${kpiNum(d.pct)}%`, v: d.pct, sub: `Día pico: ${kpiFecha(d.dia)}${sobre.length ? ` · ${sobre.join(", ")}` : ""}`,
+        datos: `Día pico: ${kpiFecha(d.dia)}, con ${d.povs.size} POV. ${d.vuelan.length} pilotos FT con vuelo y ${d.disp} disponibles (${pl.ft.length} FT menos ${d.fuera.length} con día libre, licencia, permiso, curso o simulador).${d.pt.length ? ` Además volaron ${d.pt.length} PT.` : ""}${sobre.length ? ` En ${cx.texto}: ${sobre.join(" y ")}.` : ""}`,
         calculo: `(${d.vuelan.length} pilotos volando ÷ ${d.disp} pilotos disponibles) × 100 = <strong>${kpiNum(d.pct)}%</strong>`,
         acciones: { amarillo: `Quedan ${reserva} pilotos FT en reserva; monitorear de cerca para evitar activar refuerzos PT.`, otro: `Quedan ${reserva} pilotos FT en reserva. ${KPI_SIN_ACCION}` },
         tituloTabla: `DÍAS DE MAYOR SATURACIÓN (${Math.min(10, dias.length)} DE ${dias.length} CON VUELOS)`,
@@ -4899,38 +4918,45 @@
         valor: `${kpiNum(pct)}%`, v: pct, sub: `${volaron} de ${turnos} turnos`,
         datos: `${turnos} turnos de retén (alerta 12h) programados en ${cx.texto}; ${volaron} terminaron volando.${cx.aviso(filas.map(x => x.m))}`,
         calculo: `(${volaron} turnos que vuelan ÷ ${turnos} turnos alerta) × 100 = <strong>${kpiNum(pct)}%</strong>`,
-        acciones: { rojo: "Quema de ciclos en tierra. Sugerir a Ventas unificar ventanas horarias con clientes para evitar turnos dobles AM+PM." },
+        acciones: { rojo: "Quema de ciclos en tierra. Sugerir a Ventas unificar ventanas horarias con clientes para evitar turnos dobles AM+PM.", sobre: "Casi todo el retén termina volando: queda poco respaldo para una ambulancia." },
         tabla: filas.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>TURNOS DE RETÉN</th><th>VOLARON</th><th>EFICIENCIA</th></tr></thead><tbody>${filas.map(x => `
           <tr><td><strong>${kpiMesTexto(x.m)}</strong></td><td class="text-center">${x.t}</td><td class="text-center">${x.v}</td><td class="text-center"><strong>${kpiNum(x.v / x.t * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
       };
     }
 
-    // 4. Horas de cada piloto en un mes: las del acumulado MES de la tabla principal (bloque) más las programadas
-    // que faltan. El tope es mensual: en YTD y Totales cada piloto queda con su mes más cargado.
+    // 4. El tope DAN 135 que cada piloto tiene más cerca: 100 h por mes, 270 h por trimestre o 1.000 h por año calendario.
+    // Cuenta bloque, como la tabla principal: lo volado más lo programado, hasta el fin de cada mes del período.
     function kpiTopeHorario(cx) {
       const filas = PILOTOS_DB.map(p => {
         const iniU = p.ini.toUpperCase(), porMes = new Map();
         const sumar = (ms, min) => {
           const m = msToLocalISODate(ms).slice(0, 7);
-          if (!cx.en(m)) return;
-          if (!porMes.has(m)) porMes.set(m, { m, voladas: 0, proyectadas: 0 });
+          if (!porMes.has(m)) porMes.set(m, { voladas: 0, proyectadas: 0 });
           porMes.get(m)[ms <= cx.evalMs ? "voladas" : "proyectadas"] += min;
         };
         getFlights().forEach(f => { if (!isNaN(f.startMs) && Array.isArray(f.crew) && f.crew.some(c => String(c).toUpperCase() === iniU)) sumar(f.startMs, f.blockMin); });
         getActivities().forEach(a => { if (a.extFlightMin > 0 && a.pilotIni && a.pilotIni.toUpperCase() === iniU) sumar(a.startMs, a.extFlightMin); });
-        const max = [...porMes.values()].map(x => ({ ...x, h: (x.voladas + x.proyectadas) / 60 })).sort((a, b) => b.h - a.h)[0];
-        return max && max.h > 0 ? { p, ...max } : null;
-      }).filter(Boolean).sort((a, b) => b.h - a.h);
+        const peor = cx.meses.map(m => {
+          const anio = m.slice(0, 4), n = Number(m.slice(5));
+          const topes = [["mes", m, DAN135.MAX_MONTH_MIN], ["trimestre", `${anio}-${_pad2(n - (n - 1) % 3)}`, DAN135.MAX_90D_MIN], ["año", `${anio}-01`, DAN135.MAX_YEAR_MIN]].map(([tope, desde, max]) => {
+            const t = { tope, max, voladas: 0, proyectadas: 0 };
+            porMes.forEach((x, k) => { if (k >= desde && k <= m) { t.voladas += x.voladas; t.proyectadas += x.proyectadas; } });
+            return { ...t, min: t.voladas + t.proyectadas, pct: (t.voladas + t.proyectadas) / max * 100 };
+          });
+          return { m, topes, t: [...topes].sort((a, b) => b.pct - a.pct)[0] };
+        }).sort((a, b) => b.t.pct - a.t.pct)[0];
+        return peor && peor.t.min > 0 ? { p, ...peor } : null;
+      }).filter(Boolean).sort((a, b) => b.t.pct - a.t.pct);
       if (!filas.length) return { valor: "—", estado: "vacio", datos: `Sin horas voladas ni programadas en ${cx.texto}.`, calculo: "—" };
-      const f = filas[0], n = e => filas.filter(x => cx.estado(4, x.h) === e).length, varios = cx.vista !== "mes";
+      const f = filas[0], t = f.t, tope = `${kpiNum(t.max / 60, 0)} h por ${t.tope}`, n = e => filas.filter(x => cx.estado(4, x.t.pct) === e).length, varios = cx.vista !== "mes";
       return {
-        valor: `${kpiNum(f.h)} h`, v: f.h, sub: `Más alto: ${f.p.ini}${varios ? ` · ${kpiMesTexto(f.m)}` : ""}`,
-        datos: `${esc(f.p.displayName)} es quien suma más en un mes${varios ? `: ${kpiMesTexto(f.m)}` : ""}, con ${kpiHoras(f.voladas)} h voladas y ${kpiHoras(f.proyectadas)} h programadas por volar. En la flota: ${n("rojo")} en rojo, ${n("amarillo")} en amarillo y ${n("verde")} en verde. Horas de bloque; límite legal: 100 h.`,
-        calculo: `${kpiHoras(f.voladas)} h voladas + ${kpiHoras(f.proyectadas)} h proyectadas = <strong>${kpiNum(f.h)} h/mes</strong>`,
+        valor: `${kpiNum(t.pct)}%`, v: t.pct, sub: `Más alto: ${f.p.ini}, ${kpiHoras(t.min)} de ${tope}${varios ? ` (${kpiMesTexto(f.m)})` : ""}`,
+        datos: `${esc(f.p.displayName)} es quien está más cerca de un tope: el de ${tope} calendario${varios ? `, a fines de ${kpiMesTexto(f.m)}` : ""}, con ${kpiHoras(t.voladas)} h voladas y ${kpiHoras(t.proyectadas)} h programadas por volar. En la flota: ${n("rojo")} en rojo, ${n("amarillo")} en amarillo y ${n("verde")} en verde. Horas de bloque.`,
+        calculo: `(${kpiHoras(t.voladas)} h voladas + ${kpiHoras(t.proyectadas)} h programadas) ÷ ${kpiNum(t.max / 60, 0)} h × 100 = <strong>${kpiNum(t.pct)}%</strong>`,
         acciones: { amarillo: "Zona de precaución; vigilar programación para evitar bloqueo legal antes del cierre." },
-        tituloTabla: varios ? "MES MÁS CARGADO DE CADA PILOTO" : "",
-        tabla: `<table><thead><tr><th>PILOTO</th>${varios ? "<th>MES</th>" : ""}<th>VOLADAS</th><th>PROYECTADAS</th><th>TOTAL MES</th><th>ESTADO</th><th>DISPONIBLES HASTA 100 H</th></tr></thead><tbody>${filas.map(x => `
-          <tr><td><strong>${esc(x.p.displayName)}</strong></td>${varios ? `<td>${kpiMesTexto(x.m)}</td>` : ""}<td class="text-center">${kpiHoras(x.voladas)}</td><td class="text-center">${kpiHoras(x.proyectadas)}</td><td class="text-center"><strong>${kpiNum(x.h)}</strong></td><td>${kpiPill(cx.estado(4, x.h))}</td><td class="text-center">${kpiNum(Math.max(0, DAN135.MAX_MONTH_MIN / 60 - x.h))}</td></tr>`).join("")}</tbody></table>`
+        tituloTabla: varios ? "MOMENTO MÁS CARGADO DE CADA PILOTO" : "",
+        tabla: `<table><thead><tr><th>PILOTO</th>${varios ? "<th>A FINES DE</th>" : ""}<th>MES (100 H)</th><th>TRIMESTRE (270 H)</th><th>AÑO (1.000 H)</th><th>TOPE MÁS CERCANO</th><th>ESTADO</th><th>LE QUEDAN</th></tr></thead><tbody>${filas.map(x => `
+          <tr><td><strong>${esc(x.p.displayName)}</strong></td>${varios ? `<td>${kpiMesTexto(x.m)}</td>` : ""}${x.topes.map(y => `<td class="text-center">${kpiHoras(y.min)}</td>`).join("")}<td class="text-center"><strong>${kpiNum(x.t.pct)}%</strong> del ${x.t.tope}</td><td>${kpiPill(cx.estado(4, x.t.pct))}</td><td class="text-center">${kpiHoras(Math.max(0, x.t.max - x.t.min))} h</td></tr>`).join("")}</tbody></table>`
       };
     }
 
@@ -4973,10 +4999,10 @@
       const pct = incumplidos.length ? Math.min(99.9, cumplido / req * 100) : 100;
       incumplidos.sort((a, b) => a.x.fin - b.x.fin);
       return {
-        valor: `${kpiNum(pct)}%`, v: pct, sub: incumplidos.length ? `${incumplidos.length} incompleto(s) de ${n}` : `${n} descansos`,
-        datos: `${n} descansos después de un PSV volado en ${cx.texto}: correspondían ${kpiHoras(req)} h de descanso reglamentario y se cumplieron ${kpiHoras(cumplido)} h.`,
+        valor: String(incumplidos.length), v: pct, sub: `incompleto${incumplidos.length === 1 ? "" : "s"} de ${n} descansos · ${kpiNum(pct)}% cumplido`,
+        datos: `${n} descansos después de un PSV volado en ${cx.texto}; incompletos: ${incumplidos.length}. Correspondían ${kpiHoras(req)} h de descanso reglamentario y se cumplieron ${kpiHoras(cumplido)} h.`,
         calculo: `(${kpiHoras(cumplido)} h descanso real ÷ ${kpiHoras(req)} h descanso requerido) × 100 = <strong>${kpiNum(pct)}%</strong>`,
-        acciones: incumplidos.length ? {} : { verde: "Cumplimiento íntegro sin fatiga acumulada pendiente de compensación." },
+        acciones: incumplidos.length ? { rojo: "Un descanso reducido se informa a la DGAC dentro de 96 h (DAN 135.605)." } : { verde: "Cumplimiento íntegro sin fatiga acumulada pendiente de compensación." },
         tituloTabla: "DESCANSOS INCOMPLETOS",
         tabla: !incumplidos.length ? "" : `<table><thead><tr><th>PILOTO</th><th>POV</th><th>FIN DEL PSV</th><th>SIGUIENTE SERVICIO</th><th>REQUERIDO</th><th>REAL (SIN TRASLADOS)</th><th>FALTÓ</th></tr></thead><tbody>${incumplidos.map(z => `
           <tr><td><strong>${esc(z.p.displayName)}</strong></td><td>${esc(z.x.povs.join(" + "))}</td><td>${esc(formatCltDateTime(z.x.fin))}</td><td>${esc(formatCltDateTime(z.sig.ms))} · ${esc(z.sig.txt)}</td><td class="text-center">${formatHHMM(z.r.regRestMin)}</td><td class="text-center">${formatHHMM(z.real)}</td><td class="text-center"><strong style="color:var(--err);">${formatHHMM(z.r.regRestMin - z.real)}</strong></td></tr>`).join("")}</tbody></table>`
@@ -4997,9 +5023,8 @@
     // 6. Airtime de la flota ÷ meta. Del mes en curso cuenta la parte de la meta de los días transcurridos.
     // En YTD y Totales entran solo los meses con meta, en las horas y en la meta.
     function kpiPresupuesto(cx) {
-      const metas = getKpiDatos().metas;
       const filas = cx.meses.map(m => {
-        const meta = kpiDato(metas[m]);
+        const meta = kpiMeta(m);
         return { m, meta, aLaFecha: meta ? meta * cx.fraccion(m) : 0, air: cx.delPeriodo.filter(v => v.dia.slice(0, 7) === m).reduce((s, v) => s + v.air, 0) / 60 };
       });
       const con = filas.filter(x => x.aLaFecha > 0), total = cx.delPeriodo.reduce((s, v) => s + v.air, 0);
@@ -5021,57 +5046,145 @@
       };
     }
 
-    // 7. Airtime ÷ horas de PSV de los mismos vuelos (una vez por tripulación).
+    // 7. Airtime ÷ horas de PSV de los mismos vuelos (una vez por tripulación). Cada material se compara además con
+    // su propia línea base: lo mismo, con todos sus vuelos anteriores al período.
     function kpiEficienciaPsv(cx) {
       const con = cx.delPeriodo.filter(v => v.air > 0 && v.f.psvMin > 0);
       if (!con.length) return { valor: "—", estado: "vacio", datos: `Sin vuelos con airtime del EFB en ${cx.texto}.`, calculo: "—" };
       const air = con.reduce((s, v) => s + v.air, 0), psv = con.reduce((s, v) => s + v.f.psvMin, 0), pct = air / psv * 100;
+      const base = new Map(kpiPorMaterial(cx.reales.filter(v => v.air > 0 && v.f.psvMin > 0 && v.dia.slice(0, 7) < cx.meses[0])).map(r => [r.m, r.air / r.psv * 100]));
       return {
         valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiHoras(air)} de ${kpiHoras(psv)} h`,
         datos: `${kpiHoras(air)} h de airtime y ${kpiHoras(psv)} h de PSV (presentación, esperas en tierra y post-vuelo) en ${con.length} PSV ${cx.deTexto}. El PSV se cuenta una vez por tripulación.${kpiSinAirtime(cx.delPeriodo)}`,
         calculo: `(${kpiHoras(air)} h de vuelo ÷ ${kpiHoras(psv)} h de PSV) × 100 = <strong>${kpiNum(pct)}%</strong>`,
-        acciones: { base: "Sirve como referencia para detectar esperas excesivas en tierra y optimizar tramos consecutivos." },
-        tabla: `<table><thead><tr><th>MATERIAL</th><th>AIRTIME</th><th>HORAS DE PSV</th><th>EFICIENCIA</th></tr></thead><tbody>${kpiPorMaterial(con).map(r => `
-          <tr><td><span class="mat-tag">${esc(r.m)}</span></td><td class="text-center">${kpiHoras(r.air)}</td><td class="text-center">${kpiHoras(r.psv)}</td><td class="text-center"><strong>${kpiNum(r.air / r.psv * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
+        acciones: { otro: "Sirve como referencia para detectar esperas excesivas en tierra y optimizar tramos consecutivos." },
+        tabla: `<table><thead><tr><th>MATERIAL</th><th>AIRTIME</th><th>HORAS DE PSV</th><th>EFICIENCIA</th><th>LÍNEA BASE DEL MATERIAL</th><th>DIFERENCIA</th></tr></thead><tbody>${kpiPorMaterial(con).map(r => { const e = r.air / r.psv * 100, b = base.get(r.m); return `
+          <tr><td><span class="mat-tag">${esc(r.m)}</span></td><td class="text-center">${kpiHoras(r.air)}</td><td class="text-center">${kpiHoras(r.psv)}</td><td class="text-center"><strong>${kpiNum(e)}%</strong></td><td class="text-center">${b === undefined ? "—" : `${kpiNum(b)}%`}</td><td class="text-center">${b === undefined ? "—" : `${e >= b ? "+" : "−"}${kpiNum(Math.abs(e - b))} puntos`}</td></tr>`; }).join("")}</tbody></table>`
       };
     }
 
-    // 8. Horas-piloto de airtime de los FT ÷ pilotos FT ÷ meses. Cada tripulante suma el airtime completo; el mes en
-    // curso vale la fracción de días transcurridos, así que el resultado siempre es horas por mes.
+    // 8. Horas-piloto de airtime por piloto FT ÷ las que le corresponden con la meta de los mismos meses. Cada tripulante
+    // suma el airtime completo, hasta dos por vuelo. El mes en curso vale la fracción de días transcurridos.
     function kpiProductividad(cx) {
       const pl = kpiPlanta();
       if (pl.sin.length) return kpiFalta(kpiFaltaPlanta(pl));
       if (!pl.ft.length) return kpiFalta("No hay ningún piloto marcado como FT en Data KPI.");
-      const de = p => cx.delPeriodo.reduce((s, v) => s + (v.f && Array.isArray(v.f.crew) && v.f.crew.some(c => String(c).toUpperCase() === p.ini.toUpperCase()) ? v.air : 0), 0);
+      const con = cx.meses.filter(m => kpiMeta(m) && cx.fraccion(m) > 0);
+      if (!con.length) return cx.meses.some(kpiMeta) ? { valor: "—", estado: "vacio", datos: `${cx.texto} todavía no empieza.`, calculo: "—" } : kpiFalta(`Falta la meta ${cx.deTexto}. Se ingresa en Data KPI.`);
+      const vuelos = cx.delPeriodo.filter(v => con.includes(v.dia.slice(0, 7)) && v.air > 0 && Array.isArray(v.f.crew));
+      const de = p => vuelos.reduce((s, v) => s + (v.f.crew.some(c => String(c).toUpperCase() === p.ini.toUpperCase()) ? v.air : 0), 0);
       const filas = [...pl.ft.map(p => ({ p, c: "FT", min: de(p) })), ...pl.pt.map(p => ({ p, c: "PT", min: de(p) }))].sort((a, b) => a.c.localeCompare(b.c) || b.min - a.min);
       const suma = c => filas.filter(x => x.c === c).reduce((s, x) => s + x.min, 0);
-      const minFt = suma("FT"), minPt = suma("PT"), meses = cx.meses.reduce((s, m) => s + cx.fraccion(m), 0);
-      if (!minFt || !meses) return { valor: "—", estado: "vacio", datos: `Sin airtime de pilotos FT en ${cx.texto}.`, calculo: "—" };
-      const h = minFt / 60 / pl.ft.length / meses, entero = meses === 1, u = cx.umbral(8);
+      const minFt = suma("FT"), minPt = suma("PT");
+      if (!minFt) return { valor: "—", estado: "vacio", datos: `Sin airtime de pilotos FT en ${cx.texto}.`, calculo: "—" };
+      const meses = con.reduce((s, m) => s + cx.fraccion(m), 0), meta = con.reduce((s, m) => s + kpiMeta(m) * cx.fraccion(m), 0);
+      const porVuelo = vuelos.reduce((s, v) => s + v.air * Math.min(2, v.f.crew.length), 0) / vuelos.reduce((s, v) => s + v.air, 0);
+      const h = minFt / 60 / pl.ft.length, esperadas = meta * porVuelo / pl.ft.length, pct = h / esperadas * 100;
+      const entero = meses === 1, alMes = entero ? "" : " al mes", pt = minPt / (minFt + minPt) * 100;
       return {
-        valor: `${kpiNum(h)} h`, v: h, sub: entero ? "por piloto FT" : "por piloto FT al mes",
-        datos: `${kpiHoras(minFt)} horas-piloto de airtime en ${cx.texto} por ${pl.ft.length} pilotos FT.${entero ? "" : ` Período: ${kpiNum(meses, 2)} meses${cx.enCurso ? ` (el mes en curso cuenta por ${cx.avance})` : ""}.`} Los PT volaron ${kpiHoras(minPt)} horas-piloto, que no entran en el cálculo.${kpiSinAirtime(cx.delPeriodo)}`,
-        calculo: `${kpiHoras(minFt)} h-piloto ÷ ${pl.ft.length} pilotos FT${entero ? "" : ` ÷ ${kpiNum(meses, 2)} meses`} = <strong>${kpiNum(h)} h/piloto${entero ? "" : " al mes"}</strong>`,
-        acciones: { amarillo: `Por debajo de la meta verde (${u.verde === null ? "" : kpiCorto(u.verde)}${u.tope === null ? "" : `–${kpiCorto(u.tope)}`} h); suspender llamados PT para absorber carga con planta FT y ahorrar gasto variable.` },
+        valor: `${kpiNum(h / meses)} h`, v: pct, sub: `${kpiNum(pct)}% de las ${kpiNum(esperadas / meses)} h esperadas${alMes}`,
+        datos: `${kpiHoras(minFt)} horas-piloto de airtime en ${cx.texto} entre ${pl.ft.length} pilotos FT: ${kpiNum(h / meses)} h cada uno${alMes}. Con la meta de ${kpiNum(meta)} h${cx.enCurso ? " a la fecha" : ""} y ${kpiNum(porVuelo)} pilotos por vuelo corresponden ${kpiNum(esperadas / meses)} h. Los PT volaron ${kpiHoras(minPt)} horas-piloto, el ${kpiNum(pt)}% del total.${kpiSinAirtime(cx.delPeriodo)}${cx.aviso(con)}`,
+        calculo: `(${kpiNum(h)} h por piloto FT ÷ ${kpiNum(esperadas)} h esperadas) × 100 = <strong>${kpiNum(pct)}%</strong>. Esperadas: ${kpiNum(meta)} h de meta × ${kpiNum(porVuelo)} pilotos por vuelo ÷ ${pl.ft.length} FT`,
+        acciones: { amarillo: "Por debajo de la meta verde; suspender llamados PT para absorber carga con planta FT y ahorrar gasto variable." },
+        tituloTabla: `HORAS POR PILOTO (PT: ${kpiNum(pt)}% DEL TOTAL)`,
         tabla: `<table><thead><tr><th>PILOTO</th><th>CONTRATO</th><th>AIRTIME DEL PERÍODO</th></tr></thead><tbody>${filas.map(x => `
           <tr><td><strong>${esc(x.p.displayName)}</strong></td><td>${x.c}</td><td class="text-center"><strong>${kpiHoras(x.min)}</strong></td></tr>`).join("")}</tbody></table>`
       };
     }
 
-    // 9. Horas programadas que se perdieron por AOG ÷ meta de los mismos meses (completa, también la del mes en curso).
+    // Lo que dicen los partes diarios de cada aeronave activa, día por día (motivo null = aeronavegable). Un día sin parte
+    // repite el anterior, hasta 7 días. Lo que bajan las horas remanentes de un parte a otro es lo volado; un alza (se hizo
+    // la inspección) o una baja imposible de volar no cuentan.
+    let kpiPartesCache = { hist: null, hoy: "", r: null };
+    function kpiPartes(hoy) {
+      const hist = _objSeg(cachedParse(KPI_PARTES_KEY, {})).partes || null;
+      if (kpiPartesCache.r && kpiPartesCache.hist === hist && kpiPartesCache.hoy === hoy) return kpiPartesCache.r;
+      const partes = _objSeg(hist), fechas = Object.keys(partes).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f) && f <= hoy).sort();
+      const dias = [], voladas = {}, manana = addDaysToISODate(hoy, 1);
+      const horas = e => kpiDato(e !== null && typeof e === "object" ? e.horas : e);
+      FLEET_MASTER.forEach(({ mat }) => {
+        const suyas = fechas.filter(f => mat in _objSeg(_objSeg(partes[f]).flota));
+        suyas.forEach((f, i) => {
+          const e = partes[f].flota[mat], motivo = e !== null && typeof e === "object" ? String(e.motivo || "") : null, sig = suyas[i + 1] || manana;
+          for (let x = f, n = 0; x < sig && n < 7; x = addDaysToISODate(x, 1), n++) dias.push({ dia: x, mat, motivo });
+          if (!i) return;
+          const antes = horas(partes[suyas[i - 1]].flota[mat]), ahora = horas(e), entre = Math.round((Date.parse(f) - Date.parse(suyas[i - 1])) / 86400000);
+          if (antes === null || ahora === null || ahora >= antes || antes - ahora > 14 * entre) return;
+          const mes = (String(partes[f].hora) < "12:00" ? addDaysToISODate(f, -1) : f).slice(0, 7);   // el parte de la mañana trae lo volado el día anterior
+          voladas[mes] = (voladas[mes] || 0) + antes - ahora;
+        });
+      });
+      kpiPartesCache = { hist, hoy, r: { dias, voladas } };
+      return kpiPartesCache.r;
+    }
+
+    // Días de cada aeronave por mes, detenciones y horas perdidas: días en AOG × airtime diario promedio de esa aeronave en
+    // los 90 días hasta la fecha evaluada (o desde el primer vuelo del EFB), sin contar los días que estuvo fuera de servicio.
+    function kpiFlota(evalMs, reales) {
+      const hoy = msToLocalISODate(evalMs), { dias, voladas } = kpiPartes(hoy), corregidas = getKpiDatos().paradas;
+      const con = reales.filter(v => v.air > 0 && v.f), hace90 = addDaysToISODate(hoy, -89);
+      const primero = con.reduce((m, v) => !m || v.dia < m ? v.dia : m, ""), desde = primero > hace90 ? primero : hace90;
+      const ventana = primero ? Math.round((Date.parse(hoy) - Date.parse(desde)) / 86400000) + 1 : 0;
+      const tasas = new Map(FLEET_MASTER.map(({ mat }) => {
+        const air = con.reduce((s, v) => s + (v.f.aircraft === mat && v.dia >= desde ? v.air : 0), 0) / 60;
+        const fuera = dias.filter(x => x.mat === mat && x.motivo !== null && x.dia >= desde).length;
+        return [mat, air ? air / Math.max(1, ventana - fuera) : null];
+      }));
+      const meses = new Map(), paradas = new Map();
+      dias.forEach(x => {
+        const m = x.dia.slice(0, 7);
+        if (!meses.has(m)) meses.set(m, { fechas: new Set(), perdidas: 0, sinTasa: new Set(), flota: new Map() });
+        const r = meses.get(m);
+        r.fechas.add(x.dia);
+        if (!r.flota.has(x.mat)) r.flota.set(x.mat, { dias: 0, AOG: 0, PROG: 0 });
+        const a = r.flota.get(x.mat);
+        a.dias++;
+        if (x.motivo === null) return;
+        const motivo = normalizeStr(x.motivo).replace(/\s+/g, " "), clave = `${x.mat}|${motivo}`;
+        if (!paradas.has(clave)) paradas.set(clave, { clave, mat: x.mat, motivo: x.motivo.trim(), tipo: corregidas[clave] || (KPI_PROGRAMADA.test(motivo) && !/NO PROGRAM/.test(motivo) ? "PROG" : "AOG"), fechas: [] });
+        const p = paradas.get(clave);
+        p.fechas.push(x.dia);
+        a[p.tipo]++;
+        if (p.tipo !== "AOG") return;
+        if (tasas.get(x.mat) === null) r.sinTasa.add(x.mat); else r.perdidas += tasas.get(x.mat);
+      });
+      return { meses, paradas, tasas, ventana, voladas };
+    }
+
+    // 9. Horas perdidas por AOG ÷ meta de los mismos días, y disponibilidad de la flota. Las horas se estiman desde los
+    // partes; un valor ingresado a mano en Data KPI reemplaza la estimación de ese mes y se compara con la meta completa.
     function kpiAog(cx) {
-      const d = getKpiDatos();
-      const filas = cx.meses.map(m => ({ m, meta: kpiDato(d.metas[m]), p: kpiDato(d.aog[m]) }));
+      const d = getKpiDatos(), fl = kpiFlota(cx.evalMs, cx.reales), flota = new Map();
+      const filas = cx.meses.map(m => {
+        const r = fl.meses.get(m), meta = kpiMeta(m), manual = kpiDato(d.aog[m]);
+        if (r) r.flota.forEach((a, mat) => { const t = flota.get(mat) || { mat, dias: 0, AOG: 0, PROG: 0 }; ["dias", "AOG", "PROG"].forEach(c => { t[c] += a[c]; }); flota.set(mat, t); });
+        if (manual !== null) return { m, p: manual, meta, manual: true, sinTasa: [] };
+        if (!r) return { m, p: null, meta, sinTasa: [] };
+        const [y, n] = m.split("-").map(Number);
+        // Si ninguna aeronave en AOG tiene horas en el EFB, no hay con qué estimar.
+        return { m, p: r.sinTasa.size && !r.perdidas ? null : r.perdidas, meta: meta && meta * r.fechas.size / new Date(Date.UTC(y, n, 0)).getUTCDate(), sinTasa: [...r.sinTasa] };
+      });
+      const aeronaves = [...flota.values()].sort((a, b) => b.AOG - a.AOG || b.PROG - a.PROG || a.mat.localeCompare(b.mat));
+      const tot = c => aeronaves.reduce((s, a) => s + a[c], 0), dias = tot("dias"), aog = tot("AOG"), prog = tot("PROG"), disp = dias ? (dias - aog - prog) / dias * 100 : 0;
+      const sinTasa = [...new Set(filas.flatMap(x => x.sinTasa))];
+      const textoFlota = !dias ? "" : `Disponibilidad de la flota en ${cx.texto}: ${kpiNum(disp)}%. De ${kpiNum(dias, 0)} días de aeronave con parte, ${aog} en AOG y ${prog} en mantención programada.`;
+      const textoSinTasa = !sinTasa.length ? "" : ` Sin horas en el EFB en los últimos 90 días, no se puede estimar lo perdido por ${sinTasa.join(", ")}.`;
+      const porAeronave = !dias ? "" : `<table><thead><tr><th>AERONAVE</th><th>MATERIAL</th><th>DÍAS CON PARTE</th><th>EN AOG</th><th>MANTENCIÓN PROGRAMADA</th><th>DISPONIBILIDAD</th><th>AIRTIME DIARIO</th><th>HORAS PERDIDAS (ESTIMADO)</th></tr></thead><tbody>${aeronaves.map(a => { const t = fl.tasas.get(a.mat); return `
+          <tr><td><strong>${esc(a.mat)}</strong></td><td><span class="mat-tag">${esc(FLEET_REG_TO_MAT[a.mat])}</span></td><td class="text-center">${a.dias}</td><td class="text-center">${a.AOG || "—"}</td><td class="text-center">${a.PROG || "—"}</td><td class="text-center"><strong>${kpiNum((a.dias - a.AOG - a.PROG) / a.dias * 100)}%</strong></td><td class="text-center">${t === null ? "—" : `${kpiNum(t)} h`}</td><td class="text-center">${!a.AOG ? "—" : t === null ? "Sin horas EFB" : kpiNum(a.AOG * t)}</td></tr>`; }).join("")}</tbody></table>`;
       const con = filas.filter(x => x.meta && x.p !== null);
-      if (!con.length) return kpiFalta(`${filas.some(x => x.meta) ? `Faltan las horas perdidas por AOG ${cx.deTexto} (0 si no hubo)` : `Falta la meta ${cx.deTexto}`}. Se ingresa en Data KPI.`);
-      const perdidas = con.reduce((s, x) => s + x.p, 0), meta = con.reduce((s, x) => s + x.meta, 0), pct = perdidas / meta * 100;
+      if (!con.length) {
+        const falta = !filas.some(x => x.meta) ? `Falta la meta ${cx.deTexto}.` : dias ? `No hay con qué estimar las horas perdidas.${textoSinTasa}` : `Faltan los partes diarios ${cx.deTexto}: Planificación 2.20 los guarda al sincronizar o con «Actualizar parte».`;
+        return { ...kpiFalta(`${textoFlota} ${falta} También puedes ingresar las horas perdidas a mano en Data KPI (0 si no hubo).`.trim()), ...(dias ? { sub: `Disponibilidad ${kpiNum(disp)}%` } : {}), tituloTabla: "POR AERONAVE", tabla: porAeronave };
+      }
+      const perdidas = con.reduce((s, x) => s + x.p, 0), meta = con.reduce((s, x) => s + x.meta, 0), pct = perdidas / meta * 100, estimadas = con.some(x => !x.manual);
+      const porMes = con.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>HORAS PERDIDAS</th><th>META</th><th>% PERDIDO</th><th>ORIGEN</th></tr></thead><tbody>${con.map(x => `
+          <tr><td><strong>${kpiMesTexto(x.m)}</strong></td><td class="text-center">${kpiNum(x.p)}</td><td class="text-center">${kpiNum(x.meta)}</td><td class="text-center"><strong>${kpiNum(x.p / x.meta * 100)}%</strong></td><td>${x.manual ? "Ingresado a mano" : "Estimado de los partes"}</td></tr>`).join("")}</tbody></table>`;
       return {
-        valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiNum(perdidas)} de ${kpiNum(meta, 0)} h`,
-        datos: `${kpiNum(perdidas)} h de vuelo programadas perdidas por AOG en ${cx.texto}, frente a la meta de ${kpiNum(meta, 0)} h.${cx.aviso(con.map(x => x.m))}`,
-        calculo: `(${kpiNum(perdidas)} h perdidas ÷ ${kpiNum(meta, 0)} h meta) × 100 = <strong>${kpiNum(pct)}%</strong>`,
+        valor: `${kpiNum(pct)}%`, v: pct, sub: `${kpiNum(perdidas)} h perdidas${dias ? ` · disponibilidad ${kpiNum(disp)}%` : ""}`,
+        datos: `${textoFlota} ${kpiNum(perdidas)} h de vuelo perdidas por AOG${estimadas ? ` (estimación: días en AOG × airtime diario de cada aeronave en los últimos ${fl.ventana} días)` : ""}, frente a la meta de ${kpiNum(meta)} h${estimadas ? " para los días con parte" : ""}.${textoSinTasa}${cx.aviso(con.map(x => x.m))}`.trim(),
+        calculo: `(${kpiNum(perdidas)} h perdidas ÷ ${kpiNum(meta)} h meta) × 100 = <strong>${kpiNum(pct)}%</strong>`,
         acciones: { amarillo: `Supera el ideal de ≤ ${kpiCorto(cx.umbral(9).verde ?? 0)}%; requiere revisión preventiva conjunta con Mantenimiento.` },
-        tabla: con.length < 2 ? "" : `<table><thead><tr><th>MES</th><th>HORAS PERDIDAS</th><th>META</th><th>% PERDIDO</th></tr></thead><tbody>${con.map(x => `
-          <tr><td><strong>${kpiMesTexto(x.m)}</strong></td><td class="text-center">${kpiNum(x.p)}</td><td class="text-center">${kpiNum(x.meta, 0)}</td><td class="text-center"><strong>${kpiNum(x.p / x.meta * 100)}%</strong></td></tr>`).join("")}</tbody></table>`
+        tituloTabla: porMes && porAeronave ? "MES A MES Y POR AERONAVE" : porAeronave ? "POR AERONAVE" : "", tabla: porMes + porAeronave
       };
     }
 
@@ -5096,7 +5209,7 @@
         fraccion: m => m < mesHoy ? 1 : m > mesHoy ? 0 : dia / diasMes,
         avance: `día ${dia} de ${diasMes}`,
         delPeriodo: reales.filter(v => conjunto.has(v.dia.slice(0, 7))),
-        umbral: n => kpiUmbralDe(KPI_LISTA[n - 1], cx),
+        umbral: n => kpiUmbral(String(n)),
         estado: (n, v) => kpiEstado(KPI_LISTA[n - 1], cx.umbral(n), v),
         // En varios meses, dice cuáles quedaron fuera por no tener el dato en Data KPI.
         aviso: con => { const fuera = meses.filter(m => !con.includes(m)); return fuera.length ? ` No entran por falta de datos en Data KPI: ${fuera.map(kpiMesTexto).join(", ")}.` : ""; }
@@ -5155,9 +5268,9 @@
 
     function renderDataKpiTab() {
       const anio = dataKpiAnio(), d = getKpiDatos(), caja = document.getElementById("dataKpiCampos");
-      const suma = grupo => MESES_ES.reduce((s, x, i) => s + (kpiDato(d[grupo][`${anio}-${_pad2(i + 1)}`]) || 0), 0);
+      const suma = MESES_ES.reduce((s, x, i) => s + (kpiMeta(`${anio}-${_pad2(i + 1)}`) || 0), 0);
       const total = () => {
-        document.getElementById("dataKpiTotal").textContent = `${kpiCorto(suma("metas"))} h de las ${kpiNum(KPI_META_ANUAL_H, 0)} h del plan anual`;
+        document.getElementById("dataKpiTotal").textContent = `${kpiCorto(suma)} h de las ${kpiNum(KPI_META_ANUAL_H, 0)} h del plan anual`;
         const n = kpiPlanta().sin.length;
         document.getElementById("dataKpiSinContrato").textContent = n ? `${n} piloto(s) sin indicar` : "Todos indicados";
       };
@@ -5165,35 +5278,42 @@
       if (dataKpiClave === anio && (kpiSoloCalculos || caja.contains(document.activeElement))) { total(); return; }
       dataKpiClave = anio;
 
-      const campo = (v, accion, etiqueta, marcar) => `<input type="number" min="0" step="any" inputmode="decimal" class="kpi-ingreso${marcar && kpiDato(v) === null ? " falta" : ""}" aria-label="${etiqueta}" value="${kpiDato(v) === null ? "" : kpiDato(v)}" placeholder="—" onchange="${accion}" />`;
+      // En gris cursiva, lo sugerido o estimado; al escribir encima pasa a ser un dato propio.
+      const campo = (v, accion, etiqueta, op = {}) => `<input type="number" min="0" step="any" inputmode="decimal" class="kpi-ingreso${op.marcar && kpiDato(v) === null ? " falta" : ""}${op.sugerido ? " sugerido" : ""}" aria-label="${etiqueta}" value="${kpiDato(v) === null ? "" : kpiDato(v)}" placeholder="${op.vacio || "—"}" oninput="this.classList.remove('sugerido')" onchange="${accion}" />`;
       const tabla = (titulo, nota, cab, filas) => `<div class="section-label"><span>${titulo}</span><span style="text-transform:none; letter-spacing:0;">${nota}</span></div><div class="table-scroll" style="margin-bottom:18px;"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>`;
       const op = (o, v) => `<td style="white-space:nowrap;"><span style="display:inline-block; width:16px; color:var(--text-muted); font-weight:800;">${o}</span>${v}</td>`;
 
+      const evalMs = getEvalTimestampMs(), flota = kpiFlota(evalMs, kpiVuelosReales(evalMs));
       const meses = MESES_ES.map((x, i) => {
-        const m = `${anio}-${_pad2(i + 1)}`, r = _objSeg(d.reten[m]), t = kpiTemporada(m);
+        const m = `${anio}-${_pad2(i + 1)}`, r = _objSeg(d.reten[m]), f = flota.meses.get(m), h = flota.voladas[m];
         return `<tr><td><strong>${x}</strong></td>
-          <td><select style="width:100px; padding:5px 8px;" aria-label="Temporada ${x}" onchange="guardarKpiTemporada('${m}', this.value)">${[["", "—"], ["ALTA", "Alta"], ["BAJA", "Baja"]].map(([v, l]) => `<option value="${v}" ${t === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
-          <td>${campo(d.metas[m], `guardarKpiNumero('metas', '${m}', this.value)`, `Meta ${x}`)}</td>
+          <td>${campo(kpiMeta(m), `guardarKpiNumero('metas', '${m}', this.value)`, `Meta ${x}`, { sugerido: !(m in d.metas) })}</td>
+          <td class="text-center">${h === undefined ? "—" : kpiNum(h)}</td>
           <td>${campo(r.turnos, `guardarKpiReten('${m}', 'turnos', this.value)`, `Turnos de retén ${x}`)}</td>
           <td>${campo(r.volaron, `guardarKpiReten('${m}', 'volaron', this.value)`, `Turnos que volaron ${x}`)}</td>
-          <td>${campo(d.aog[m], `guardarKpiNumero('aog', '${m}', this.value)`, `Horas AOG ${x}`)}</td></tr>`;
+          <td>${campo(d.aog[m], `guardarKpiNumero('aog', '${m}', this.value)`, `Horas AOG ${x}`, { vacio: f && !f.sinTasa.size ? `≈ ${kpiNum(f.perdidas)}` : "—" })}</td></tr>`;
       }).join("");
-      const umbrales = KPI_LISTA.flatMap(k => k.n === 8 ? [["8A", k, "temporada alta"], ["8B", k, "temporada baja"]] : [[String(k.n), k, ""]]).map(([c, k, t]) => {
-        const u = kpiUmbral(c), nom = `${k.nombre}${t ? ` (${t})` : ""}`;
-        const f = lado => campo(u[lado], `guardarKpiUmbral('${c}', '${lado}', this.value)`, `Umbral ${lado} ${nom}`, true);
-        return `<tr><td><strong>${k.n}. ${esc(nom)}</strong></td>${op(k.menos ? "≤" : "≥", f("verde") + (k.n === 8 ? ` <span style="color:var(--text-muted);">hasta</span> ${campo(u.tope, `guardarKpiUmbral('${c}', 'tope', this.value)`, `Umbral tope ${nom}`)}` : ""))}<td style="color:var(--text-muted);">entre ambos</td>${op(k.menos ? "&gt;" : "&lt;", f("rojo"))}<td>${k.un.trim() === "h" ? "h por mes" : k.un.trim()}</td></tr>`;
+      const umbrales = KPI_LISTA.map(k => {
+        const c = String(k.n), u = kpiUmbral(c), s = _objSeg(d.umbrales[c]);
+        const f = lado => campo(u[lado], `guardarKpiUmbral('${c}', '${lado}', this.value)`, `Umbral ${lado} ${k.nombre}`, { marcar: lado !== "tope", sugerido: !(lado in s) });
+        return `<tr><td><strong>${k.n}. ${esc(k.nombre)}</strong></td>${op(k.menos ? "≤" : "≥", f("verde") + (k.n === 3 ? ` <span style="color:var(--text-muted);">hasta</span> ${f("tope")}` : ""))}<td style="color:var(--text-muted);">${k.n === 5 ? "—" : "entre ambos"}</td>${op(k.menos ? "&gt;" : "&lt;", f("rojo"))}<td>${KPI_UNIDADES[k.n] || k.un}</td></tr>`;
       }).join("");
+      const paradas = [...flota.paradas.values()].map(x => ({ ...x, fechas: x.fechas.filter(f => f.startsWith(anio)) })).filter(x => x.fechas.length)
+        .sort((a, b) => b.fechas[b.fechas.length - 1].localeCompare(a.fechas[a.fechas.length - 1]) || a.mat.localeCompare(b.mat)).map(x => `
+        <tr><td><strong>${esc(x.mat)}</strong></td><td>${esc(x.motivo) || `<span style="color:var(--text-muted);">Sin motivo en el parte</span>`}</td><td>${kpiFecha(x.fechas[0])}</td><td>${kpiFecha(x.fechas[x.fechas.length - 1])}</td><td class="text-center">${x.fechas.length}</td>
+          <td><select style="width:200px; padding:5px 8px;" aria-label="Tipo de detención ${esc(x.clave)}" data-clave="${esc(x.clave)}" onchange="guardarKpiParada(this.dataset.clave, this.value)">${[["AOG", "AOG"], ["PROG", "Mantención programada"]].map(([v, l]) => `<option value="${v}" ${x.tipo === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`).join("");
       const pilotos = [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).map(p => {
-        const c = _objSeg(d.planta[p.ini]).contrato || "";
+        const c = kpiContrato(p.ini);
         return `<tr><td><strong>${esc(p.displayName)}</strong> <span style="color:var(--text-muted);">(${esc(p.ini)})</span></td>
           <td><select style="width:150px; padding:5px 8px;" aria-label="Contrato de ${esc(p.displayName)}" onchange="guardarKpiContrato('${escJs(p.ini)}', this.value)">${[["", "— Sin indicar"], ["FT", "FT (full time)"], ["PT", "PT (part time)"], ["NC", "No cuenta"]].map(([v, l]) => `<option value="${v}" ${c === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`;
       }).join("");
 
       caja.innerHTML =
-        tabla(`1. DATOS DE CADA MES DE ${anio}`, `Metas ingresadas: <strong id="dataKpiTotal"></strong>`, ["MES", "TEMPORADA", "META (H DE AIRTIME)", "TURNOS DE RETÉN", "TURNOS QUE VOLARON", "HORAS PERDIDAS POR AOG"], meses) +
-        tabla("2. UMBRALES DE CADA KPI", "En amarillo: no viene en el documento, falta ingresarlo", ["KPI", "VERDE", "AMARILLO", "ROJO", "UNIDAD"], umbrales) +
-        tabla("3. PIC REQUERIDOS EN UN DÍA NORMAL (VUELO + RETÉN)", "", KPI_FLOTAS.map(f => f === "A109" ? "A109S/SP" : f), `<tr>${KPI_FLOTAS.map(f => `<td>${campo(d.picRequeridos[f], `guardarKpiNumero('picRequeridos', '${f}', this.value)`, `PIC requeridos ${f}`)}</td>`).join("")}</tr>`) +
-        tabla("4. CONTRATO DE CADA PILOTO", `<span id="dataKpiSinContrato"></span> <button class="btn btn-sm" onclick="marcarFtPendientes()">Marcar FT a los que faltan</button>`, ["PILOTO", "CONTRATO"], pilotos);
+        tabla(`1. DATOS DE CADA MES DE ${anio}`, `Metas: <strong id="dataKpiTotal"></strong>. En gris cursiva, lo sugerido; con ≈, lo estimado desde los partes. Escribe encima para reemplazarlo`, ["MES", "META (H DE AIRTIME)", "VOLADAS SEGÚN PARTES (H, ESTIMADO)", "TURNOS DE RETÉN", "TURNOS QUE VOLARON", "HORAS PERDIDAS POR AOG"], meses) +
+        tabla("2. UMBRALES DE CADA KPI", "En amarillo, un umbral borrado: falta ingresarlo", ["KPI", "VERDE", "AMARILLO", "ROJO", "UNIDAD"], umbrales) +
+        tabla("3. PIC REQUERIDOS EN UN DÍA NORMAL (VUELO + RETÉN)", "", KPI_FLOTAS.map(f => f === "A109" ? "A109S/SP" : f), `<tr>${KPI_FLOTAS.map(f => `<td>${campo(kpiPicRequeridos(f), `guardarKpiNumero('picRequeridos', '${f}', this.value)`, `PIC requeridos ${f}`, { sugerido: !(f in d.picRequeridos) })}</td>`).join("")}</tr>`) +
+        tabla("4. CONTRATO DE CADA PILOTO", `<span id="dataKpiSinContrato"></span> <button class="btn btn-sm" onclick="marcarFtPendientes()">Marcar FT a los que faltan</button>`, ["PILOTO", "CONTRATO"], pilotos) +
+        tabla(`5. AERONAVES FUERA DE SERVICIO EN ${anio}`, "Según los partes diarios. Solo el AOG suma horas perdidas", ["AERONAVE", "MOTIVO DEL PARTE", "DESDE", "HASTA", "DÍAS", "TIPO"], paradas || `<tr><td colspan="6" style="color:var(--text-muted);">${flota.meses.size ? `Ninguna en los partes de ${anio}.` : "Todavía no hay partes guardados. Planificación 2.20 los guarda al sincronizar o con «Actualizar parte»."}</td></tr>`);
       total();
     }
 
@@ -5206,15 +5326,16 @@
     }
     function guardarKpiNumero(grupo, clave, val) {
       const s = getKpiDatos(), n = kpiDato(val);
-      if (n === null) delete s[grupo][clave]; else s[grupo][clave] = n;
+      s[grupo][clave] = n;
       return guardarKpiDatos(s);
     }
-    function guardarKpiTemporada(mes, val) {
+    function guardarKpiParada(clave, tipo) {
       const s = getKpiDatos();
-      s.temporadas[mes] = val;
+      s.paradas[clave] = tipo;
+      dataKpiClave = "";
       return guardarKpiDatos(s);
     }
-    // Un umbral borrado queda en null (sin definir): no vuelve al del documento.
+    // Lo que se borra queda en null (sin definir): no vuelve al valor sugerido.
     function guardarKpiUmbral(clave, lado, val) {
       const s = getKpiDatos();
       s.umbrales[clave] = _objSeg(s.umbrales[clave]);
@@ -5230,7 +5351,7 @@
     function guardarKpiContrato(ini, val) {
       const s = getKpiDatos();
       s.planta[ini] = _objSeg(s.planta[ini]);
-      if (val) s.planta[ini].contrato = val; else delete s.planta[ini].contrato;
+      s.planta[ini].contrato = val;
       return guardarKpiDatos(s);
     }
     function marcarFtPendientes() {
