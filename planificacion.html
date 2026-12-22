@@ -679,7 +679,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.19";  // 2.19: «crear otro» conserva lo escrito si el POV ya existe en Drive y Repetir cuenta solo los vuelos que guardó y los vuelos programados no suman experiencia reciente (solo cuenta lo ingresado en el EFB) (necesita común 18) · 2.18: no sobrescribe un POV que ya existe en Drive (avisa y no guarda) y un vuelo de varios días cuenta un PSV por día (si entre días hay descanso DAN 135), sus pernoctes siguen contando como días seguidos (necesita común 18) y aparece en la vista diaria de cada día · 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.20";  // 2.20: guarda todos los partes diarios en _OPS_CONFIG/parte_historial.json y recupera los antiguos del correo, para el KPI de AOG del Dashboard 2.19 · 2.19: «crear otro» conserva lo escrito si el POV ya existe en Drive y Repetir cuenta solo los vuelos que guardó y los vuelos programados no suman experiencia reciente (solo cuenta lo ingresado en el EFB) (necesita común 18) · 2.18: no sobrescribe un POV que ya existe en Drive (avisa y no guarda) y un vuelo de varios días cuenta un PSV por día (si entre días hay descanso DAN 135), sus pernoctes siguen contando como días seguidos (necesita común 18) y aparece en la vista diaria de cada día · 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -4116,6 +4116,124 @@
       return (p && p.fecha_parte && Array.isArray(p.aeronaves)) ? p : null;
     }
 
+    /* =========================================================================
+       HISTORIAL DE PARTES (00_POV/_OPS_CONFIG/parte_historial.json) (2.20)
+       Un parte por día, el último que llegó. Lo lee el Dashboard para calcular la
+       disponibilidad de flota y las horas perdidas por AOG:
+         { partes: { "AAAA-MM-DD": { hora: "HH:MM", flota: { "CC-XXX": estado } } } }
+       El estado es un número (horas remanentes) si está aeronavegable, o
+       { horas, motivo, termino } si está fuera de servicio.
+       La primera vez, cada equipo recupera del correo los partes de los últimos
+       400 días, de 30 en 30 hacia atrás. Si se cierra la página, sigue donde quedó.
+       ========================================================================= */
+    const PARTE_HISTORIAL_ARCHIVO = "parte_historial.json";
+    // Tramo del correo ya leído en este equipo: { desde, hasta }.
+    const PARTES_LEIDOS_KEY = "aerocardal_plan_v1_partes_leidos";
+    // Gmail permite 6.000 unidades por minuto y leer un correo completo cuesta 60: 100 por minuto. Con la pausa se leen menos de 80.
+    const HISTORIAL_PARTES = { dias: 400, tramoDias: 30, pausaMs: 750 };
+
+    function esperarMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function resumirParte(p) {
+      const flota = {};
+      p.aeronaves.forEach(a => {
+        if (a.aeronavegable === true) flota[a.matricula] = a.horas_remanentes;
+        else if (a.aeronavegable === false) flota[a.matricula] = { horas: a.horas_remanentes, motivo: (a.motivo || "").trim(), termino: a.fecha_termino || null };
+      });
+      return { hora: (p.hora_envio || "00:00").padStart(5, "0"), flota };
+    }
+
+    // Suma los partes al historial de Drive. Si no se puede leer el que ya existe, falla antes de escribir: nunca lo pisa.
+    async function guardarEnHistorial(token, partes) {
+      if (!partes.length) return;
+      const headers = { Authorization: `Bearer ${token}` };
+      if (!driveRoot00PovId) driveRoot00PovId = await ensureFolder(token, "00_POV");
+      if (!driveOpsConfigId) driveOpsConfigId = await ensureFolder(token, "_OPS_CONFIG", driveRoot00PovId);
+      const q = encodeURIComponent(`'${driveOpsConfigId}' in parents and name = '${PARTE_HISTORIAL_ARCHIVO}' and trashed = false`);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, { headers });
+      if (!r.ok) throw new Error(`Drive HTTP ${r.status}`);
+      const id = (await r.json()).files?.[0]?.id;
+      let historial = { partes: {} };
+      if (id) {
+        const rf = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, { headers });
+        if (!rf.ok) throw new Error(`Drive HTTP ${rf.status}`);
+        historial = await rf.json();
+        if (!historial || typeof historial.partes !== "object" || historial.partes === null) throw new Error(`${PARTE_HISTORIAL_ARCHIVO} no tiene el formato esperado`);
+      }
+      let cambio = false;
+      partes.forEach(p => {
+        const nuevo = resumirParte(p), previo = historial.partes[p.fecha_parte];
+        if (!Object.keys(nuevo.flota).length || (previo && previo.hora >= nuevo.hora)) return;
+        historial.partes[p.fecha_parte] = nuevo;
+        cambio = true;
+      });
+      if (cambio) await saveConfigFileToDrive(token, PARTE_HISTORIAL_ARCHIVO, historial);
+    }
+
+    // Si Gmail pide bajar el ritmo o falla un momento, espera 2, 4, 8, 16 y 32 s antes de rendirse.
+    async function leerDeGmail(ruta, token) {
+      for (let espera = 2000; ; espera *= 2) {
+        const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages${ruta}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (r.ok) return r.json();
+        const reintentar = r.status === 429 || r.status >= 500 || (r.status === 403 && /rate ?limit|quota ?exceeded/i.test(await r.clone().text()));
+        if (!reintentar || espera > 32000) throw await errorDeGmail(r);
+        await esperarMs(espera + Math.random() * 1000);
+      }
+    }
+
+    // Todos los partes recibidos entre dos instantes. Gmail no garantiza el orden de la lista.
+    async function partesDelCorreoEntre(token, desdeMs, hastaMs) {
+      const q = encodeURIComponent(`from:${PARTE_CORREO.remitente} subject:"${PARTE_CORREO.asunto}" after:${Math.floor(desdeMs / 1000)} before:${Math.ceil(hastaMs / 1000)}`);
+      const ids = [];
+      let pagina = "";
+      do {
+        const d = await leerDeGmail(`?q=${q}&maxResults=500${pagina ? `&pageToken=${encodeURIComponent(pagina)}` : ""}`, token);
+        ids.push(...(d.messages || []).map(m => m.id));
+        pagina = d.nextPageToken || "";
+      } while (pagina);
+      const partes = [];
+      for (const id of ids) {
+        const msg = await leerDeGmail(`/${id}?format=full`, token);
+        try {
+          const parte = parteDesdeMensaje(msg);
+          if (parte && parte.asunto.includes(PARTE_CORREO.asunto)) partes.push(parte);
+        } catch (e) { console.warn("Parte ilegible", id, e); }
+        await esperarMs(HISTORIAL_PARTES.pausaMs);
+      }
+      return partes;
+    }
+
+    let _leyendoHistorial = false;
+    async function actualizarHistorialPartes(tokCorreo, tokDrive, parteAplicado) {
+      if (_leyendoHistorial || !tokDrive) return;
+      _leyendoHistorial = true;
+      const lbl = document.getElementById("syncStatus");
+      try {
+        if (parteAplicado) await guardarEnHistorial(tokDrive, [parteAplicado]);
+        if (!tokCorreo) return;
+        const ahora = Date.now(), limite = ahora - HISTORIAL_PARTES.dias * 86400000;
+        const leido = leerJsonLocal(PARTES_LEIDOS_KEY);
+        if (leido.hasta) {
+          // Lo que llegó desde la última vez, con una hora de margen.
+          await guardarEnHistorial(tokDrive, await partesDelCorreoEntre(tokCorreo, leido.hasta - 3600000, ahora));
+          leido.hasta = ahora;
+          localStorage.setItem(PARTES_LEIDOS_KEY, JSON.stringify(leido));
+        } else leido.desde = leido.hasta = ahora;
+        const recuperar = leido.desde > limite;
+        while (leido.desde > limite) {
+          const desde = Math.max(limite, leido.desde - HISTORIAL_PARTES.tramoDias * 86400000);
+          lbl.textContent = `Recuperando partes antiguos del correo: del ${cltISODate(desde).split("-").reverse().join("/")} al ${cltISODate(leido.desde).split("-").reverse().join("/")}…`;
+          await guardarEnHistorial(tokDrive, await partesDelCorreoEntre(tokCorreo, desde, leido.desde));
+          leido.desde = desde;
+          localStorage.setItem(PARTES_LEIDOS_KEY, JSON.stringify(leido));
+        }
+        if (recuperar) lbl.textContent = "✅ Historial de partes al día en Drive";
+      } catch (e) {
+        console.warn("Historial de partes", e);
+        if (lbl.textContent.startsWith("Recuperando partes")) lbl.textContent = `Historial de partes incompleto (${e.message}) · sigue al actualizar el parte`;
+      } finally { _leyendoHistorial = false; }
+    }
+
     let _actualizandoParte = false;
     let _avisoApiGmail = false;
     async function actualizarParteDiario(opciones = {}) {
@@ -4177,6 +4295,8 @@
           if (notas.length) lbl.title = notas.join(" · ");
           if (!silencioso && notas.length) lbl.textContent += ` · ${notas[0]}`;
         }
+        // Sin await: el historial sigue solo, sin retener el botón.
+        actualizarHistorialPartes(errCorreo ? null : tokenEnCache(STORAGE.GMAIL_TOKEN, STORAGE.GMAIL_TOKEN_EXP), tokDrive, esNuevo ? mejor : null);
       } finally {
         _actualizandoParte = false;
         botones.forEach(b => { b.disabled = false; if (b.dataset.texto) b.textContent = b.dataset.texto; });
