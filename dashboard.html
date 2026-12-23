@@ -785,9 +785,9 @@
         <div class="info-banner" data-plegable="criterios_ifr">
           <div class="info-head"><span>ℹ️ Criterio: tiempo IFR para PF y PM; aproximaciones solo para el PF</span></div>
           <div class="info-body">
-            <strong>Tiempo IFR:</strong> por tramo, según "Reglas de vuelo" del EFB (desde la versión 2.37). IFR = todo el bloque, VFR = cero, MIX = bloque menos el VFR anotado. Se suma al PF y al PM del tramo.<br>
+            <strong>Tiempo IFR:</strong> por tramo, según "Reglas de vuelo" del EFB (desde la versión 2.37). IFR = todo el bloque, VFR = cero, MIX = bloque menos el VFR anotado. Se suma al PF y al PM del tramo; si son compartidos (FG/AC), en partes iguales.<br>
             <strong>Sin dato IFR/VFR:</strong> tramos volados sin reglas de vuelo registradas (anteriores al EFB 2.37 o sin marcar) y tramos MIX con VFR vacío o mayor que el bloque. No se cuentan como IFR ni como VFR.<br>
-            <strong>Aproximaciones:</strong> P, NP y V (visual) de "Aterrizaje / APP" de cada tramo, contadas solo al PF. Se registran desde antes del EFB 2.37.<br>
+            <strong>Aproximaciones:</strong> P, NP y V (visual) de "Aterrizaje / APP" de cada tramo, contadas solo al PF; si es compartido (FG/AC), al último, que es quien aterriza. Se registran desde antes del EFB 2.37.<br>
             <strong>Referencia DAN 61.1009 (d)(5):</strong> para volar IFR se exigen 6 aproximaciones por instrumentos en los 6 meses calendario anteriores al mes del vuelo, además de una espera y una interceptación de curso, que el EFB no registra. Por defecto el período parte el día 1 del sexto mes anterior. Los datos salen de cada sincronización con Drive y la tabla sigue el filtro de material de arriba.
           </div>
         </div>
@@ -1443,7 +1443,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.21";   // 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.22";   // 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -3800,6 +3800,12 @@
       return null;
     }
 
+    // Pilotos de un rol del tramo, en el orden anotado en el EFB: "FG/AC" → ["FG", "AC"].
+    function _pilotosDelRol(rol) {
+      const r = String(rol || "");
+      return r.includes("/") ? r.split("/").map(q => resolvePilotIni(q)).filter(Boolean) : r ? [r] : [];
+    }
+
     function horasIfrPiloto(pilot, fechaCorte, evalMs) {
       const hasta = msToLocalISODate(evalMs);
       let y = Number(hasta.slice(0, 4)), m = Number(hasta.slice(5, 7)) - 6;
@@ -3807,10 +3813,12 @@
       const desde6m = `${y}-${_pad2(m)}-01`;
       const r = { desde6m, hasta, min6m: 0, sd6m: 0, minCorte: 0, sdCorte: 0 };
       getTramosEfb().forEach(t => {
-        if (!(t.blockMin > 0) || (t.pf !== pilot.ini && t.pm !== pilot.ini)) return;
+        const parte = rol => { const q = _pilotosDelRol(rol); return q.includes(pilot.ini) ? 1 / q.length : 0; };
+        const mio = Math.min(1, parte(t.pf) + parte(t.pm));
+        if (!(t.blockMin > 0) || !mio) return;
         const ifr = _ifrMinTramo(t);
-        if (_enPeriodo(t, desde6m, hasta)) { if (ifr == null) r.sd6m++; else r.min6m += ifr; }
-        if (fechaCorte && (t.fecha || "") > fechaCorte) { if (ifr == null) r.sdCorte++; else r.minCorte += ifr; }
+        if (_enPeriodo(t, desde6m, hasta)) { if (ifr == null) r.sd6m++; else r.min6m += ifr * mio; }
+        if (fechaCorte && (t.fecha || "") > fechaCorte) { if (ifr == null) r.sdCorte++; else r.minCorte += ifr * mio; }
       });
       return r;
     }
@@ -4667,14 +4675,14 @@
           else if (t.rv === "VFR") ifr = 0;
           else if (t.rv === "MIX") { const vfr = _hhmmAMin(t.vfr); if (vfr != null && vfr <= t.blockMin) ifr = t.blockMin - vfr; else noCuadra = true; }
           if (ifr != null) conRv++;
-          [["pf", t.pf], ["pm", t.pm]].forEach(([rol, ini]) => {
-            if (!ini) return;
+          [["pf", t.pf], ["pm", t.pm]].forEach(([rol, quien]) => _pilotosDelRol(quien).forEach((ini, _, todosRol) => {
             const r = a(ini);
-            if (ifr != null) r[rol] += ifr;
-            else { r.sdTramos++; r.sdMin += t.blockMin; if (noCuadra) r.noCuadra++; }
-          });
+            if (ifr != null) r[rol] += ifr / todosRol.length;
+            else { r.sdTramos++; r.sdMin += t.blockMin / todosRol.length; if (noCuadra) r.noCuadra++; }
+          }));
         }
-        if (t.pf && t.app) { const r = a(t.pf); if (t.app === "P") r.p++; else if (t.app === "NP") r.np++; else if (t.app === "V") r.v++; }
+        const aterriza = _pilotosDelRol(t.pf).pop();
+        if (aterriza && t.app) { const r = a(aterriza); if (t.app === "P") r.p++; else if (t.app === "NP") r.np++; else if (t.app === "V") r.v++; }
       });
       document.getElementById("ifrResumen").textContent = `${volados} tramo(s) volado(s) en el período · ${conRv} con reglas de vuelo registradas`;
       const body = document.getElementById("ifrBody");
