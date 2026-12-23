@@ -616,7 +616,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.52 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.54 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -635,7 +635,7 @@ Volver a la app
 <div class="card-content">
 <div class="grid-header">
 <div class="form-group"><label style="color:var(--accent);">Fecha Inicial Vuelo</label><input type="date" id="m_fecha_gen" onchange="triggerUpdate()"></div>
-<div class="form-group"><label style="color:var(--pov-color); text-shadow: var(--pov-shadow);">P.O.V. N°</label><input type="text" id="m_pov" enterkeyhint="next" oninput="triggerUpdate()" placeholder="Ej: 1234" style="text-transform: uppercase;"></div>
+<div class="form-group"><label style="color:var(--pov-color); text-shadow: var(--pov-shadow);">P.O.V. N°</label><input type="text" inputmode="numeric" id="m_pov" enterkeyhint="next" oninput="triggerUpdate()" placeholder="Ej: 1234" style="text-transform: uppercase;"></div>
 </div>
 <div class="grid-3">
 <div class="form-group">
@@ -1675,8 +1675,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.52'
-                : '<span class="version-dot"></span>v2.52 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.54'
+                : '<span class="version-dot"></span>v2.54 · TEST DICIEMBRE';
         }
     }
 
@@ -2518,19 +2518,21 @@ function toggleLink(id, field) {
     triggerUpdate();
 }
 
+// Cada hoja de la bitácora lleva 4 tramos: el folio vale para 4 tramos y después sigue el siguiente (+1 al último número, con sus ceros).
+// Un folio escrito a mano que no es el que tocaba parte una hoja nueva: se cuentan 4 tramos desde ese.
+const TRAMOS_POR_FOLIO = 4;
+const folioSiguiente = (folio, n) => n > 0 ? folio.replace(/\d+(?=\D*$)/, d => String(Number(d) + n).padStart(d.length, '0')) : folio;
 function syncFolioDown(sourceId) {
     if(vueloCerrado) return;
-    const sourceVal = val(`m_t${sourceId}_folio`);
-    let startSync = false;
-    legIds.forEach(id => {
-        if (id === sourceId) {
-            startSync = true;
+    let startSync = false, base = '', desde = 0;
+    legIds.forEach((id, i) => {
+        const elTarget = el(`m_t${id}_folio`), auto = folioSiguiente(base, Math.floor((i - desde) / TRAMOS_POR_FOLIO));
+        if (i === 0 || id === sourceId || elTarget.dataset.manual === 'true') {
+            if (i === 0 || elTarget.value.trim() !== auto) { base = elTarget.value.trim(); desde = i; }
         } else if (startSync) {
-            const elTarget = el(`m_t${id}_folio`);
-            if (elTarget && elTarget.dataset.manual !== 'true') {
-                elTarget.value = sourceVal;
-            }
+            elTarget.value = auto;
         }
+        if (id === sourceId) startSync = true;
     });
 }
 
@@ -2613,7 +2615,7 @@ return `<details class="card" id="leg_card_${id}" open>
 <input type="hidden" id="m_t${id}_horo_diff"><input type="hidden" id="m_t${id}_block_diff"><input type="hidden" id="m_t${id}_air_diff">
 <hr class="divider">
 <div class="grid-3 grid-tramo-fin">
-    <div class="form-group"><label>FOLIO BIT</label><input type="text" enterkeyhint="next" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
+    <div class="form-group"><label>FOLIO BIT</label><input type="text" inputmode="numeric" enterkeyhint="next" id="m_t${id}_folio" placeholder="Folio Único..." oninput="this.dataset.manual=(this.value !== '') ? 'true' : 'false'; syncFolioDown(${id}); triggerUpdate();"></div>
     <div class="form-group"><label>Aterrizaje / APP</label>
         <div class="segmented-row">
             <div class="segmented-group segmented-group-dn" id="seg_dn_${id}" role="group" aria-label="Aterrizaje">
@@ -2712,7 +2714,7 @@ if(index === 1) {
     
     const prevId = legIds[index - 2];
     if (prevId) {
-        setVal(`m_t${id}_folio`, val(`m_t${prevId}_folio`));
+        syncFolioDown(prevId);
     }
 }
 triggerUpdate();
@@ -2740,6 +2742,9 @@ if (legIds.length <= 1) return;
 const snapshotJson = getAllData();
 const removedIndex = legIds.indexOf(id) + 1;
 const dutyDia = val(`m_t${id}_duty_start`), fechaDia = val(`m_t${id}_fecha`);
+// Folio escrito a mano en el tramo que se elimina: pasa al siguiente, que está en la misma hoja.
+const folioEl = el(`m_t${id}_folio`), folioSig = el(`m_t${legIds[removedIndex]}_folio`);
+if (folioEl.dataset.manual === 'true' && folioSig && folioSig.dataset.manual !== 'true') { folioSig.value = folioEl.value; folioSig.dataset.manual = 'true'; }
 legIds = legIds.filter(l => l !== id); el(`leg_card_${id}`).remove();
 // El inicio de servicio del día no se pierde al eliminar su primer tramo: pasa al siguiente de esa fecha.
 const sigDia = dutyDia ? legIds.find(l => val(`m_t${l}_fecha`) === fechaDia) : null;
@@ -2753,6 +2758,7 @@ legIds.forEach((lId, i) => {
 if(legIds.length > 0) { 
     configureFirstLegControls(legIds[0]);
 }
+syncFolioDown(legIds[0]);
 triggerUpdate();
 mostrarUndoToast(`🗑️ Tramo #${removedIndex} eliminado`, { type: 'leg_deleted', json: snapshotJson });
 }
@@ -2954,6 +2960,15 @@ legIds.forEach((id, i) => {
     
     const fOn = el(`m_t${id}_fuel_on`), fOff = el(`m_t${id}_fuel_off`); 
     fOn.readOnly = false; fOn.classList.remove('inherited-input');
+    // El combustible inicial sigue al final del tramo anterior, más su REFUEL si el piloto lo escribió, salvo que lo escriba a mano.
+    // No se rellena un vuelo cerrado, ni al reabrirlo un tramo que se despachó con el inicial vacío: saldría en el aviso de modificación.
+    const pCierre = reapertura ? reapertura.ids.indexOf(id) : -1, vacioAlCerrar = pCierre >= 0 && !reapertura.base.t[pCierre].fuel_on;
+    if (i > 0 && !vueloCerrado && !vacioAlCerrar && (fOn.dataset.manual !== "true" || fOn.value === '') && document.activeElement !== fOn) {
+        const finalPrev = parseFloat(val(`m_t${legIds[i-1]}_fuel_off`)), cargaPrev = el(`m_t${legIds[i-1]}_fuel_refuel`);
+        const carga = cargaPrev.dataset.manual === 'true' ? (parseFloat(cargaPrev.value) || 0) : 0;
+        fOn.value = !isNaN(finalPrev) ? String(Math.round((finalPrev + carga) * 100) / 100) : '';
+        fOn.dataset.manual = 'false';
+    }
 
     const valOn = parseFloat(fOn.value), valOff = parseFloat(fOff.value);
     // BUG 2: sin Math.max(0,...) para no ocultar un ON/OFF invertido como 0.
