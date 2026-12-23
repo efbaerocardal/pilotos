@@ -450,6 +450,13 @@
       .print-area { font-size: 10px; }
       .print-firmas { width: 100%; border-collapse: collapse; margin-top: 46px; }
       .print-firmas td { border-top: 1px solid #000; padding: 5px 8px 0; font-size: 9.5px; text-align: center; vertical-align: top; width: 33.33%; }
+      /* Bitácora de la ficha: no sale con la ficha; con su propio botón sale sola. */
+      #modalPilotDetail.imprime-bitacora .modal-card > :not(#fichaBitacora) { display: none !important; }
+      #modalPilotDetail.imprime-bitacora #fichaBitacora { display: block !important; }
+      #bitTabla { overflow: visible !important; }
+      #bitTabla .fin-tabla th { font-size: 7.5px !important; padding: 4px 3px !important; }
+      #bitTabla .fin-tabla td { padding: 4px 3px !important; }
+      #bitTabla tr { break-inside: avoid; }
     }
     .solo-impresion { display: none; }
   </style>
@@ -1066,6 +1073,28 @@
         </div>
       </div>
       <div id="pilotDetailBody"></div>
+      <!-- Bitácora mensual: no sale al imprimir la ficha, se imprime con su propio botón -->
+      <div id="fichaBitacora" class="solo-pantalla" style="margin-top:18px;">
+        <div class="solo-impresion">
+          <div class="print-cabecera">
+            <img data-logo="aerocardal" alt="Aerocardal">
+            <div>
+              <div class="print-empresa">AEROCARDAL</div>
+              <div class="print-area">Gerencia de Operaciones · Bitácora mensual del tripulante</div>
+            </div>
+          </div>
+          <div id="bitTitulo" style="font-size:13px; font-weight:800; margin-bottom:10px;"></div>
+        </div>
+        <div class="solo-pantalla" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <div class="section-label" style="margin-bottom:0;">BITÁCORA MENSUAL</div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <select id="bitMes" style="width:170px; padding:5px 8px;" aria-label="Mes de la bitácora" onchange="elegirMesBitacora(this.value)"></select>
+            <button class="btn btn-sm btn-blue" onclick="imprimirBitacora()">🖨️ Imprimir bitácora</button>
+          </div>
+        </div>
+        <div class="table-scroll" id="bitTabla"></div>
+        <div id="bitNotas" style="font-size:10.5px; color:var(--text-muted); margin-top:6px;"></div>
+      </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
         <button class="btn" onclick="closeModal('modalPilotDetail')">Cerrar</button>
         <button class="btn btn-blue" onclick="window.print()">🖨️ Imprimir ficha</button>
@@ -1414,7 +1443,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.19";   // 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.20";   // 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -3741,6 +3770,7 @@
           </table>
         </div>
       `;
+      renderBitacora();
       openModal("modalPilotDetail");
       cargarLicenciaFicha(pilot.ini);
     }
@@ -3817,6 +3847,110 @@
             ${fila("IFR en simulador", f(h.ifrSim), "Anotado a mano en Seguros › Horas iniciales")}
           </div>
         </div>`;
+    }
+
+    /* --- Ficha: bitácora mensual del piloto (2.20) ---
+       Una fila por día y POV con horas reales en el EFB. Fecha y mes: los del inicio del servicio en hora de
+       Chile, igual que la columna TV MES. Todo es blocktime, salvo Duty (el PSV del POV ese día), Airtime y
+       Part-time, que salen del mismo cálculo de AIRTIME MES y PART-TIME MES. El blocktime va a toda la
+       tripulación: PIC al capitán y SIC al resto. PF, PM, IFR y VFR, solo en los tramos en que el piloto figura
+       como PF o PM, igual que Requisitos IFR. */
+    let bitacoraMes = null;   // null = mes en curso; el elegido se mantiene al pasar de un piloto a otro
+
+    function filasBitacora(pilot) {
+      const evalMs = getEvalTimestampMs(), iniU = pilot.ini.toUpperCase(), libres = getDiasLibresStore();
+      const porDia = new Map(), primero = new Map(), filas = new Map();
+      getFlights().forEach(f => {
+        const pov = String(f.pov);
+        porDia.set(`${pov}|${f.date}`, f);
+        if (!primero.has(pov) || f.startMs < primero.get(pov).startMs) primero.set(pov, f);
+        if (!(f.startMs <= evalMs) || !Array.isArray(f.crew) || !f.crew.some(c => String(c).toUpperCase() === iniU)) return;
+        const x = { f, pov, fecha: msToLocalISODate(f.startMs), tipo: normalizeMaterialCode(f.material, f.aircraft) || "SIN MATERIAL", esPic: String(f.picIni).toUpperCase() === iniU, block: 0, pf: 0, pm: 0, ifr: 0, vfr: 0, sinRegla: 0, air: 0, pt: 0 };
+        tramosConAirtime(f).forEach(t => {
+          x.air += t.airMin;
+          if (esDiaLibre(libres, pilot.ini, msToLocalISODate(t.ms))) x.pt += t.airMin;
+        });
+        filas.set(f.id, x);
+      });
+      getTramosEfb().forEach(t => {
+        if (!(t.blockMin > 0) || !t.fecha) return;
+        const f = porDia.get(`${t.pov}|${normalizeDateToISO(t.fecha)}`) || primero.get(String(t.pov));
+        const x = f && filas.get(f.id);
+        if (!x) return;
+        x.block += t.blockMin;
+        if (t.pf === pilot.ini) x.pf += t.blockMin;
+        else if (t.pm === pilot.ini) x.pm += t.blockMin;
+        else return;
+        const ifr = _ifrMinTramo(t);
+        if (ifr == null) x.sinRegla++;
+        else { x.ifr += ifr; x.vfr += t.blockMin - ifr; }
+      });
+      return [...filas.values()].sort((a, b) => a.f.startMs - b.f.startMs);
+    }
+
+    function elegirMesBitacora(mes) { bitacoraMes = mes; renderBitacora(); }
+
+    function renderBitacora() {
+      const pilot = PILOTOS_DB.find(p => p.ini === fichaIniAbierta);
+      if (!pilot) return;
+      const mesHoy = kpiMesActual(), mes = bitacoraMes || mesHoy, todas = filasBitacora(pilot);
+      const volada = x => x.block > 0 || x.air > 0;
+      const meses = [...new Set([mesHoy, mes, ...todas.filter(volada).map(x => x.fecha.slice(0, 7))])].sort().reverse();
+      document.getElementById("bitMes").innerHTML = meses.map(m => `<option value="${m}"${m === mes ? " selected" : ""}>${kpiMesTexto(m)}</option>`).join("");
+      document.getElementById("bitTitulo").textContent = `${pilot.displayName} (${pilot.ini}) · Licencia ${pilot.lic} · ${kpiMesTexto(mes)}`;
+
+      const delMes = todas.filter(x => x.fecha.slice(0, 7) === mes), filas = delMes.filter(volada);
+      const tipos = [...new Set(filas.map(x => x.tipo))].sort();
+      // Si dos POV se cruzan, el tiempo en común se cuenta una sola vez en el total de duty.
+      let dutyTotal = 0, fin = 0;
+      filas.forEach(x => {
+        dutyTotal += Math.max(0, Math.round((x.f.endMs - Math.max(x.f.startMs, fin)) / 60000));
+        fin = Math.max(fin, x.f.endMs);
+      });
+      const suma = g => filas.reduce((s, x) => s + g(x), 0);
+      const columnas = [
+        ["BLOCKTIME", x => x.block], ["PIC", x => x.esPic ? x.block : 0], ["SIC", x => x.esPic ? 0 : x.block],
+        ["PILOT FLYING", x => x.pf], ["PILOT MONITORING", x => x.pm], ["IFR", x => x.ifr], ["VFR", x => x.vfr],
+        ["DUTY", x => x.f.psvMin, dutyTotal], ["AIRTIME", x => x.air], ["PART-TIME", x => x.pt],
+        ...tipos.map(t => [t, x => x.tipo === t ? x.block : 0])
+      ];
+      const nBase = columnas.length - tipos.length;
+      const celda = min => `<td style="text-align:center;">${min ? formatHHMM(min) : "—"}</td>`;
+      const th = (t, extra = "") => `<th style="text-align:center; white-space:normal;" ${extra}>${esc(t)}</th>`;
+      document.getElementById("bitTabla").innerHTML = !filas.length
+        ? `<div style="font-size:12px; color:var(--text-muted); padding:10px 0;">Sin horas de vuelo en el EFB en ${kpiMesTexto(mes)}.</div>`
+        : `<table class="fin-tabla">
+          <thead>
+            <tr><th rowspan="2">FECHA</th>${th("POV", 'rowspan="2"')}${columnas.slice(0, nBase).map(c => th(c[0], 'rowspan="2"')).join("")}${th("HORAS POR TIPO", `colspan="${tipos.length}"`)}</tr>
+            <tr>${tipos.map(t => `<th style="text-align:center; position:static;">${esc(t)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${filas.map(x => `<tr><td style="white-space:nowrap;">${kpiFecha(x.fecha)}</td><td style="text-align:center;"><strong>${esc(x.pov)}</strong></td>${columnas.map(c => celda(c[1](x))).join("")}</tr>`).join("")}
+            <tr class="fin-total" style="border-top:2px solid var(--border-light); font-weight:800;"><td colspan="2">TOTAL</td>${columnas.map(c => celda(c.length > 2 ? c[2] : suma(c[1]))).join("")}</tr>
+          </tbody>
+        </table>`;
+
+      const cancelados = getPovCancelados(), sinHoras = delMes.filter(x => !volada(x) && !cancelados[x.pov]), sinRegla = filas.filter(x => x.sinRegla), cruzado = suma(x => x.f.psvMin) - dutyTotal;
+      const povs = lista => [...new Set(lista.map(x => x.pov))].join(", ");
+      document.getElementById("bitNotas").innerHTML = [
+        filas.length ? "PIC, SIC, Pilot Flying, Pilot Monitoring, IFR, VFR y horas por tipo en blocktime. Fecha: inicio del servicio en hora de Chile. Part-time: airtime en un día libre de la grilla 12x2." : "",
+        sinRegla.length ? `${sinRegla.reduce((s, x) => s + x.sinRegla, 0)} tramo(s) sin IFR/VFR marcado no suman en esas dos columnas: POV ${esc(povs(sinRegla))}.` : "",
+        cruzado > 0 ? `Hay POV que se cruzan: ${formatHHMM(cruzado)} de duty en común se cuentan una sola vez en el total.` : "",
+        sinHoras.length ? `No aparecen, sin horas en el EFB: POV ${esc(povs(sinHoras))}.` : ""
+      ].filter(Boolean).join("<br>");
+    }
+
+    // La marca se quita con el siguiente toque o tecla, no al volver de imprimir: así el orden en que cada
+    // navegador avisa que terminó no influye, y «Imprimir ficha» siempre imprime la ficha.
+    function imprimirBitacora() {
+      const modal = document.getElementById("modalPilotDetail");
+      const quitar = () => {
+        modal.classList.remove("imprime-bitacora");
+        ["pointerdown", "keydown"].forEach(e => document.removeEventListener(e, quitar, true));
+      };
+      modal.classList.add("imprime-bitacora");
+      ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, quitar, true));
+      window.print();
     }
 
     async function _carpetaLicencias(headers, crear) {
