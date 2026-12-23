@@ -1443,7 +1443,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.20";   // 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.21";   // 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -3849,13 +3849,19 @@
         </div>`;
     }
 
-    /* --- Ficha: bitácora mensual del piloto (2.20) ---
+    /* --- Ficha: bitácora mensual del piloto (2.20; en décimos como el EFB desde la 2.21) ---
        Una fila por día y POV con horas reales en el EFB. Fecha y mes: los del inicio del servicio en hora de
-       Chile, igual que la columna TV MES. Todo es blocktime, salvo Duty (el PSV del POV ese día), Airtime y
-       Part-time, que salen del mismo cálculo de AIRTIME MES y PART-TIME MES. El blocktime va a toda la
-       tripulación: PIC al capitán y SIC al resto. PF, PM, IFR y VFR, solo en los tramos en que el piloto figura
-       como PF o PM, igual que Requisitos IFR. */
+       Chile, igual que la columna TV MES. Todo es blocktime, salvo Duty, Airtime y Part-time. El blocktime va a
+       toda la tripulación: PIC al capitán y SIC al resto. PF, PM, IFR y VFR, solo en los tramos en que el piloto
+       figura como PF o PM. Los décimos se calculan tramo a tramo y se suman, como en el EFB 2.47 y posteriores:
+       bloque y VFR con la tabla de conversión, IFR = bloque − VFR, y airtime por horómetro (sin él, OFF a ON). */
     let bitacoraMes = null;   // null = mes en curso; el elegido se mantiene al pasar de un piloto a otro
+
+    // Copias exactas de TABLA_DECIMOS_DESDE, blockDec y roundDec1 del EFB. Si allá cambian, cambiar aquí también.
+    const BIT_DECIMOS_DESDE = [3, 9, 15, 21, 27, 34, 40, 46, 52, 58];
+    function _bloqueDec(mins) { const m = Math.round(Number(mins) || 0), h = Math.floor(m / 60), r = m - h * 60; return (h * 10 + BIT_DECIMOS_DESDE.filter(x => r >= x).length) / 10; }
+    function _redondeaDec(n) { return Math.round((Number(n || 0) + (n >= 0 ? 1e-9 : -1e-9)) * 10) / 10; }
+    function _dutyDec(mins) { return Number((mins / 60).toFixed(1)); }
 
     function filasBitacora(pilot) {
       const evalMs = getEvalTimestampMs(), iniU = pilot.ini.toUpperCase(), libres = getDiasLibresStore();
@@ -3865,25 +3871,40 @@
         porDia.set(`${pov}|${f.date}`, f);
         if (!primero.has(pov) || f.startMs < primero.get(pov).startMs) primero.set(pov, f);
         if (!(f.startMs <= evalMs) || !Array.isArray(f.crew) || !f.crew.some(c => String(c).toUpperCase() === iniU)) return;
-        const x = { f, pov, fecha: msToLocalISODate(f.startMs), tipo: normalizeMaterialCode(f.material, f.aircraft) || "SIN MATERIAL", esPic: String(f.picIni).toUpperCase() === iniU, block: 0, pf: 0, pm: 0, ifr: 0, vfr: 0, sinRegla: 0, air: 0, pt: 0 };
-        tramosConAirtime(f).forEach(t => {
-          x.air += t.airMin;
-          if (esDiaLibre(libres, pilot.ini, msToLocalISODate(t.ms))) x.pt += t.airMin;
-        });
+        const x = { f, pov, fecha: msToLocalISODate(f.startMs), tipo: normalizeMaterialCode(f.material, f.aircraft) || "SIN MATERIAL", esPic: String(f.picIni).toUpperCase() === iniU, volada: false, duty: f.psvMin, conAirDec: false, block: 0, pf: 0, pm: 0, ifr: 0, vfr: 0, sinRegla: 0, air: 0, pt: 0 };
         filas.set(f.id, x);
       });
+      const sumarAire = (x, dec, ms) => { x.air += dec; if (esDiaLibre(libres, pilot.ini, msToLocalISODate(ms))) x.pt += dec; };
       getTramosEfb().forEach(t => {
         if (!(t.blockMin > 0) || !t.fecha) return;
         const f = porDia.get(`${t.pov}|${normalizeDateToISO(t.fecha)}`) || primero.get(String(t.pov));
         const x = f && filas.get(f.id);
         if (!x) return;
-        x.block += t.blockMin;
-        if (t.pf === pilot.ini) x.pf += t.blockMin;
-        else if (t.pm === pilot.ini) x.pm += t.blockMin;
-        else return;
+        const bloque = _bloqueDec(t.blockMin);
+        x.volada = true;
+        x.block += bloque;
+        if (t.airDec != null) {
+          const off = _hhmmAMin(t.off);
+          x.conAirDec = true;
+          sumarAire(x, t.airDec, off == null ? x.f.startMs : Date.parse(`${normalizeDateToISO(t.fecha)}T${formatHHMM(off)}:00Z`));
+        }
+        if (t.duty != null) x.duty = t.duty;
+        // PF o PM compartido («FG/AC»): el tramo se reparte en partes iguales.
+        const parte = rol => { const quienes = String(rol || "").split("/").map(q => resolvePilotIni(q)).filter(Boolean); return quienes.includes(pilot.ini) ? 1 / quienes.length : 0; };
+        const pf = parte(t.pf), pm = parte(t.pm), mio = Math.min(1, pf + pm);
+        x.pf += bloque * pf;
+        x.pm += bloque * pm;
+        if (!mio) return;
         const ifr = _ifrMinTramo(t);
-        if (ifr == null) x.sinRegla++;
-        else { x.ifr += ifr; x.vfr += t.blockMin - ifr; }
+        if (ifr == null) { x.sinRegla++; return; }
+        const vfr = _bloqueDec(t.blockMin - ifr);
+        x.vfr += vfr * mio;
+        x.ifr += _redondeaDec(bloque - vfr) * mio;
+      });
+      filas.forEach(x => {
+        // Sin el horómetro (POV leídos antes de la 2.21, hasta la próxima sincronización): airtime de OFF a ON.
+        if (!x.conAirDec) tramosConAirtime(x.f).forEach(t => { if (t.airMin > 0) { x.volada = true; sumarAire(x, _redondeaDec(t.airMin / 60), t.ms); } });
+        ["block", "pf", "pm", "ifr", "vfr", "air", "pt"].forEach(c => { x[c] = _redondeaDec(x[c]); });
       });
       return [...filas.values()].sort((a, b) => a.f.startMs - b.f.startMs);
     }
@@ -3894,7 +3915,7 @@
       const pilot = PILOTOS_DB.find(p => p.ini === fichaIniAbierta);
       if (!pilot) return;
       const mesHoy = kpiMesActual(), mes = bitacoraMes || mesHoy, todas = filasBitacora(pilot);
-      const volada = x => x.block > 0 || x.air > 0;
+      const volada = x => x.volada;
       const meses = [...new Set([mesHoy, mes, ...todas.filter(volada).map(x => x.fecha.slice(0, 7))])].sort().reverse();
       document.getElementById("bitMes").innerHTML = meses.map(m => `<option value="${m}"${m === mes ? " selected" : ""}>${kpiMesTexto(m)}</option>`).join("");
       document.getElementById("bitTitulo").textContent = `${pilot.displayName} (${pilot.ini}) · Licencia ${pilot.lic} · ${kpiMesTexto(mes)}`;
@@ -3902,20 +3923,23 @@
       const delMes = todas.filter(x => x.fecha.slice(0, 7) === mes), filas = delMes.filter(volada);
       const tipos = [...new Set(filas.map(x => x.tipo))].sort();
       // Si dos POV se cruzan, el tiempo en común se cuenta una sola vez en el total de duty.
-      let dutyTotal = 0, fin = 0;
+      let dutyTotal = 0, cruzado = 0, fin = 0;
       filas.forEach(x => {
-        dutyTotal += Math.max(0, Math.round((x.f.endMs - Math.max(x.f.startMs, fin)) / 60000));
+        const comun = Math.min(x.duty, Math.max(0, Math.round((Math.min(fin, x.f.endMs) - x.f.startMs) / 60000)));
+        dutyTotal += _dutyDec(x.duty - comun);
+        cruzado += comun;
         fin = Math.max(fin, x.f.endMs);
       });
-      const suma = g => filas.reduce((s, x) => s + g(x), 0);
+      const suma = g => _redondeaDec(filas.reduce((s, x) => s + g(x), 0));
       const columnas = [
         ["BLOCKTIME", x => x.block], ["PIC", x => x.esPic ? x.block : 0], ["SIC", x => x.esPic ? 0 : x.block],
         ["PILOT FLYING", x => x.pf], ["PILOT MONITORING", x => x.pm], ["IFR", x => x.ifr], ["VFR", x => x.vfr],
-        ["DUTY", x => x.f.psvMin, dutyTotal], ["AIRTIME", x => x.air], ["PART-TIME", x => x.pt],
+        ["DUTY", x => _dutyDec(x.duty), _redondeaDec(dutyTotal)], ["AIRTIME", x => x.air], ["PART-TIME", x => x.pt],
         ...tipos.map(t => [t, x => x.tipo === t ? x.block : 0])
       ];
       const nBase = columnas.length - tipos.length;
-      const celda = min => `<td style="text-align:center;">${min ? formatHHMM(min) : "—"}</td>`;
+      const dec = h => h.toFixed(1).replace(".", ",");
+      const celda = h => `<td style="text-align:center;">${h ? dec(h) : "—"}</td>`;
       const th = (t, extra = "") => `<th style="text-align:center; white-space:normal;" ${extra}>${esc(t)}</th>`;
       document.getElementById("bitTabla").innerHTML = !filas.length
         ? `<div style="font-size:12px; color:var(--text-muted); padding:10px 0;">Sin horas de vuelo en el EFB en ${kpiMesTexto(mes)}.</div>`
@@ -3930,12 +3954,13 @@
           </tbody>
         </table>`;
 
-      const cancelados = getPovCancelados(), sinHoras = delMes.filter(x => !volada(x) && !cancelados[x.pov]), sinRegla = filas.filter(x => x.sinRegla), cruzado = suma(x => x.f.psvMin) - dutyTotal;
+      const cancelados = getPovCancelados(), sinHoras = delMes.filter(x => !volada(x) && !cancelados[x.pov]), sinRegla = filas.filter(x => x.sinRegla);
       const povs = lista => [...new Set(lista.map(x => x.pov))].join(", ");
       document.getElementById("bitNotas").innerHTML = [
-        filas.length ? "PIC, SIC, Pilot Flying, Pilot Monitoring, IFR, VFR y horas por tipo en blocktime. Fecha: inicio del servicio en hora de Chile. Part-time: airtime en un día libre de la grilla 12x2." : "",
+        filas.length ? "En horas y décimos, como los calcula el EFB. PIC, SIC, Pilot Flying, Pilot Monitoring, IFR, VFR y horas por tipo en blocktime. Fecha: inicio del servicio en hora de Chile. Part-time: airtime en un día libre de la grilla 12x2." : "",
         sinRegla.length ? `${sinRegla.reduce((s, x) => s + x.sinRegla, 0)} tramo(s) sin IFR/VFR marcado no suman en esas dos columnas: POV ${esc(povs(sinRegla))}.` : "",
-        cruzado > 0 ? `Hay POV que se cruzan: ${formatHHMM(cruzado)} de duty en común se cuentan una sola vez en el total.` : "",
+        filas.some(x => !x.conAirDec) ? "Airtime de OFF a ON en los POV sin horómetro leído: sincroniza con Drive para traerlo." : "",
+        cruzado > 0 ? `Hay POV que se cruzan: ${dec(_dutyDec(cruzado))} h de duty en común se cuentan una sola vez en el total.` : "",
         sinHoras.length ? `No aparecen, sin horas en el EFB: POV ${esc(povs(sinHoras))}.` : ""
       ].filter(Boolean).join("<br>");
     }
@@ -4532,7 +4557,36 @@
       return (h < 24 && mi < 60) ? h * 60 + mi : null;
     }
 
-    // Un Progreso.json → { pov, tramos }, con lo que usan Requisitos IFR y Estadísticas.
+    // Airtime en décimos de un tramo, como el EFB: diferencia de horómetro; sin horómetro, AIR OFF a AIR ON.
+    function _airDecEfb(v) {
+      const bot = parseFloat(v("horo_bot")), top = parseFloat(v("horo_top"));
+      if (!isNaN(bot) && !isNaN(top)) return _redondeaDec(top - bot);
+      const off = _hhmmAMin(v("time_off")), on = _hhmmAMin(v("time_on"));
+      return off == null || on == null ? 0 : _redondeaDec(((on - off + 1440) % 1440) / 60);
+    }
+
+    // Minutos de duty de cada fecha del POV, como el EFB. Primer día: inicio y fin ingresados. Los demás: inicio
+    // ingresado (si falta, AIR OFF − 60 min) hasta 30 min después del último BLOCK IN. 0 si falta algún dato.
+    function _dutyPorDiaEfb(g, ld) {
+      const dias = {}, r = {};
+      Object.keys(ld).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+        const leg = ld[k];
+        if (!leg || typeof leg !== "object") return;
+        const v = c => { const id = Object.keys(leg).find(x => x.replace(/^m_t\d+_/, "") === c), o = id && leg[id]; return (o && typeof o === "object" && o.value != null) ? String(o.value).trim() : ""; };
+        const fecha = v("fecha") || String(g.m_fecha_gen || "");
+        (dias[fecha] = dias[fecha] || []).push({ ini: _hhmmAMin(v("duty_start")), off: _hhmmAMin(v("time_off")), inn: _hhmmAMin(v("time_in")) });
+      });
+      Object.keys(dias).sort().forEach((fecha, i) => {
+        const a = dias[fecha][0], z = dias[fecha][dias[fecha].length - 1];
+        const auto = z.inn == null ? null : z.inn + 30;
+        const ini = i === 0 ? _hhmmAMin(g.duty_start) : a.ini ?? (a.off == null ? null : a.off - 60);
+        const fin = i === 0 ? _hhmmAMin(g.duty_end) ?? auto : auto;
+        r[fecha] = ini == null || fin == null ? 0 : (fin - ini + 2880) % 1440;
+      });
+      return r;
+    }
+
+    // Un Progreso.json → { pov, tramos }, con lo que usan Requisitos IFR, Estadísticas y la bitácora de la ficha.
     function extraerTramosEfb(raw, folderPovHint = "") {
       if (!raw || typeof raw !== "object") return null;
       const g = (raw.globals && typeof raw.globals === "object") ? raw.globals : {};
@@ -4545,6 +4599,7 @@
       const material = normalizeMaterialCode(g.m_material || "", aircraft);
       const ld = (raw.legData && typeof raw.legData === "object" && !Array.isArray(raw.legData)) ? raw.legData : {};
       const tramos = [];
+      const duty = _dutyPorDiaEfb(g, ld);
       Object.keys(ld).sort((a, b) => Number(a) - Number(b)).forEach((k, i) => {
         const leg = ld[k];
         if (!leg || typeof leg !== "object") return;
@@ -4562,7 +4617,8 @@
           pov, tramo: i + 1, fecha: v("fecha") || String(g.m_fecha_gen || ""), material, aircraft,
           pf: resolvePilotIni(v("pf")), pm: resolvePilotIni(v("pm")), blockMin,
           rv: chk("rv_ifr") ? "IFR" : chk("rv_vfr") ? "VFR" : chk("rv_mix") ? "MIX" : "",
-          vfr: v("vfr"), app, prm
+          vfr: v("vfr"), app, prm,
+          airDec: _airDecEfb(v), off: v("time_off") || v("time_out"), duty: duty[v("fecha") || String(g.m_fecha_gen || "")] || 0
         });
       });
       return { pov, tramos };
