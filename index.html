@@ -616,7 +616,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.50 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.52 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -915,6 +915,27 @@ function initDrive() {
     }
 }
 
+// La librería de Google se pide a la red al abrir la app. Si en ese momento no había señal,
+// se vuelve a pedir cuando la hay, sin tener que cerrar y abrir la app.
+let cargaGoogle = null;
+function cargarLibreriaGoogle() {
+    if (!tokenClient) initDrive();
+    if (tokenClient) return Promise.resolve(true);
+    if (!cargaGoogle) cargaGoogle = new Promise(resolve => {
+        const s = document.createElement('script');
+        const fin = () => { clearTimeout(limite); cargaGoogle = null; if (!tokenClient) s.remove(); resolve(!!tokenClient); };
+        const limite = setTimeout(fin, 10000);
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.onload = () => { if (!tokenClient) initDrive(); fin(); };
+        s.onerror = fin;
+        document.head.appendChild(s);
+    });
+    return cargaGoogle;
+}
+window.addEventListener('online', cargarLibreriaGoogle);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cargarLibreriaGoogle(); });
+setInterval(() => { if (!tokenClient && navigator.onLine && document.visibilityState === 'visible') cargarLibreriaGoogle(); }, 15000);
+
 function ensureAuth(actionCallback) {
     if (!GOOGLE_CLIENT_ID) { alert("⚠️ Falta el CLIENT_ID."); return; }
     if (!val('m_pov').trim()) { alert("⚠️ Por favor, ingresa el P.O.V. N° en la cabecera antes de operar en la nube."); return; }
@@ -929,7 +950,13 @@ function ensureAuth(actionCallback) {
     if (!accessToken) {
         if (!tokenClient) initDrive();
         if (!tokenClient) {
-            alert("⚠️ No se pudo conectar con el servicio de autenticación de Google. Verifica tu conexión a internet e intenta nuevamente.");
+            mostrarCargando("Conectando con Google...");
+            cargarLibreriaGoogle().then(ok => {
+                ocultarCargando();
+                if (!ok) alert("⚠️ No se pudo conectar con el servicio de autenticación de Google. Verifica tu conexión a internet e intenta nuevamente.");
+                else if (accessToken) actionCallback();
+                else alert("✅ Conexión con Google recuperada. Toca el botón otra vez para continuar.");
+            });
             return;
         }
         pendingAction = actionCallback; 
@@ -1648,8 +1675,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.50'
-                : '<span class="version-dot"></span>v2.50 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.52'
+                : '<span class="version-dot"></span>v2.52 · TEST DICIEMBRE';
         }
     }
 
@@ -2509,6 +2536,8 @@ function syncFolioDown(sourceId) {
 
 // Parametros que se registran por motor: casilla partida en L y R.
 const PRM_LR = ['ff','n1','n2','oilt','oilp','itt'];
+// Parametros con teclado numerico. ISA y OAT usan el mismo de las casillas HH:MM, que en el iPad trae los signos - y +.
+const PRM_NUMERICO = { fl: 'decimal', mach: 'decimal', isa: 'numeric', oat: 'numeric', gspd: 'decimal' };
 
 function getLegHTML(id, index, defaultOrigin = '') {
 return `<details class="card" id="leg_card_${id}" open>
@@ -2578,8 +2607,8 @@ return `<details class="card" id="leg_card_${id}" open>
 <details class="param-section" style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px; margin-top: 15px;"><summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;"><div style="font-size: 0.85rem; font-weight: bold; flex:1;">⚙️ PARÁMETROS DE VUELO <span class="arrow"></span></div></summary>
 <div style="padding: 0 12px 12px 12px;">
 <div class="grid-6">${['fl','mach','isa','oat','gspd','ff','n1','n2','oilt','oilp','itt','obs'].map(f => PRM_LR.includes(f)
-? `<div class="form-group"><label>${f.toUpperCase()}</label><div class="lr-pair"><input type="text" enterkeyhint="next" placeholder="L" id="m_t${id}_${f}" oninput="triggerUpdate()"><input type="text" enterkeyhint="next" placeholder="R" id="m_t${id}_${f}_r" oninput="triggerUpdate()"></div></div>`
-: `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text" enterkeyhint="next" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
+? `<div class="form-group"><label>${f.toUpperCase()}</label><div class="lr-pair"><input type="text" inputmode="decimal" enterkeyhint="next" placeholder="L" id="m_t${id}_${f}" oninput="triggerUpdate()"><input type="text" inputmode="decimal" enterkeyhint="next" placeholder="R" id="m_t${id}_${f}_r" oninput="triggerUpdate()"></div></div>`
+: `<div class="form-group"><label>${f.toUpperCase()}</label><input type="text"${PRM_NUMERICO[f] ? ` inputmode="${PRM_NUMERICO[f]}"` : ''} enterkeyhint="next" id="m_t${id}_${f}" oninput="triggerUpdate()"></div>`).join('')}</div>
 </div></details>
 <input type="hidden" id="m_t${id}_horo_diff"><input type="hidden" id="m_t${id}_block_diff"><input type="hidden" id="m_t${id}_air_diff">
 <hr class="divider">
