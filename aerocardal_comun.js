@@ -655,10 +655,17 @@ function parseEfbProgressJson(raw, folderPovHint = "", driveFolderUrl = "") {
     const takeoffMin = aOff !== null ? aOff : bOut;
     const landingMin = aOn !== null ? aOn : bIn;
 
+    // Inicio de servicio que ingresa el piloto en el primer tramo de cada día, del día 2 en adelante (EFB 2.48).
+    // Posterior a la salida solo vale si es de la noche anterior (23:30Z para salir 00:30Z).
+    const dutyDiaTxt = pickField(t, [], /_duty_start$/i), salida = bOut ?? aOff;
+    let dutyDia = /^\d\d:\d\d$/.test(dutyDiaTxt) ? parseHHMMToMin(dutyDiaTxt) : null;
+    if (dutyDia !== null && salida !== null && dutyDia > salida && dutyDia - salida < 720) dutyDia = null;
+
     byDate[d].push({
       date: d, bOut, aOff, aOn, bIn, blockMin, origen, destino,
       hasTakeoff, hasLanding, takeoffMin, landingMin,
       pfIni: resolvePilotIni(pfRaw),
+      dutyDia,
       etaPlan: !bInPiloto // calzos sin dato del piloto: es la ETA planificada
     });
   });
@@ -672,7 +679,7 @@ function parseEfbProgressJson(raw, folderPovHint = "", driveFolderUrl = "") {
 
   return dates.map((d, idx) => {
     const legs = byDate[d] || [];
-    let startMin = idx === 0 ? parseHHMMToMin(dutyIniRaw) : null;
+    let startMin = idx === 0 ? parseHHMMToMin(dutyIniRaw) : (legs[0]?.dutyDia ?? null);
     if (startMin === null && legs[0]?.bOut !== null && legs[0]?.bOut !== undefined) startMin = (legs[0].bOut - 45 + 1440) % 1440;
     if (startMin === null && legs[0]?.aOff !== null && legs[0]?.aOff !== undefined) startMin = (legs[0].aOff - 60 + 1440) % 1440;
     // Sin jornada declarada y sin ningun horario en los tramos no hay nada que
@@ -812,13 +819,13 @@ function evaluateRecentExperience90d(pilot, evalMs, allFlights) {
         f.legEvents.forEach(ev => {
           // El credito del tramo va a quien figura como PF. Si el tramo no trae
           // PF registrado (datos antiguos) se le atribuye al comandante.
+          // PF compartido ("FG/AC"): despegue al primero y aterrizaje al ultimo, como el EFB.
           const pfTramo = (ev.pfIni || "").toUpperCase();
-          const credited = pfTramo
-            ? pfTramo === pilotIniUpper
-            : (f.picIni || "").toUpperCase() === pilotIniUpper;
-          if (!credited) return;
-          if (ev.hasTakeoff && ev.takeoffMs && ev.takeoffMs <= evalMs) takeoffs.push({ ms: ev.takeoffMs, source: `POV ${f.pov}` });
-          if (ev.hasLanding && ev.landingMs && ev.landingMs <= evalMs) landings.push({ ms: ev.landingMs, source: `POV ${f.pov}` });
+          const pfs = pfTramo.includes("/")
+            ? pfTramo.split("/").map(q => resolvePilotIni(q).toUpperCase()).filter(Boolean)
+            : [pfTramo || (f.picIni || "").toUpperCase()];
+          if (pfs[0] === pilotIniUpper && ev.hasTakeoff && ev.takeoffMs && ev.takeoffMs <= evalMs) takeoffs.push({ ms: ev.takeoffMs, source: `POV ${f.pov}` });
+          if (pfs[pfs.length - 1] === pilotIniUpper && ev.hasLanding && ev.landingMs && ev.landingMs <= evalMs) landings.push({ ms: ev.landingMs, source: `POV ${f.pov}` });
         });
       } else if (f.startMs <= evalMs && (f.picIni || "").toUpperCase() === pilotIniUpper) {
         takeoffs.push({ ms: f.startMs, source: `POV ${f.pov}` });
@@ -990,6 +997,30 @@ function evaluateConsecutiveDuty(pilot, evalMs, allFlights, allActs) {
       fullServiceDatesSet.add(cur);
       cur = addDaysToISODate(cur, 1);
       guard++;
+    }
+  });
+
+  // 1b. Vuelo con pernoctes (varios PSV del mismo POV y del mismo origen, Drive o Planificación):
+  // todos los días entre el primer y el último PSV son de servicio, se vuele o no ese día.
+  const rangoPorPov = {};
+  allFlights.forEach(f => {
+    if (!Array.isArray(f.crew) || !f.crew.some(c => c.toUpperCase() === pilotIniUpper)) return;
+    const pov = String(f.pov || "");
+    if (!pov || pov === "SIN-POV" || isNaN(f.startMs) || isNaN(f.endMs)) return;
+    const clave = `${f.source || ""}|${pov}`;
+    const r = rangoPorPov[clave];
+    if (!r) rangoPorPov[clave] = { ini: f.startMs, fin: f.endMs, n: 1 };
+    else { r.ini = Math.min(r.ini, f.startMs); r.fin = Math.max(r.fin, f.endMs); r.n++; }
+  });
+  Object.values(rangoPorPov).forEach(r => {
+    if (r.n < 2) return; // un solo PSV: sus días ya quedaron marcados arriba
+    const endISO = msToLocalISODate(Math.max(r.ini, r.fin - 60000));
+    let cur = msToLocalISODate(r.ini);
+    if (addDaysToISODate(cur, 20) <= endISO) return; // más de 20 días: no es un mismo viaje
+    while (cur <= endISO) {
+      serviceDatesSet.add(cur);
+      fullServiceDatesSet.add(cur);
+      cur = addDaysToISODate(cur, 1);
     }
   });
 
@@ -1304,7 +1335,8 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
   const rem90d = Math.max(0, DAN135.MAX_90D_MIN - min90d);
   const remYear = Math.max(0, DAN135.MAX_YEAR_MIN - minYear);
 
-  // Descanso semanal 36h en 7 días
+  // Descanso continuo más largo de los últimos 7 días. Solo informativo (ficha y CSV del Dashboard): no bloquea,
+  // porque las 36 h en 7 días no están en la DAN 135 ni en la Ley 20.321.
   const winStart = evalMs - 7 * 86400000;
   const busyIntervals = [];
   allFlights.forEach(f => {
@@ -1488,8 +1520,8 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
       .join(" · ");
   }
 
-  // Verificar topes de horas DAN 135 (5d, 10d, Mes, 36h/7d)
-  const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || min90d >= DAN135.MAX_90D_MIN || minYear >= DAN135.MAX_YEAR_MIN || maxRest7dHours < 36;
+  // Verificar topes de horas DAN 135 (5d, 10d, Mes, trimestre, año)
+  const limitExceeded = min5d >= DAN135.MAX_5D_MIN || min10d >= DAN135.MAX_10D_MIN || minMonth >= DAN135.MAX_MONTH_MIN || min90d >= DAN135.MAX_90D_MIN || minYear >= DAN135.MAX_YEAR_MIN;
   if (limitExceeded && category === "DISPONIBLE") {
     category = "BLOQUEADO";
     statusRank = 6;
@@ -1497,14 +1529,12 @@ function computePilotStatus(pilot, evalMs, matFilter, opts = {}) {
     badgeText = "TOPE DAN 135";
     badgeClass = "st-alert";
     takeoffSub = "No Disponible (Tope Normativo)";
-    clockMain = "Bloqueo Horas / Descanso 7d";
-    clockSub = maxRest7dHours < 36
-      ? `Descanso máx 7d: ${maxRest7dHours}h (< 36h)`
-      : (min90d >= DAN135.MAX_90D_MIN
-        ? `Excede 270h en el trimestre (${formatHoursDecimal(min90d)})`
-        : (minYear >= DAN135.MAX_YEAR_MIN
-          ? `Excede 1.000h en el año (${formatHoursDecimal(minYear)})`
-          : "Excede límite horas de vuelo 5d/10d/Mes"));
+    clockMain = "Bloqueo Horas";
+    clockSub = min90d >= DAN135.MAX_90D_MIN
+      ? `Excede 270h en el trimestre (${formatHoursDecimal(min90d)})`
+      : (minYear >= DAN135.MAX_YEAR_MIN
+        ? `Excede 1.000h en el año (${formatHoursDecimal(minYear)})`
+        : "Excede límite horas de vuelo 5d/10d/Mes");
   }
 
   // Si está DISPONIBLE pero tiene restricciones funcionales Clase B, Day 5 warning, o algún material vencido en vista TODOS
