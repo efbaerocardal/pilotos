@@ -216,6 +216,24 @@ h1 {
 .header-tool-btn:active {
   transform: scale(0.95);
 }
+.nav-btn {
+  flex-direction: column;
+  gap: 1px;
+  width: 62px;
+  padding: 0;
+}
+.nav-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.nav-btn span {
+  font-size: 9px;
+  letter-spacing: 0.2px;
+  line-height: 1.1;
+}
+@media (max-width: 600px) {
+  .header-actions { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; }
+}
 
 /* Estado Vuelo Cerrado en Header */
 header.is-closed {
@@ -616,11 +634,13 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.54 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.55 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
     <div class="header-actions">
+      <button id="menus-toggle" class="header-tool-btn nav-btn" onclick="toggleMenus()"></button>
+      <button id="nav-toggle" class="header-tool-btn nav-btn" onclick="irArribaOResumen()"></button>
       <button id="font-scale-toggle" class="header-tool-btn" onclick="cycleFontScale()" title="Cambiar Tamaño de Letra">A</button>
       <button id="theme-toggle" class="header-tool-btn" onclick="toggleTheme()" title="Cambiar Tema Día/Noche">☀️</button>
     </div>
@@ -820,7 +840,54 @@ function updateThemeIcon(theme) {
     if (btn) btn.innerHTML = theme === 'dark' ? '☀️' : '🌙';
 }
 
+// Botones del encabezado: minimizar / expandir los menús y subir al tope / ir al Resumen General.
+// Cada uno muestra lo que hará al presionarlo.
+const NAV_BTNS = {
+    minimizar: ['MINIMIZAR', 'Minimizar todos los menús', '<path d="M7 3l5 5 5-5"/><path d="M4 12h16"/><path d="M7 21l5-5 5 5"/>'],
+    expandir: ['EXPANDIR', 'Expandir todos los menús', '<path d="M7 8l5-5 5 5"/><path d="M4 12h16"/><path d="M7 16l5 5 5-5"/>'],
+    arriba: ['ARRIBA', 'Ir al inicio de la página', '<path d="M5 4h14"/><path d="M12 21V9"/><path d="M6.5 14L12 8.5 17.5 14"/>'],
+    resumen: ['RESUMEN', 'Ir al Resumen General Operacional', '<circle cx="12" cy="14" r="7.5"/><path d="M12 14V9.8"/><path d="M9.5 2.8h5"/><path d="M12 2.8v3.7"/>']
+};
+const menuAbierto = () => document.querySelector('#mobile-ui details.card[open]');
+const lejosDelTope = () => window.scrollY > 5;
+
+function updateNavBtns() {
+    [['menus-toggle', menuAbierto() ? 'minimizar' : 'expandir'], ['nav-toggle', lejosDelTope() ? 'arriba' : 'resumen']].forEach(([id, accion]) => {
+        const btn = document.getElementById(id);
+        if (!btn || btn.dataset.accion === accion) return;
+        const [texto, titulo, dibujo] = NAV_BTNS[accion];
+        btn.dataset.accion = accion;
+        btn.title = titulo;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dibujo}</svg><span>${texto}</span>`;
+    });
+}
+
+// En el iPad, tocar un botón no saca el cursor de la casilla: se sale de ella antes de plegarla o alejarse.
+function salirDeCasilla() { if (document.activeElement) document.activeElement.blur(); }
+
+function toggleMenus() {
+    salirDeCasilla();
+    const minimizar = !!menuAbierto();
+    document.querySelectorAll(minimizar ? '#mobile-ui details.card' : '#mobile-ui details').forEach(d => { d.open = !minimizar; });
+    updateNavBtns();
+}
+
+function irArribaOResumen() {
+    salirDeCasilla();
+    if (lejosDelTope()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const resumen = document.getElementById('ui_resumen_diario').closest('details.card');
+    resumen.open = true;
+    window.scrollTo({ top: resumen.getBoundingClientRect().top + window.scrollY - document.getElementById('app-header').offsetHeight - 8, behavior: 'smooth' });
+}
+
+function initNavBtns() {
+    updateNavBtns();
+    window.addEventListener('scroll', updateNavBtns, { passive: true });
+    new MutationObserver(updateNavBtns).observe(document.getElementById('mobile-ui'), { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+    initNavBtns();
     updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
     updateFontScaleBtn(localStorage.getItem('aerocardal_font_scale') || '100');
     initAutoAdvance();
@@ -1675,8 +1742,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.54'
-                : '<span class="version-dot"></span>v2.54 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.55'
+                : '<span class="version-dot"></span>v2.55 · TEST DICIEMBRE';
         }
     }
 
@@ -1918,14 +1985,40 @@ async function accionGuardar() {
     } finally { ocultarCargando(); }
 }
 
+// Deja la cabecera, el SMS y la firma como en un vuelo recién limpiado. Los vuelos programados en
+// Planificación no traen firma ni SMS: sin esto quedarían con los del vuelo cerrado que estaba en pantalla.
+function vaciarVueloEnPantalla() {
+    Object.keys(JSON.parse(getAllData()).globals).forEach(id => {
+        const campo = el(id);
+        if (!campo) return;
+        if (campo.type === 'checkbox') campo.checked = campo.defaultChecked; else campo.value = '';
+        delete campo.dataset.manual;
+    });
+    hasSignatureStrokes = false;
+    if (sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+}
+
 async function accionLeer() {
+    let pov = val('m_pov'), otroPov = false;
+    // Con un vuelo cerrado la casilla P.O.V. está bloqueada: se pregunta aquí cuál cargar.
+    if (vueloCerrado) {
+        const pendientes = despachosPendientes().length > 0 ? `⚠️ El P.O.V. ${pov} todavía tiene correos pendientes. Reinténtalos en el CHECKLIST PRE-CIERRE antes de cargar otro.\n\n` : '';
+        const resp = prompt(`📂 En pantalla está el P.O.V. ${pov}, cerrado.\n\n${pendientes}Escribe el P.O.V. N° que quieres cargar. Si lo dejas en blanco, se vuelve a cargar el ${pov}.`);
+        if (resp === null) return;
+        const nuevo = resp.trim().toUpperCase();
+        otroPov = nuevo !== '' && nuevo !== pov.trim().toUpperCase();
+        if (otroPov) pov = nuevo;
+    }
     mostrarCargando("Buscando progreso en Drive...");
     try { 
-        let pov = val('m_pov'); let folderId = await findFolderByPov(pov); 
+        let folderId = await findFolderByPov(pov); 
         if (!folderId) { alert("⚠️ No se encontró ningún progreso guardado para este POV."); ocultarCargando(); return; }
         let file = await findFileInFolder('Progreso.json', folderId); 
         if (!file) { alert("⚠️ No se encontró ningún progreso guardado para este POV."); ocultarCargando(); return; } 
-        let res = await fetchWithAuth(`${DRIVE_API_URL}/${file.id}?alt=media&supportsAllDrives=true`); let content = await res.json(); 
+        let res = await fetchWithAuth(`${DRIVE_API_URL}/${file.id}?alt=media&supportsAllDrives=true`); 
+        if (otroPov && !res.ok) throw new Error(`No se pudo leer el P.O.V. ${pov} en Drive. No se cargó nada.`);
+        let content = await res.json(); 
+        if (otroPov) { vaciarVueloEnPantalla(); setVal('m_pov', pov); }
         loadDataIntoApp(content); 
         haSidoGuardado = true;
         autoSave();
