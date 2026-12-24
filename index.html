@@ -634,7 +634,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.55 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.56 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1742,8 +1742,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.55'
-                : '<span class="version-dot"></span>v2.55 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.56'
+                : '<span class="version-dot"></span>v2.56 · TEST DICIEMBRE';
         }
     }
 
@@ -1977,6 +1977,7 @@ async function accionGuardar() {
         }
         let dataBlob = new Blob([await agregarPlanificacionDrive(getAllDataParaDrive(), file ? file.id : null, nube)], { type: "application/json" }); await uploadFileRaw(dataBlob, 'Progreso.json', folderId, file ? file.id : null); 
         haSidoGuardado = true;
+        localStorage.removeItem(CLAVE_POV_PREVIO);
         autoSave();
         alert("✅ Progreso guardado exitosamente en la carpeta de Drive."); 
     } catch(e) { 
@@ -1986,7 +1987,7 @@ async function accionGuardar() {
 }
 
 // Deja la cabecera, el SMS y la firma como en un vuelo recién limpiado. Los vuelos programados en
-// Planificación no traen firma ni SMS: sin esto quedarían con los del vuelo cerrado que estaba en pantalla.
+// Planificación no traen firma ni SMS: sin esto quedarían con los del vuelo que estaba en pantalla.
 function vaciarVueloEnPantalla() {
     Object.keys(JSON.parse(getAllData()).globals).forEach(id => {
         const campo = el(id);
@@ -2008,6 +2009,9 @@ async function accionLeer() {
         const nuevo = resp.trim().toUpperCase();
         otroPov = nuevo !== '' && nuevo !== pov.trim().toUpperCase();
         if (otroPov) pov = nuevo;
+    } else {
+        const previo = localStorage.getItem(CLAVE_POV_PREVIO);
+        otroPov = !!previo && previo !== pov.trim().toUpperCase();
     }
     mostrarCargando("Buscando progreso en Drive...");
     try { 
@@ -2020,6 +2024,7 @@ async function accionLeer() {
         let content = await res.json(); 
         if (otroPov) { vaciarVueloEnPantalla(); setVal('m_pov', pov); }
         loadDataIntoApp(content); 
+        localStorage.removeItem(CLAVE_POV_PREVIO);
         haSidoGuardado = true;
         autoSave();
         alert("✅ Progreso recuperado exitosamente."); 
@@ -2331,11 +2336,21 @@ function vueloTieneDatos() {
     return legIds.some(id => CAMPOS_CON_CONTENIDO.some(f => val(`m_t${id}_${f}`).trim() !== ''));
 }
 
+// P.O.V. del vuelo en pantalla cuando se le escribe otro número encima: con él, Cargar sabe que trae otro
+// vuelo y vacía primero. Va aparte del vuelo para no cambiar el Progreso.json y para que resista un cierre de la app.
+const CLAVE_POV_PREVIO = 'aerocardal_pov_previo';
+
 function initGuardaPov() {
     const inp = el('m_pov');
     if (!inp) return;
     let previo = inp.value;
     inp.addEventListener('focus', () => { previo = inp.value; });
+    // 'input' y no 'change': en el iPad, tocar Cargar no saca el cursor de la casilla.
+    inp.addEventListener('input', () => {
+        const anterior = (previo || '').trim().toUpperCase();
+        if (!anterior || vueloCerrado || localStorage.getItem(CLAVE_POV_PREVIO)) return;
+        if (vueloTieneDatos() || val('m_sms_obs').trim() || !el('m_sms_sin_obs').checked) localStorage.setItem(CLAVE_POV_PREVIO, anterior);
+    });
     inp.addEventListener('change', () => {
         const anterior = (previo || '').trim().toUpperCase();
         const nuevo = inp.value.trim().toUpperCase();
@@ -3986,6 +4001,7 @@ function recuperarVueloDescartado() {
 }
 
 function startFreshFlight() {
+    localStorage.removeItem(CLAVE_POV_PREVIO);
     setVal('m_fecha_gen', getLocalDateISO());
     addLeg('SCEL');
     toggleSinObservaciones();
