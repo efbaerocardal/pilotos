@@ -448,6 +448,13 @@ OPCIÓN 1: SWITCH SEGMENTADO ESTILO EFB / iOS (PÍLDORAS AGRUPADAS)
 .summary-title { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 700; text-transform: uppercase;}
 .summary-value { font-size: 1.6rem; font-weight: bold; font-family: monospace; color: var(--text-main); }
 .summary-sub { font-size: 0.85rem; color: var(--accent); margin-top: 2px; font-weight: 600;}
+/* Resumen para bitácora: tramo destacado al tocarlo y columna PARÁMETRO fija */
+#ui_resumen_bitacora th:first-child, #ui_resumen_bitacora td:first-child { position: sticky; left: 0; z-index: 1; background: linear-gradient(var(--overlay-bg), var(--overlay-bg)), var(--bg-input); box-shadow: inset -1px 0 var(--border-color); }
+#ui_resumen_bitacora [data-tramo] { cursor: pointer; }
+#ui_resumen_bitacora td.bit-sel { background: var(--badge-bg); box-shadow: inset 2px 0 var(--accent), inset -2px 0 var(--accent); font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; padding: 5px 16px !important; }
+#ui_resumen_bitacora th.bit-sel { background: var(--accent); color: var(--accent-contrast) !important; font-size: 1rem; }
+#ui_resumen_bitacora .bit-otro { color: var(--text-muted) !important; opacity: 0.45; }
+[data-theme="dark"] #ui_resumen_bitacora .bit-otro { opacity: 0.7; }
 hr.divider { border: 0; border-top: 1px solid var(--border-color); margin: 14px 0; }
 .fab-container { position: fixed; bottom: 0; left: 0; width: 100%; padding: 0.75rem; background: var(--bg-fab); backdrop-filter: blur(5px); border-top: 1px solid var(--border-color); text-align: center; z-index: 100; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;}
 .btn-print { font-weight: 700; border-radius: 8px; border: none; cursor: pointer; min-height: 44px; font-size: 0.92rem; }
@@ -634,7 +641,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.56 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.58 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -732,7 +739,7 @@ Volver a la app
   <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom: 15px; font-style:italic;">* El valor entre paréntesis está igualado a horómetro y puede diferir de HH:MM ÷ 60.</div>
   
   <div class="summary-title" style="color: var(--accent); margin-bottom: 4px; margin-top: 15px;">📝 RESUMEN PARA BITÁCORA</div>
-  <div style="overflow-x: auto; margin-bottom: 15px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_bitacora"></div>
+  <div style="overflow-x: auto; margin-bottom: 15px; border-radius:8px; border:1px solid var(--border-color);" id="ui_resumen_bitacora" onclick="tocarTramoBitacora(event)"></div>
 
   <details class="param-section" open style="background: var(--overlay-bg); border: 1px dashed var(--border-color); border-radius: 8px;">
     <summary style="display:flex; justify-content:space-between; align-items:center; padding: 12px;">
@@ -740,7 +747,7 @@ Volver a la app
     </summary>
     <div style="padding: 0 12px 12px 12px;">
       <div class="grid-3" style="margin-bottom:12px;">
-        <div class="summary-box summary-duty"><div class="summary-title">🏁 DUTY TOTAL</div><div class="summary-value" id="sum_duty_hhmm">00:00</div><div class="summary-sub" id="sum_duty_dec">0,0 hrs</div></div>
+        <div class="summary-box summary-duty"><div class="summary-title">🏁 DUTY TOTAL</div><div class="summary-value" id="sum_duty_hhmm">00:00</div><div class="summary-sub" id="sum_duty_dec">0,0 hrs</div><div id="sum_duty_dias" style="font-size:0.82rem;"></div></div>
         <div class="summary-box"><div class="summary-title">✈️ TOTAL VUELO (AIR*)</div><div class="summary-value" id="sum_air_hhmm">00:00</div><div class="summary-sub" id="sum_air_dec">0,0 hrs</div></div>
         <div class="summary-box"><div class="summary-title">🛑 TOTAL BLOQUE</div><div class="summary-value" id="sum_block_hhmm">00:00</div><div class="summary-sub" id="sum_block_dec">0,0 hrs</div></div>
       </div>
@@ -1742,8 +1749,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.56'
-                : '<span class="version-dot"></span>v2.56 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.58'
+                : '<span class="version-dot"></span>v2.58 · TEST DICIEMBRE';
         }
     }
 
@@ -2165,7 +2172,7 @@ else { matInput.value = ''; if(fullMatInput) fullMatInput.value = ''; if(msgDiv)
 }
 
 const pilotosDB = {
-"JA": { "nombre": "José Arellano G.", "rut": "8.621.855-0", "licencia": "TLA 1641" }, "SS": { "nombre": "Sebastian Saez X.", "rut": "17.090.129-0", "licencia": "PCA 3535" }, "CG": { "nombre": "Claudio González L.", "rut": "12.217.126-4", "licencia": "372" }, "JPA": { "nombre": "Juan Pablo Arévalo A. ", "rut": "11.371.016-0", "licencia": "40" }, "FC": { "nombre": "Felipe Casasempere G.", "rut": "15.781.258-0", "licencia": "TLA 2114" }, "AC": { "nombre": "Alfredo Castro C.", "rut": "7.155.617-4", "licencia": "TLA 920" },
+"JA": { "nombre": "José Arellano G.", "rut": "8.621.855-0", "licencia": "TLA 1641" }, "SS": { "nombre": "Sebastián Sáez C.", "rut": "17.090.129-0", "licencia": "PCA 3535" }, "CG": { "nombre": "Claudio González L.", "rut": "12.217.126-4", "licencia": "372" }, "JPA": { "nombre": "Juan Pablo Arévalo A. ", "rut": "11.371.016-0", "licencia": "40" }, "FC": { "nombre": "Felipe Casasempere G.", "rut": "15.781.258-0", "licencia": "TLA 2114" }, "AC": { "nombre": "Alfredo Castro C.", "rut": "7.155.617-4", "licencia": "TLA 920" },
 "RE": { "nombre": "Ricardo Espinosa U.", "rut": "6.827.727-2", "licencia": "TLA 674" }, "IF": { "nombre": "Iván Fabry R.", "rut": "6.111.339-8", "licencia": "1359" }, "FG": { "nombre": "Felipe Guínez A.", "rut": "15.771.343-4", "licencia": "TLA 2217" }, "EI": { "nombre": "Esteban Inostroza L.", "rut": "12.120.521-1", "licencia": "TLA 1256" },
 "AK": { "nombre": "Alexander Kaufmann R.", "rut": "6.926.596-0", "licencia": "PCA 4185" }, "EM": { "nombre": "Enrique Mancini A.", "rut": "19.310.398-7", "licencia": "PCA 4148" }, "NM": { "nombre": "Nicolás Mohr S.", "rut": "18239044-5", "licencia": "TLA 2064" }, "CM": { "nombre": "Claudio Muñoz P.", "rut": "7.999.795-1", "licencia": "TLA 921" },
 "FE": { "nombre": "Francisco Esquivel C.", "rut": "10.609.692-9", "licencia": "TLA 1899" }, "JO": { "nombre": "José Oyarzún M.", "rut": "16.239.897-0", "licencia": "TLA 2387" }, "MS": { "nombre": "Mauricio Solano P.", "rut": "14.322.271-3", "licencia": "TLA 1657" },
@@ -3006,6 +3013,34 @@ function renderProximoDespegue(sortedDates, legsByDate, dailyStats) {
     <div style="font-size:0.7rem; color:var(--text-muted); margin-top:6px;">Solo con el PSV de este P.O.V. No considera otros vuelos, días consecutivos ni topes.</div></div>`;
 }
 
+// Resumen para bitácora: tocar un tramo lo destaca y tocarlo de nuevo lo suelta. Solo es de pantalla, no se guarda con el vuelo.
+let bitacoraTramo = null;
+function pintarTramoBitacora() {
+    const hay = legIds.includes(bitacoraTramo);
+    el('ui_resumen_bitacora').querySelectorAll('[data-tramo]').forEach(c => {
+        const sel = hay && Number(c.dataset.tramo) === bitacoraTramo;
+        c.classList.toggle('bit-sel', sel);
+        c.classList.toggle('bit-otro', hay && !sel);
+    });
+}
+function tocarTramoBitacora(e) {
+    const c = e.target.closest('[data-tramo]'); if (!c) return;
+    const id = Number(c.dataset.tramo);
+    bitacoraTramo = bitacoraTramo === id ? null : id;
+    pintarTramoBitacora();
+}
+
+// DUTY TOTAL: inicio y término de cada servicio y su descanso, solo las horas de DESCANSO_TABLA_H (sin los traslados).
+function renderDutyDias(sortedDates, dailyStats) {
+    const linea = (t, v) => `<div style="display:flex; justify-content:space-between; gap:8px; padding:3px 0;"><span style="color:var(--text-muted);">${t}</span><b>${v}</b></div>`;
+    el('sum_duty_dias').innerHTML = sortedDates.map((d, i) => {
+        const ds = dailyStats[d]; if (!(ds.duration > 0)) return '';
+        const descH = DESCANSO_TABLA_H[Math.max(7, Math.min(18, Math.ceil(ds.duration / 60)))];
+        const dia = sortedDates.length > 1 ? `<div style="font-weight:800; color:var(--accent);">DÍA ${i + 1} · ${d.substr(8, 2)}/${d.substr(5, 2)} · ${minsToTotal(ds.duration)}</div>` : '';
+        return `<div style="border-top:1px solid var(--border-color); margin-top:8px; padding-top:5px;">${dia}${linea('Inicio servicio', `${ds.start} UTC`)}${linea('Término servicio', `${ds.end} UTC`)}${linea('Descanso', `${descH} h`)}</div>`;
+    }).join('');
+}
+
 function updateAll() {
 let gDate = val('m_fecha_gen');
 let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
@@ -3223,7 +3258,7 @@ legDetails.forEach((leg) => {
     currentFolio.legs.push(leg);
 });
 
-let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0, pf_time_dec: 0, pm_time_dec: 0 });
+let pilotStats = {}; const initPilot = () => ({ pf_time: 0, pf_air: 0, pf_air_dec: 0, pm_time: 0, pm_air: 0, pm_air_dec: 0, pf_time_dec: 0, pm_time_dec: 0, conRegla: false, ifr: 0, ifr_dec: 0, vfr: 0, vfr_dec: 0, dep: 0, arr: 0 });
 
 folioGroups.forEach(group => {
     group.dates.forEach(date => {
@@ -3374,10 +3409,20 @@ legDetails.forEach(l => {
     } else { l.vfrStr = '--:--'; l.ifrStr = '--:--'; }
     setTxt(`ui_t${l.id}_ifr_calc`, l.ifrStr);
     setTxt(`ui_t${l.id}_rv_warn`, warn);
+    // Totales por piloto, con la misma regla del Dashboard: IFR y VFR del tramo al PF y al PM, en partes iguales si son
+    // compartidos. El despegue es del primer PF y el aterrizaje del último, como en las hojas.
+    if (vfr !== null) {
+        const bDec = Number(blockDec(l.bDiff)), vDec = Number(blockDec(vfr)), iDec = Math.round((bDec - vDec) * 10) / 10;
+        [l.pfArr, l.pmArr].forEach(arr => arr.forEach(p => { const d = pilotStats[p]; if (!d) return; d.conRegla = true; d.ifr += ifr / arr.length; d.ifr_dec += iDec / arr.length; d.vfr += vfr / arr.length; d.vfr_dec += vDec / arr.length; }));
+    }
+    if (l.bDiff > 0 && l.pfArr.length) {
+        const pfDep = pilotStats[l.pfArr[0]], pfAte = pilotStats[l.pfArr[l.pfArr.length - 1]];
+        if (pfDep) pfDep.dep++; if (pfAte) pfAte.arr++;
+    }
 });
 let bitacoraHtml = `<table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:center; background:var(--bg-input); border:none; white-space:nowrap;">
 <thead><tr style="background:var(--overlay-bg); border-bottom:1px solid var(--border-color);"><th style="padding:6px; text-align:left; color:var(--text-muted); border-right:1px solid var(--border-color);">PARÁMETRO</th>`;
-legDetails.forEach((_, i) => { bitacoraHtml += `<th style="padding:6px; color:var(--accent); border-right:1px solid var(--border-color);">TRAMO ${i+1}</th>`; });
+legDetails.forEach((l, i) => { bitacoraHtml += `<th data-tramo="${l.id}" style="padding:6px; color:var(--accent); border-right:1px solid var(--border-color);">TRAMO ${i+1}</th>`; });
 bitacoraHtml += `</tr></thead><tbody>`;
 
 const bitRows = [
@@ -3391,40 +3436,46 @@ const bitRows = [
     { label: 'AIRTIME', key: l => l.aDiff > 0 ? minsToTime(l.aDiff) : '--:--' },
     { label: 'BLOCK IN', key: l => l.tIn || '--:--' },
     { label: 'BLOCK OUT', key: l => l.tOut || '--:--' },
-    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? `${minsToTime(l.bDiff)} (${blockDec(l.bDiff).replace('.', ',')})` : '--:--' },
-    { label: 'BLOCK VFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.vfrStr },
-    { label: 'BLOCK IFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.ifrStr }
+    { label: 'BLOCKTIME', key: l => l.bDiff > 0 ? minsToTime(l.bDiff) : '--:--' },
+    { label: 'BLOCK VFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.vfrStr.split(' ')[0] },
+    { label: 'BLOCK IFR', key: l => l.rvWarn ? `<span style="color:var(--danger); font-weight:bold;">⚠️ NO CUADRA</span>` : l.ifrStr.split(' ')[0] }
 ];
 
 bitRows.forEach(row => {
     let bBottom = 'border-bottom:1px solid var(--overlay-border);';
     bitacoraHtml += `<tr><td style="padding:6px; text-align:left; font-weight:bold; color:var(--text-muted); border-right:1px solid var(--border-color); ${bBottom}">${row.label}</td>`;
     legDetails.forEach(l => {
-        bitacoraHtml += `<td style="padding:6px; border-right:1px solid var(--border-color); ${bBottom}">${row.key(l)}</td>`;
+        bitacoraHtml += `<td data-tramo="${l.id}" style="padding:6px; border-right:1px solid var(--border-color); ${bBottom}">${row.key(l)}</td>`;
     });
     bitacoraHtml += `</tr>`;
 });
 bitacoraHtml += `</tbody></table>`;
 if (el('ui_resumen_bitacora')) el('ui_resumen_bitacora').innerHTML = bitacoraHtml;
+pintarTramoBitacora();
 
 setTxt('sum_duty_hhmm', minsToTotal(gDuty)); setTxt('sum_duty_dec', `${formatDec(gDuty/60)} hrs`); 
+renderDutyDias(sortedDates, dailyStats);
 setTxt('sum_air_hhmm', minsToTotal(gAir)); setTxt('sum_air_dec', `${formatDec(gAirDec)} hrs`); 
 setTxt('sum_block_hhmm', minsToTotal(gBlock)); setTxt('sum_block_dec', `${formatDec(gBlkDec)} hrs`);
 
 renderSecurityForms(sortedDates, legsByDate);
 
 el('sum_pilots_container').innerHTML = Object.entries(pilotStats).filter(([_, d]) => d.pf_time > 0 || d.pm_time > 0 || d.pf_air_dec > 0 || d.pm_air_dec > 0).map(([p, d]) => {
-    let pfT = minsToTime(d.pf_time), pfTd = formatDec(roundDec1(d.pf_time_dec)).replace('.',',');
-    let pfA = minsToTime(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
-    let pmT = minsToTime(d.pm_time), pmTd = formatDec(roundDec1(d.pm_time_dec)).replace('.',',');
-    let pmA = minsToTime(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
+    let pfT = minsToTotal(d.pf_time), pfTd = formatDec(roundDec1(d.pf_time_dec)).replace('.',',');
+    let pfA = minsToTotal(d.pf_air), pfAd = formatDec(roundDec1(d.pf_air_dec)).replace('.',',');
+    let pmT = minsToTotal(d.pm_time), pmTd = formatDec(roundDec1(d.pm_time_dec)).replace('.',',');
+    let pmA = minsToTotal(d.pm_air), pmAd = formatDec(roundDec1(d.pm_air_dec)).replace('.',',');
+    const hd = (m, dec) => d.conRegla ? `${minsToTotal(m)} (${formatDec(roundDec1(dec)).replace('.', ',')})` : '--:--';
+    // En pares: si la tarjeta es angosta (3 pilotos en el iPad), el segundo par baja a otra línea.
+    const par = l => `<div style="display:flex; gap:8px; flex:1 1 auto;">${l.map(([t, v]) => `<div style="flex:1;"><div style="font-size:0.62rem; color:var(--text-muted); font-weight:700;">${t}</div><b style="white-space:nowrap;">${v}</b></div>`).join('')}</div>`;
+    const totales = par([['TOTAL IFR', hd(d.ifr, d.ifr_dec)], ['TOTAL VFR', hd(d.vfr, d.vfr_dec)]]) + par([['DESPEGUES', d.dep], ['ATERRIZAJES', d.arr]]);
 
     return `<div style="background:var(--overlay-bg); border:1px solid var(--accent); padding:8px 12px; border-radius:8px; flex:1; min-width:170px; text-align:center;">
     <span style="display:block; font-size:0.85rem; font-weight:bold; color:var(--text-main); border-bottom:1px solid var(--border-color); padding-bottom:4px; margin-bottom:5px;">${p}</span>
     <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
     <span style="color:var(--text-muted); text-align:left;">PF: ${pfT} (${pfTd})<br><span style="color:var(--accent); font-size:0.7rem;">(Air: ${pfA} (${pfAd}))</span></span>
     <span style="color:var(--text-muted); text-align:right;">PM: ${pmT} (${pmTd})<br><span style="color:var(--accent); font-size:0.7rem;">(Air: ${pmA} (${pmAd}))</span></span>
-    </div></div>`
+    </div><div style="display:flex; flex-wrap:wrap; gap:6px 8px; border-top:1px solid var(--border-color); margin-top:6px; padding-top:6px; font-size:0.78rem;">${totales}</div></div>`
 }).join('') || "<span style='color:var(--text-muted); font-size:0.85rem;'>Sin horas registradas</span>";
 try { renderProximoDespegue(sortedDates, legsByDate, dailyStats); } catch (e) { console.error('Próximo despegue:', e); }
 
@@ -3835,7 +3886,7 @@ if (!val('m_fecha_gen')) setVal('m_fecha_gen', getLocalDateISO());
 secManualState = data.secManualState || {};
 renderedSecDatesSig = "";
 
-el('tramos-container').innerHTML = ''; el('print-folios-wrapper').innerHTML = ''; legIds = []; nextLegId = 1; 
+el('tramos-container').innerHTML = ''; el('print-folios-wrapper').innerHTML = ''; legIds = []; nextLegId = 1; bitacoraTramo = null;
 let legCount = Math.max(1, data.legs || 1);
 for(let i=0; i<legCount; i++) {
     let newId = nextLegId++; legIds.push(newId); let index = legIds.length;
