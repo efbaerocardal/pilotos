@@ -432,6 +432,15 @@
     .ros-tabla td.ros-toca button { display:block; width:100%; height:31px; border:0; background:none; font-family:inherit; font-size:11.5px; font-weight:800; color:var(--texto-fuerte); cursor:pointer; }
     .ros-tabla td.ros-toca button:hover { background:var(--primario-tinte); }
     .ros-tabla td.ros-toca span { color:var(--text-muted); }
+    .ros-nota { display:inline-block; font-size:9px; font-weight:800; line-height:1.3; color:var(--texto-fuerte); background:var(--bg-card); border:1px solid var(--border); border-radius:4px; padding:0 4px; }
+    .ros-tabla td.ros-c.ros-llamado, .dl-legend i.ros-llamado { box-shadow:inset 0 0 0 2px var(--err); }
+    .ros-campos .mat-tag { white-space:nowrap; }
+    .ros-marcas label { display:flex; align-items:center; gap:5px; margin:0; padding:2px 0; font-size:11.5px; white-space:nowrap; text-transform:none; color:var(--texto-fuerte); cursor:pointer; }
+    .ros-marcas input { width:auto; margin:0; }
+    .ros-chica { display:block; min-width:120px; font-size:10px; font-weight:600; line-height:1.3; letter-spacing:0; text-transform:none; white-space:normal; color:var(--text-muted); }
+    .ros-tabla td.ros-c.ros-l span { display:block; font-size:8.5px; line-height:1.1; }
+    .ros-alerta td.ros-relevo { white-space:normal; min-width:80px; color:var(--text-muted); }
+    .ros-relevo span { white-space:nowrap; color:var(--warn-texto); font-weight:700; }
 
     /* Pestañas KPI y Data KPI */
     .kpi-elegir { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; margin-bottom:14px; }
@@ -1080,6 +1089,10 @@
           <div class="info-body">
             <strong>Alerta de cada día:</strong> las tripulaciones por avión se fijan en Horas por avión. Hoy: lunes, martes y jueves 1 G-150, 1 PC-24, 1 PC-12, 3 L-410 y 1 D-228; los demás días 1 G-150, 1 PC-24, 1 PC-12 y 2 L-410. Es alerta de día; la nocturna no está incluida.<br>
             <strong>2 PIC y 1 SIC:</strong> en los días que se marquen para el G-150 o el L-410 se busca un segundo PIC. Tiene prioridad sobre el D-228, pero no sobre las demás tripulaciones.<br>
+            <strong>Pilotos de reserva:</strong> a quien esté «Reserva» en Horas por avión se le llama solo el día en que falta un piloto. El roster lo muestra aparte.<br>
+            <strong>Restricciones por avión:</strong> también se marcan en Horas por avión. «Solo con IV»: el piloto va únicamente si otro de su tripulación es instructor en ese avión. «Solo diurno»: queda indicado, pero no cambia las asignaciones porque el roster no tiene turno de noche.<br>
+            <strong>Tripulaciones intercaladas:</strong> en lo posible, cada avión cambia de pilotos de un día al siguiente, para que haya quien salga temprano aunque el día anterior volviera tarde. Lo que no alcanza queda en la columna Sin relevo.<br>
+            <strong>Part-time en los libres:</strong> con 4 libres se admite en los 2 primeros si el piloto voló o tuvo cursos, simulador o vuelo externo 5 días o menos antes; con 2 libres, en el primero si fueron 4 o menos. Si no, queda bloqueado.<br>
             <strong>Horas del mes:</strong> si no caben en las tripulaciones de alerta, se agregan tripulaciones hasta el número de aviones.<br>
             <strong>10x4:</strong> hasta 10 días seguidos y 4 libres, una vez al mes con sábado y domingo (Ley 20.321, art. 152 ter H y K). <strong>10x4 + 5x2:</strong> lo mismo, y además 2 libres después de 5 días o menos. <strong>12x2:</strong> libre sábado y domingo cada 14 días.<br>
             <strong>Bloqueos:</strong> se respetan los permisos, licencias, cursos y simuladores del registro de la derecha, los vuelos ya programados y los días marcados o quitados a mano en Días Libres.<br>
@@ -1561,7 +1574,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.25";   // 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.27";   // 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -5867,7 +5880,8 @@
        (Planificación los lee igual). Lo propio de estas pestañas se guarda en
        _OPS_CONFIG/roster.json, que solo usa este dashboard:
          { horas: { AVION: { "AAAA-MM": h } }, dias: { AVION: { 0..6: tripulaciones } }, aviones: { AVION: n },
-           hdia: { AVION: h }, dospic: { AVION: { "AAAA-MM-DD": tripulaciones con 2 PIC y 1 SIC } }, pilotos: { INI: régimen }, meses: { "AAAA-MM": roster aplicado } }
+           hdia: { AVION: h }, dospic: { AVION: { "AAAA-MM-DD": tripulaciones con 2 PIC y 1 SIC } }, pilotos: { INI: régimen },
+           marcas: { INI: { INST: [aviones en que es instructor], IV: [aviones en que va solo con IV], DIA: [aviones en que es solo diurno] } }, meses: { "AAAA-MM": roster aplicado } }
        No entra en computePilotStatus ni en validarAsignacion.
        ========================================================================= */
     const ROSTER_KEY = "aerocardal_ops_v1_roster";
@@ -5880,8 +5894,11 @@
     const ROS_H_DIA = 4;                         // horas que se le programan a una tripulación en un día
     // Tripulaciones de alerta de domingo a sábado
     const ROS_TRIP = { "G-150": [1, 1, 1, 1, 1, 1, 1], "PC-24": [1, 1, 1, 1, 1, 1, 1], "PC-12": [1, 1, 1, 1, 1, 1, 1], "L-410": [2, 3, 3, 2, 3, 2, 2], "A109": [0, 0, 0, 0, 0, 0, 0], "D-228": [0, 1, 1, 0, 1, 0, 0] };
-    const ROS_PILOTOS = { AK: "LAB", RE: "LAB", FE: "SIEMPRE", FG: "FUERA" };
-    const ROS_REGIMENES = { ROSTER: "Roster", LAB: "Cubre solo días laborales", SIEMPRE: "Siempre disponible", FUERA: "Fuera del roster" };
+    const ROS_PILOTOS = { AK: "RESLAB", RE: "RESLAB", FE: "SIEMPRE", FG: "FUERA" };
+    const ROS_REGIMENES = { ROSTER: "Roster", RESERVA: "Reserva: solo si falta un piloto", RESLAB: "Reserva, solo días laborales", LAB: "Cubre solo días laborales", SIEMPRE: "Siempre disponible", FUERA: "Fuera del roster" };
+    const ROS_RESERVA = ["RESERVA", "RESLAB"];   // no cuentan como dotación: se llaman el día en que falta un piloto
+    const ROS_INSTRUCTORES = ["FC", "IF", "RE", "JO", "FG", "CM", "MS", "FE"];   // en todos sus aviones, mientras no se cambie en la pestaña
+    const ROS_RESTRICCIONES = { JA: { IV: ["PC-12"] } };                         // IV: solo con instructor. DIA: solo diurno
     const ROS_ESQUEMAS = { "10x4": { nombre: "10x4", max: 10 }, "mixto": { nombre: "10x4 + 5x2", max: 10 }, "12x2": { nombre: "12x2", max: 12 } };
     const ROS_FERIADOS = ["2027-01-01", "2027-03-26", "2027-03-27", "2027-05-01", "2027-05-21", "2027-06-21", "2027-06-28", "2027-07-16", "2027-08-15", "2027-09-17", "2027-09-18", "2027-09-19", "2027-10-11", "2027-10-31", "2027-11-01", "2027-12-08", "2027-12-25",
       "2028-01-01", "2028-04-14", "2028-04-15", "2028-05-01", "2028-05-21", "2028-06-20", "2028-06-26", "2028-07-16", "2028-08-15", "2028-09-18", "2028-09-19", "2028-10-09", "2028-10-27", "2028-11-01", "2028-12-08", "2028-12-25"];
@@ -5898,7 +5915,7 @@
 
     function getRoster() {
       const s = _objSeg(cachedParse(ROSTER_KEY, {}));
-      ["horas", "dias", "aviones", "hdia", "dospic", "pilotos", "meses"].forEach(k => { s[k] = _objSeg(s[k]); });
+      ["horas", "dias", "aviones", "hdia", "dospic", "pilotos", "marcas", "meses"].forEach(k => { s[k] = _objSeg(s[k]); });
       return s;
     }
     function rosMesMas(mes, n) { const [y, m] = mes.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return `${d.getUTCFullYear()}-${_pad2(d.getUTCMonth() + 1)}`; }
@@ -5911,6 +5928,11 @@
     function rosHdia(m) { const v = getRoster().hdia; return (m in v && kpiDato(v[m])) || ROS_H_DIA; }
     function rosHoras(m, mes) { return kpiDato(_objSeg(getRoster().horas[m])[mes]); }
     function rosRegimenPiloto(ini) { const v = getRoster().pilotos; return v[ini] in ROS_REGIMENES ? v[ini] : ROS_PILOTOS[ini] || "ROSTER"; }
+    // Aviones en que el piloto está marcado como instructor (INST), «solo con IV» (IV) o «solo diurno» (DIA).
+    function rosMarcas(p, k) {
+      const v = _objSeg(getRoster().marcas[p.ini])[k], base = m => k === "INST" ? ROS_INSTRUCTORES.includes(p.ini) : (_objSeg(ROS_RESTRICCIONES[p.ini])[k] || []).includes(m);
+      return ROS_MATS.filter(m => isPilotRatedForMaterial(p, m) && (Array.isArray(v) ? v.includes(m) : base(m)));
+    }
     // Habilitado en ese avión y con sus habilitaciones al día (q: evaluatePilotQualifications). lista: p.hab o picHabDe(p).
     function rosHabil(q, lista, m) { return !q.hasGlobalHardBlock && lista.some(h => materialMatchesFilter(h, m) && !q.expiredTypeRatingMaterials.includes(h)); }
     function rosFecha(iso) { return `${iso.slice(8)}/${iso.slice(5, 7)}`; }
@@ -6056,37 +6078,94 @@
       return { max, pasan };
     }
 
-    // Reparte los pilotos de un día (bits de "quienes") en las tripulaciones pedidas, por prioridad y completas: si a una
-    // le falta un puesto, sus pilotos quedan para la siguiente.
-    function rosCubrir(asientos, quienes, orden) {
-      const dePiloto = new Map(), puesto = asientos.map(a => a.roles.map(() => -1));
-      const lista = orden || null;
-      const buscar = (a, k, vistos) => {
-        const hab = asientos[a].roles[k] & quienes;
-        const probar = p => {
-          const bit = 1 << p;
-          if (!(hab & bit) || (vistos.b & bit)) return false;
-          vistos.b |= bit;
-          const otro = dePiloto.get(p);
-          if (otro !== undefined && !buscar(otro[0], otro[1], vistos)) return false;
-          dePiloto.set(p, [a, k]); puesto[a][k] = p;
-          return true;
-        };
-        if (lista) { for (const p of lista) if (probar(p)) return true; } else for (let b = hab & ~vistos.b; b; b &= b - 1) if (probar(31 - Math.clz32(b & -b))) return true;
+    // Reparte los pilotos de un día (bits de q) en las tripulaciones pedidas, por prioridad y completas: si a una le falta un
+    // puesto, sus pilotos quedan para la siguiente. Devuelve qué falta, cuánto cuesta (v) y quién va en cada puesto (en[2 * tripulación + puesto]).
+    // Quien va «solo con IV» entra a una tripulación únicamente si otro de ella es instructor en ese avión: cada tripulación en que pueda
+    // tocarle se prueba de tres formas (0: sin él, 1: con PIC instructor, 2: con SIC instructor) y queda la combinación que cuesta menos.
+    function rosCubridor(conIV, inst, costo) {
+      const de = new Int8Array(32), contar = x => { let c = 0; for (; x; x &= x - 1) c++; return c; };
+      let en = new Int8Array(64), hab = new Int32Array(64), q = 0, orden = null, vistos = 0;
+      const tomar = (s, p) => {
+        vistos |= 1 << p;
+        if (de[p] >= 0 && !buscar(de[p])) return false;
+        de[p] = s; en[s] = p;
+        return true;
+      };
+      const buscar = s => {
+        const h = hab[s] & q;
+        if (orden) { for (const p of orden) if (h & ~vistos & (1 << p) && tomar(s, p)) return true; } else for (let b = h & ~vistos; b; b &= b - 1) { const p = 31 - Math.clz32(b & -b); if (!(vistos & (1 << p)) && tomar(s, p)) return true; }
         return false;
       };
-      const falta = asientos.map(() => "");
-      asientos.forEach((as, a) => {
-        if (as.base !== undefined && falta[as.base]) { falta[a] = "N"; return; }   // sin tripulación base no hay segundo PIC que buscar
-        const foto = [new Map(dePiloto), puesto.map(x => [...x])];
-        const volver = () => { dePiloto.clear(); foto[0].forEach((v, k) => dePiloto.set(k, v)); foto[1].forEach((x, i) => { puesto[i] = [...x]; }); };
-        const van = as.roles.map((_, k) => buscar(a, k, { b: 0 }));
-        if (van.every(Boolean)) return;
-        volver();
-        const solo = as.roles.map((_, k) => { const ok = buscar(a, k, { b: 0 }); volver(); return ok; });
-        falta[a] = as.roles.length === 1 || !solo[0] ? (as.roles.length > 1 && !solo[1] ? "PS" : "P") : !solo[1] ? "S" : "1";
-      });
-      return { puesto, falta };
+      // limitar: aplica «solo con IV». todas: no se queda con la primera combinación; sigue hasta llegar a "meta" o agotarlas.
+      const recorrer = (asientos, limitar, todas, meta, tope) => {
+        const n = asientos.length, falta = new Array(n).fill(""), forma = new Array(n).fill(0);
+        let mejor = null;
+        if (en.length < 2 * n) { en = new Int8Array(2 * n); hab = new Int32Array(2 * n); }
+        de.fill(-1); en.fill(-1);
+        const rec = (a, v) => {
+          if (v >= tope) return false;
+          if (a === n) { tope = v; mejor = { v, falta: [...falta], en: en.slice(0, 2 * n) }; return !todas || v <= meta; }
+          const as = asientos[a], { m, roles, base } = as, con = limitar ? conIV[m] & q : 0;
+          if (base !== undefined && falta[base]) { falta[a] = "N"; return rec(a + 1, v + costo(as, "N")); }   // sin tripulación base no hay segundo PIC que buscar
+          const deA = de.slice(), enA = en.slice(), volver = () => { de.set(deA); en.set(enA); };
+          const poner = f => { hab[2 * a] = base !== undefined ? (forma[base] ? roles[0] : roles[0] & ~con) : f === 0 ? roles[0] & ~con : f === 1 ? roles[0] & inst[m] : roles[0]; if (roles.length > 1) hab[2 * a + 1] = f === 0 ? roles[1] & ~con : f === 2 ? roles[1] & inst[m] : roles[1]; };
+          const probar = k => { vistos = 0; return buscar(2 * a + k); };
+          const igual = a && asientos[a - 1].m === m && asientos[a - 1].base === base ? a - 1 : -1;   // tripulaciones iguales: no repetir la misma combinación en otro orden
+          let desde = 0, hasta = 0, hubo = false;
+          if (con && base === undefined && roles.length > 1 && inst[m] & q) {
+            let usadas = 0;
+            for (let x = igual; x >= 0 && asientos[x].m === m; x--) if (forma[x] && !falta[x]) usadas++;
+            desde = igual >= 0 ? forma[igual] : 0; hasta = usadas < contar(con) ? 2 : 0;
+          }
+          for (let f = desde; f <= Math.max(desde, hasta); f++) {
+            poner(f);
+            if (roles.every((_, k) => probar(k))) { hubo = true; forma[a] = f; falta[a] = ""; if (rec(a + 1, v)) return true; }
+            volver();
+          }
+          if (hubo) return false;
+          poner(0);
+          const solo = roles.map((_, k) => { const ok = probar(k); volver(); return ok; });
+          forma[a] = desde;
+          falta[a] = roles.length === 1 || !solo[0] ? (roles.length > 1 && !solo[1] ? "PS" : "P") : !solo[1] ? "S" : "1";
+          return rec(a + 1, v + costo(as, falta[a]));
+        };
+        rec(0, 0);
+        return mejor;
+      };
+      // tope: a quien llama solo le sirve una respuesta que cueste menos que eso.
+      return (asientos, quienes, lista, tope = Infinity) => {
+        q = quienes; orden = lista || null;
+        const x = recorrer(asientos, true, false, 0, Infinity);
+        if (!x.v || !asientos.some(as => conIV[as.m] & q && inst[as.m] & q)) return x;
+        const piso = recorrer(asientos, false, false, 0, Infinity).v;   // lo que faltaría sin la restricción: más abajo no se llega
+        return (piso < Math.min(x.v, tope) && recorrer(asientos, true, true, piso, x.v)) || x;
+      };
+    }
+
+    // ¿Puede volar part-time en un día libre? Depende de los días en que voló o tuvo actividades en el tramo trabajado anterior.
+    // Con 4 libres: los 2 primeros, si fueron 5 o menos. Con 2 libres: el primero, si fueron 4 o menos. Si estuvo ocupado todos los días, ninguno.
+    // Devuelve una función (ini, i) para el día i del mes: { e: "SI" | "NO" | "DEPENDE" (de lo que falta por volar), max, t: explicación }.
+    function rosPartTime(r) {
+      const dl = getDiasLibresStore(), dias = rosDias(r.mes), n = dias.length, hoy = msToLocalISODate(getEvalTimestampMs()), antes = 20, memo = {};
+      const eje = Array.from({ length: antes + n + 10 }, (_, k) => addDaysToISODate(dias[0], k - antes));
+      const datos = ini => {
+        const c = rosCompromisos(ini, eje), cola = _objSeg(r.cola)[ini] || [];
+        return { c, L: eje.map((d, k) => k >= antes && k < antes + n ? r.est[ini][k - antes] === "L" : cola.includes(d) || c.franco[k] || esDiaLibre(dl, ini, d)) };
+      };
+      return (ini, i) => {
+        const { c, L } = memo[ini] || (memo[ini] = datos(ini));
+        let a = i + antes, z = a;
+        while (a > 0 && L[a - 1]) a--;
+        while (z < eje.length - 1 && L[z + 1]) z++;
+        const largo = z - a + 1, [max, primeros] = largo >= 4 ? [5, 2] : largo >= 2 ? [4, 1] : [0, 0], desde = _objSeg(r.rachas)[ini] === null ? antes - 10 : 0;   // sin libres registrados el mes anterior, se miran sus últimos 10 días
+        let tramo = 0, hechos = 0, quedan = 0;
+        for (let k = a - 1; k >= desde && !L[k] && c.tipo[k] !== "B"; k--) { tramo++; if (c.vuelo[k] || c.tipo[k] === "S") hechos++; else if (eje[k] >= hoy) quedan++; }
+        const lleva = `${hechos} de los ${tramo} días anteriores`, lleno = x => tramo >= 5 && x === tramo;
+        if (i + antes - a >= primeros) return { e: "NO", max, t: largo < 2 ? "Part-time bloqueado: es un solo libre" : `Part-time bloqueado: con ${largo} libres solo se puede en ${primeros === 1 ? "el primero" : "los 2 primeros"}` };
+        if (hechos > max || lleno(hechos)) return { e: "NO", max, t: `Part-time bloqueado: voló o tuvo actividades ${lleva}` };
+        if (hechos + quedan <= max && !lleno(hechos + quedan)) return { e: "SI", max, t: `Part-time permitido: voló o tuvo actividades ${lleva}` };
+        return { e: "DEPENDE", max, t: `Part-time solo si antes vuela o tiene actividades ${max} días o menos. Lleva ${lleva}` };
+      };
     }
 
     // Azar repetible: con los mismos datos sale siempre el mismo roster.
@@ -6102,10 +6181,11 @@
       [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).forEach(p => {
         const modo = rosRegimenPiloto(p.ini), suyos = mats.filter(m => isPilotRatedForMaterial(p, m));
         if (modo === "FUERA" || !suyos.length) return;
-        const q = evaluatePilotQualifications(p, evalMs), pic = mats.filter(m => rosHabil(q, picHabDe(p), m)), sic = mats.filter(m => rosHabil(q, p.hab, m));
+        const q = evaluatePilotQualifications(p, evalMs), sic = mats.filter(m => rosHabil(q, p.hab, m));
+        const iv = rosMarcas(p, "IV"), inst = rosMarcas(p, "INST").filter(m => !iv.includes(m)), pic = mats.filter(m => rosHabil(q, picHabDe(p), m) && (rosPilotos(m) > 1 || !iv.includes(m)));
         if (sic.length < suyos.length) avisos.push({ t: "Habilitaciones", x: `${p.displayName}: ${[...q.expiredClassAGlobal, ...q.expiredTypeRatings].map(i => `${i.label} ${habPendiente(i) ? "pendiente" : "vencido"}`).join(", ")}. ${sic.length ? `No se asigna en ${suyos.filter(m => !sic.includes(m)).join(", ")}.` : "No se asigna a ningún avión."}` });
         const c = rosCompromisos(p.ini, dias), man = rosManual(p.ini, mes, dias);
-        const e = { p, modo, pic, sic, dias, tipo: c.tipo, nota: c.nota, vuelo: c.vuelo, man, racha: 0 };
+        const e = { p, modo, pic, sic, iv, inst, dias, tipo: c.tipo, nota: c.nota, vuelo: c.vuelo, man, racha: 0 };
         if (modo === "ROSTER") {
           e.fijoL = dias.map((d, i) => man.L.includes(d) || man.cola.includes(d) || c.franco[i]);
           e.fijoX = dias.map(d => man.X.includes(d));
@@ -6116,7 +6196,7 @@
         } else {
           // Régimen aparte: no se le generan libres; se respetan los que ya tenga en Días Libres.
           const L = dias.map((d, i) => esDiaLibre(dl, p.ini, d) || c.franco[i]);
-          e.cal = [{ L, cola: 0, nadie: dias.map(d => modo === "LAB" && rosFinde(d)) }];
+          e.cal = [{ L, cola: 0, nadie: dias.map(d => ["LAB", "RESLAB"].includes(modo) && rosFinde(d)) }];
         }
         // Horas que le quedan en el mes por los topes DAN 135: 100 del mes, 270 del trimestre y 1.000 del año
         const st = computePilotStatus(p, isoDateStartMs(dias[0]) - 1, "TODOS"), mm = Number(mes.slice(5));
@@ -6142,16 +6222,29 @@
         return tiposDia.get(k);
       });
       const contar = x => { let c = 0; for (; x; x &= x - 1) c++; return c; };
-      const RESERVA = [24, 12, 5, 1, 0];
+      const INTERCALAR = 1500, CAMBIOS = 300000;
+      const RESERVA = [24, 12, 5, 1, 0], LLAMADA = 150;   // llamar a uno de reserva cuesta menos que un medio sin tripulación y más que todo lo demás
+      const conIV = Object.fromEntries(mats.map(m => [m, bits(m, "iv")])), inst = Object.fromEntries(mats.map(m => [m, bits(m, "inst")]));
+      const deReserva = P.reduce((s, e, i) => s | (ROS_RESERVA.includes(e.modo) ? 1 << i : 0), 0);
+      // Primero, que falten menos medios; a igual cantidad, que falte el de menor prioridad (60 por escalón pesa más que la reserva o los libres).
+      const cubrir = rosCubridor(conIV, inst, (as, f) => 1000 + 60 * (as.base !== undefined ? 1.5 : mats.length - mats.indexOf(as.m)) + (f === "PS" ? 20 : 0));
+      // Primero sin los de reserva. Si falta alguien, se llama al que más arregla, y a dos a la vez si uno solo no basta.
+      const resolver = (t, q, orden) => {
+        let van = q & ~deReserva, mejor = cubrir(t.asientos, van, orden), llamados = 0;
+        while (mejor.v && q & ~van) {
+          const sueltos = P.map((_, i) => 1 << i).filter(b => q & ~van & b);
+          const elegir = l => l.map(b => ({ b, ...cubrir(t.asientos, van | b, orden, mejor.v - LLAMADA * contar(b)) })).filter(x => x.v + LLAMADA * contar(x.b) < mejor.v).sort((x, y) => x.v - y.v)[0];
+          const x = elegir(sueltos) || elegir(sueltos.flatMap((b, i) => sueltos.slice(i + 1).map(z => b | z)));
+          if (!x) break;
+          van |= x.b; llamados += contar(x.b); mejor = x;
+        }
+        return { c: mejor, v: mejor.v + LLAMADA * llamados, van, sobran: contar(van) - mejor.en.reduce((x, p) => x + (p >= 0), 0) };
+      };
       const costoDia = (t, q) => {
         let v = t.memo.get(q);
         if (v === undefined) {
-          const c = rosCubrir(t.asientos, q);
-          let usados = 0;
-          v = 0;
-          // Primero, que falten menos medios; a igual cantidad, que falte el de menor prioridad (60 por escalón pesa más que la reserva o los libres).
-          c.falta.forEach((f, a) => { if (f) v += 1000 + 60 * (t.asientos[a].base !== undefined ? 1.5 : mats.length - mats.indexOf(t.asientos[a].m)) + (f === "PS" ? 20 : 0); else usados += t.asientos[a].roles.length; });
-          v += RESERVA[Math.min(4, contar(q) - usados)];
+          const x = resolver(t, q);
+          v = x.v + RESERVA[Math.min(4, x.sobran)];
           t.memo.set(q, v);
         }
         return v;
@@ -6200,34 +6293,61 @@
       }
       guardado.forEach((k, i) => poner(i, k));
 
-      // 4. Nombres en cada puesto, con las horas parejas y sin pasar los topes
+      // 4. Nombres en cada puesto: tripulaciones intercaladas, con las horas parejas y sin pasar los topes
       const hTrip = Object.fromEntries(info.map(x => [x.m, x.hTrip])), H = P.map(() => 0), D = P.map(() => 0);
       const turno = dia.map((t, d) => {
-        const orden = P.map((_, i) => i).filter(i => quien[d] & (1 << i)).sort((a, b) => (P[a].modo === "LAB") - (P[b].modo === "LAB") || H[a] - H[b] || D[a] - D[b]);
-        const c = rosCubrir(t.asientos, quien[d], orden), de = new Array(P.length).fill(null);
-        c.puesto.forEach((x, a) => x.forEach((p, k) => { if (p >= 0) { de[p] = { a, k, m: t.asientos[a].m }; H[p] += hTrip[t.asientos[a].m] || 0; D[p]++; } }));
+        const ultimo = e => e.modo === "LAB" || ROS_RESERVA.includes(e.modo);
+        const todos = P.map((_, i) => i).filter(i => quien[d] & (1 << i)).sort((a, b) => ultimo(P[a]) - ultimo(P[b]) || H[a] - H[b] || D[a] - D[b]);
+        const { c, van } = resolver(t, quien[d], todos), orden = todos.filter(i => van & (1 << i)), de = new Array(P.length).fill(null);
+        c.en.forEach((p, x) => { if (p >= 0) { const a = x >> 1, m = t.asientos[a].m; de[p] = { a, k: x & 1, m }; H[p] += hTrip[m] || 0; D[p]++; } });
         return { c, de, orden };
       });
-      const costoP = (i, h, x) => 1000 * Math.max(0, h - P[i].tope) + (P[i].modo === "ROSTER" ? h * h + 0.6 * x * x : P[i].modo === "LAB" ? 400 * x : -400 * x);
-      const lugar = (i, d, s) => {   // lo que cuesta que el piloto i ocupe el puesto s el día d
-        if (!s) return 0;
-        const igual = x => x >= 0 && x < n && turno[x].de[i] && turno[x].de[i].m === s.m ? 6 : 0;
-        return (s.k === 1 && P[i].pic.includes(s.m) ? 10 : 0) - igual(d - 1) - igual(d + 1);
+      const costoP = (i, h, x) => 20000 * Math.max(0, h - P[i].tope) + (P[i].modo === "ROSTER" ? h * h + 0.6 * x * x : P[i].modo !== "SIEMPRE" ? 400 * x : -400 * x);
+      const lugar = (i, s) => s && s.k === 1 && P[i].pic.includes(s.m) ? 10 : 0;   // un PIC de ese avión puesto de SIC
+      // Intercalar: si el avión voló hasta tarde, al día siguiente tiene que haber una tripulación de ese avión que pueda salir temprano.
+      // Lo que más cuesta es que ninguna lo permita; después, cada piloto que repite avión y cada uno que sigue de alerta en otro.
+      const ayer = rosUltimoDia(rosMesMas(mes, -1)), previo = P.map(e => ayer[e.p.ini] || "");
+      const enVuelo = turno.map(({ c }, d) => mats.map(m => dia[d].asientos.map((as, a) => a).filter(a => dia[d].asientos[a].m === m && dia[d].asientos[a].base === undefined && !c.falta[a])).filter(l => l.length));
+      const repite = new Uint8Array(64);
+      const ritmo = d => {
+        if (d >= n) return 0;
+        const { de, orden } = turno[d], as = dia[d].asientos;
+        let v = 0;
+        repite.fill(0);
+        for (const p of orden) {
+          const x = de[p], y = x && (d ? turno[d - 1].de[p] && turno[d - 1].de[p].m : previo[p]);
+          if (!y) continue;
+          if (y === x.m) { v += 20; repite[as[x.a].base !== undefined ? as[x.a].base : x.a] = 1; } else v += 3;
+        }
+        for (const l of enVuelo[d]) if (l.every(a => repite[a])) v += INTERCALAR;
+        return v;
       };
       const sirve = (i, d, s) => !s || !!(dia[d].asientos[s.a].roles[s.k] & (1 << i));
+      const conInstructor = (d, s) => {   // si en la tripulación del puesto s va alguien «solo con IV», también va un instructor
+        if (!s || !conIV[s.m]) return true;
+        const as = dia[d].asientos, base = a => as[a].base !== undefined ? as[a].base : a, q = turno[d].de.reduce((v, x, p) => x && base(x.a) === base(s.a) ? v | (1 << p) : v, 0);
+        return !(q & conIV[s.m]) || !!(q & inst[s.m]);
+      };
+      // Cambia de puesto a dos pilotos del mismo día si conviene. calor: cuánto se acepta empeorar, para no quedarse en la primera solución.
+      const suerte = rosAzar(20270102);
+      const cambiar = (d, i, j, calor) => {
+        const { de } = turno[d], a = de[i], b = de[j];
+        if ((!a && !b) || !sirve(i, d, b) || !sirve(j, d, a)) return false;
+        const ha = a ? hTrip[a.m] || 0 : 0, hb = b ? hTrip[b.m] || 0 : 0, da = a ? 1 : 0, db = b ? 1 : 0;
+        const antes = costoP(i, H[i], D[i]) + costoP(j, H[j], D[j]) + lugar(i, a) + lugar(j, b) + ritmo(d) + ritmo(d + 1);
+        de[i] = b; de[j] = a;
+        const luego = costoP(i, H[i] - ha + hb, D[i] - da + db) + costoP(j, H[j] - hb + ha, D[j] - db + da) + lugar(i, b) + lugar(j, a) + ritmo(d) + ritmo(d + 1);
+        if ((luego >= antes - 1e-6 && !(calor && suerte() < Math.exp((antes - luego) / calor))) || !conInstructor(d, a) || !conInstructor(d, b)) { de[i] = a; de[j] = b; return false; }
+        H[i] += hb - ha; H[j] += ha - hb; D[i] += db - da; D[j] += da - db;
+        return true;
+      };
+      for (let v = 0; v < CAMBIOS; v++) {
+        const d = Math.floor(suerte() * n), { orden } = turno[d];
+        if (orden.length > 1) cambiar(d, orden[Math.floor(suerte() * orden.length)], orden[Math.floor(suerte() * orden.length)], 300 * (1 / 300) ** (v / CAMBIOS));
+      }
       for (let g = 0; g < 60; g++) {
         let cambio = false;
-        for (let d = 0; d < n; d++) {
-          const { de, orden } = turno[d];
-          for (let x = 0; x < orden.length; x++) for (let y = x + 1; y < orden.length; y++) {
-            const i = orden[x], j = orden[y], a = de[i], b = de[j];
-            if ((!a && !b) || !sirve(i, d, b) || !sirve(j, d, a)) continue;
-            const ha = a ? hTrip[a.m] || 0 : 0, hb = b ? hTrip[b.m] || 0 : 0, da = a ? 1 : 0, db = b ? 1 : 0;
-            const antes = costoP(i, H[i], D[i]) + costoP(j, H[j], D[j]) + lugar(i, d, a) + lugar(j, d, b);
-            const luego = costoP(i, H[i] - ha + hb, D[i] - da + db) + costoP(j, H[j] - hb + ha, D[j] - db + da) + lugar(i, d, b) + lugar(j, d, a);
-            if (luego < antes - 1e-6) { de[i] = b; de[j] = a; H[i] += hb - ha; H[j] += ha - hb; D[i] += db - da; D[j] += da - db; cambio = true; }
-          }
-        }
+        turno.forEach(({ orden }, d) => { for (let x = 0; x < orden.length; x++) for (let y = x + 1; y < orden.length; y++) if (cambiar(d, orden[x], orden[y], 0)) cambio = true; });
         if (!cambio) break;
       }
 
@@ -6237,7 +6357,7 @@
         const ini = e.p.ini, c = e.cal[sel[i]];
         r.modos[ini] = e.modo;
         r.topes[ini] = Math.round(e.tope * 10) / 10;
-        r.est[ini] = dias.map((d, x) => c.L[x] ? "L" : e.tipo[x] ? e.tipo[x] : c.nadie && c.nadie[x] ? "-" : turno[x].de[i] ? "A" : "R").join("");
+        r.est[ini] = dias.map((d, x) => c.L[x] ? "L" : e.tipo[x] ? e.tipo[x] : c.nadie && c.nadie[x] ? "-" : turno[x].de[i] ? "A" : ROS_RESERVA.includes(e.modo) ? "E" : "R").join("");
         if (e.modo !== "ROSTER") return;
         r.rachas[ini] = e.racha;
         r.libres[ini] = dias.filter((d, x) => c.L[x]);
@@ -6257,8 +6377,29 @@
       return r;
     }
 
+    // En qué avión estuvo de alerta cada piloto el último día de un mes con roster aplicado.
+    function rosUltimoDia(mes) {
+      const r = getRoster().meses[mes], x = {};
+      if (r) rosPuestos(r, r.puestos.length - 1).forEach(y => { if (!y.falta) [y.pic, y.pic2, y.sic].filter(Boolean).forEach(ini => { x[ini] = y.m; }); });
+      return x;
+    }
+
+    // Relevo: algún avión tiene una tripulación sin nadie que el día anterior haya estado en ese mismo avión. sin: los que no la tienen
+    // cada día; total: cuántos se pudieron comparar (el día 1 solo si el mes anterior tiene un roster aplicado).
+    function rosRelevo(r) {
+      const previo = rosMesMas(r.mes, -1);
+      let ayer = getRoster().meses[previo] ? rosUltimoDia(previo) : null, total = 0;
+      const sin = r.puestos.map((_, i) => {
+        const hoy = {}, x = rosPuestos(r, i).filter(y => !y.falta), limpia = new Set(), hay = ayer ? [...new Set(x.map(y => y.m))] : [];
+        x.forEach(y => { const trip = [y.pic, y.pic2, y.sic].filter(Boolean); if (ayer && !trip.some(ini => ayer[ini] === y.m)) limpia.add(y.m); trip.forEach(ini => { hoy[ini] = y.m; }); });
+        ayer = hoy; total += hay.length;
+        return hay.filter(m => !limpia.has(m));
+      });
+      return { sin, total, con: total - sin.flat().length };
+    }
+
     // Cambia cuando cambia lo ingresado para ese mes en Horas por avión.
-    function rosFirma(mes) { const d = rosDemanda(mes); return JSON.stringify([d.info.map(x => [x.m, x.horas, x.total]), d.req.map(r => ROS_MATS.map(m => r[m]).join("")).join(), [...PILOTOS_DB].map(p => `${p.ini}:${rosRegimenPiloto(p.ini)}:${p.hab.join("/")}:${picHabDe(p).join("/")}`).sort(), ...d.dos.flatMap((x, i) => ROS_DOS_PIC.filter(m => x[m]).map(m => `${i}${m}${x[m]}`))]).split("").reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7); }
+    function rosFirma(mes) { const d = rosDemanda(mes), iv = PILOTOS_DB.flatMap(p => rosMarcas(p, "IV").map(m => [p.ini, m])), ins = PILOTOS_DB.flatMap(p => rosMarcas(p, "INST").filter(m => iv.some(x => x[1] === m)).map(m => [p.ini, m, "INST"])); return JSON.stringify([d.info.map(x => [x.m, x.horas, x.total]), d.req.map(r => ROS_MATS.map(m => r[m]).join("")).join(), [...PILOTOS_DB].map(p => `${p.ini}:${rosRegimenPiloto(p.ini)}:${p.hab.join("/")}:${picHabDe(p).join("/")}`).sort(), ...d.dos.flatMap((x, i) => ROS_DOS_PIC.filter(m => x[m]).map(m => `${i}${m}${x[m]}`)), ...[...iv, ...ins].map(x => x.join(":")).sort()]).split("").reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7); }
 
     // pic2: segundo PIC en los días con 2 PIC y 1 SIC. sin2: se pidió y no se encontró.
     function rosPuestos(r, i) { return !r.puestos[i] ? [] : r.puestos[i].split(";").map(x => { const [m, pic, sic, falta, dos = ""] = x.split("|"); return { m, pic, sic, falta, pic2: dos === "?" ? "" : dos, sin2: dos === "?" }; }); }
@@ -6345,7 +6486,14 @@
       const mal = (d, criterio, detalle, sale, varios) => malos.push({ d, criterio, detalle, sale: sale || "—", dias: varios || (d ? [d] : []) });
       const pil = Object.fromEntries(PILOTOS_DB.map(p => [p.ini, p])), nom = ini => esc(pil[ini] ? pil[ini].apellido : ini);
       const evalMs = getEvalTimestampMs(), hoy = Object.fromEntries(PILOTOS_DB.map(p => [p.ini, evaluatePilotQualifications(p, evalMs)]));
-      const H = {}, porDia = {}, com = {};
+      const H = {}, porDia = {}, com = {}, parte = rosPartTime(r);
+      // Quiénes de los que están libres pueden cubrir part-time ese día
+      const salidaPartTime = (i, m, pics, sics) => {
+        const lista = (e, max) => [["PIC", pics], ["SIC", sics]].map(([t, l]) => { const x = l.filter(ini => { const y = parte(ini, i); return y.e === e && (!max || y.max === max); }); return x.length ? `${t} ${x.map(ini => nom(ini) + (rosMarcas(pil[ini], "IV").includes(m) ? " (solo con IV)" : "")).join(", ")}` : ""; }).filter(Boolean).join("; ");
+        const si = lista("SI"), dep = [5, 4].map(max => [max, lista("DEPENDE", max)]).filter(x => x[1]);
+        if (si || dep.length) return [si ? `Part-time permitido: ${si}` : "", ...dep.map(([max, x]) => `Part-time, si antes vuelan ${max} días o menos: ${x}`)].filter(Boolean).join(". ");
+        return pics.length + sics.length ? `Los que están libres tienen el part-time bloqueado: ${[...pics, ...sics].map(nom).join(", ")}` : "Nadie que sirva está libre ese día";
+      };
       Object.keys(r.est).forEach(ini => { H[ini] = 0; porDia[ini] = new Array(n).fill(0); com[ini] = rosCompromisos(ini, dias); });
 
       // 1. Tripulaciones de cada día
@@ -6353,20 +6501,23 @@
         if (x.falta) {
           const libres = Object.keys(r.est).filter(ini => r.est[ini][i] === "L" && !com[ini].tipo[i] && pil[ini] && rosHabil(hoy[ini], pil[ini].hab, x.m));
           const pics = libres.filter(ini => rosHabil(hoy[ini], picHabDe(pil[ini]), x.m)), sics = x.falta === "P" ? [] : libres.filter(ini => !pics.includes(ini));
-          mal(d, `Tripulación de ${x.m}`, ROS_FALTA[x.falta][0].toUpperCase() + ROS_FALTA[x.falta].slice(1), pics.length + sics.length ? `Part time, están libres: ${[pics.length ? `PIC ${pics.map(nom).join(", ")}` : "", sics.length ? `SIC ${sics.map(nom).join(", ")}` : ""].filter(Boolean).join("; ")}` : "Nadie que sirva está libre ese día");
+          const sinIV = Object.keys(r.est).filter(ini => ["R", "E"].includes(r.est[ini][i]) && pil[ini] && rosMarcas(pil[ini], "IV").includes(x.m) && rosHabil(hoy[ini], x.falta === "P" ? picHabDe(pil[ini]) : pil[ini].hab, x.m));
+          mal(d, `Tripulación de ${x.m}`, ROS_FALTA[x.falta][0].toUpperCase() + ROS_FALTA[x.falta].slice(1) + (sinIV.length ? `. Disponible, pero en ${x.m} va solo con IV y falta el instructor: ${sinIV.map(nom).join(", ")}` : ""), salidaPartTime(i, x.m, pics, sics));
           return;
         }
         if (x.sin2) {
           const pics = Object.keys(r.est).filter(ini => r.est[ini][i] === "L" && !com[ini].tipo[i] && pil[ini] && rosHabil(hoy[ini], picHabDe(pil[ini]), x.m));
-          mal(d, `${x.m} con 2 PIC y 1 SIC`, "Falta el segundo PIC: queda con PIC y SIC", pics.length ? `Part time, están libres: PIC ${pics.map(nom).join(", ")}` : "Nadie que sirva está libre ese día");
+          mal(d, `${x.m} con 2 PIC y 1 SIC`, "Falta el segundo PIC: queda con PIC y SIC", salidaPartTime(i, x.m, pics, []));
         }
-        [x.pic, x.pic2, x.sic].filter(Boolean).forEach(ini => {
+        const trip = [x.pic, x.pic2, x.sic].filter(Boolean);
+        trip.forEach(ini => {
           const h = r.hTrip[x.m] || 0, c = com[ini] || (com[ini] = rosCompromisos(ini, dias));
           H[ini] = (H[ini] || 0) + h; (porDia[ini] || (porDia[ini] = new Array(n).fill(0)))[i] += h;
           if (!pil[ini]) mal(d, `Tripulación de ${x.m}`, `${esc(ini)} ya no está en Tripulaciones`, "Generar de nuevo");
           else if (c.tipo[i]) mal(d, `Tripulación de ${x.m}`, `${nom(ini)} tiene ${esc(c.nota[i])}`, "Generar de nuevo o cambiar el puesto");
           else if (r.aplicado && (esDiaLibre(dl, ini, d) || c.franco[i])) mal(d, `Tripulación de ${x.m}`, `${nom(ini)} quedó libre ese día en Días Libres`, "Generar de nuevo o cambiar el puesto");
           else if (!rosHabil(hoy[ini], ini !== x.sic ? picHabDe(pil[ini]) : pil[ini].hab, x.m)) mal(d, `Tripulación de ${x.m}`, `${nom(ini)} no figura vigente como ${ini !== x.sic ? "PIC" : "SIC"} de ${x.m}`, "Revisar Habilitaciones o generar de nuevo");
+          else if (rosMarcas(pil[ini], "IV").includes(x.m) && !trip.some(o => o !== ini && pil[o] && rosMarcas(pil[o], "INST").includes(x.m))) mal(d, `Solo con IV en ${x.m}`, `${nom(ini)} va sin un instructor en la tripulación`, "Generar de nuevo o cambiar el puesto");
         });
       }));
 
@@ -6380,7 +6531,7 @@
           for (let i = 0; i + 3 < n; i++) if ([...e.slice(i, i + 4)].every(x => x === "L") && [4, 5, 6].includes(diaSemanaISO(dias[i]))) ok = true;
           if (!ok) mal("", "4 libres seguidos con sábado y domingo", `${nom(ini)} no los tiene en el mes`, "Revisar sus días fijados a mano o sus permisos");
         }
-        dias.forEach((d, i) => { if (e[i] === "L" && com[ini].vuelo[i]) mal(d, "Libre sin vuelo", `${nom(ini)} está libre y tiene el POV ${esc(com[ini].vuelo[i])}`, "Cuenta como part time, o cambiar la tripulación"); });
+        dias.forEach((d, i) => { if (e[i] === "L" && com[ini].vuelo[i]) mal(d, "Libre sin vuelo", `${nom(ini)} está libre y tiene el POV ${esc(com[ini].vuelo[i])}. ${parte(ini, i).t}`, parte(ini, i).e === "NO" ? "Cambiar la tripulación" : "Cuenta como part-time, o cambiar la tripulación"); });
       });
 
       // 3. Horas
@@ -6410,9 +6561,16 @@
         en.forEach(m => { const e = Object.keys(r90).filter(h => materialMatchesFilter(h, m)); if (e.length && e.every(h => r90[h].status === "RED")) (rojos[m] || (rojos[m] = [])).push(ini); });
       });
       if (Object.keys(rojos).length) avisos.push(["Experiencia de 90 días", `Hoy no la tienen al día: ${Object.entries(rojos).map(([m, l]) => `${m} (${l.join(", ")})`).join("; ")}. El roster no la usa para asignar.`]);
-      const aparte = Object.keys(r.modos).filter(ini => ["LAB", "SIEMPRE"].includes(r.modos[ini])), conLibres = aparte.filter(ini => r.est[ini].includes("L"));
+      const porAvion = {};
+      rosRelevo(r).sin.forEach(l => l.forEach(m => { porAvion[m] = (porAvion[m] || 0) + 1; }));
+      if (Object.keys(porAvion).length) avisos.push(["Sin relevo", `Días en que todas las tripulaciones del avión repiten a alguien del día anterior: ${ROS_MATS.filter(m => porAvion[m]).map(m => `${m} ${porAvion[m]}`).join(", ")}. Si ese avión volvió tarde, no hay quien salga temprano en él. Están marcados en la tabla de medios de alerta.`]);
+      const llamables = Object.keys(r.modos).filter(ini => ROS_RESERVA.includes(r.modos[ini])), veces = llamables.map(ini => [ini, dias.flatMap((d, i) => rosPuestos(r, i).filter(x => [x.pic, x.pic2, x.sic].includes(ini)).map(x => `${rosDiaTexto(d)} en ${x.m}`))]);
+      if (llamables.length) avisos.push(["Pilotos de reserva", veces.map(([ini, l]) => `${nom(ini)}: ${l.length ? `hay que llamar ${l.length} ${l.length === 1 ? "día" : "días"} (${l.join(", ")})` : "no hace falta llamar"}`).join(". ") + "."]);
+      const marcados = k => Object.keys(r.modos).filter(ini => pil[ini] && rosMarcas(pil[ini], k).length).map(ini => `${nom(ini)} en ${rosMarcas(pil[ini], k).join(" y ")}`), soloIV = marcados("IV"), soloDia = marcados("DIA");
+      if (soloIV.length + soloDia.length) avisos.push(["Restricciones", [soloIV.length ? `Solo con IV: ${soloIV.join(", ")}.` : "", soloDia.length ? `Solo diurno: ${soloDia.join(", ")}. No cambia las asignaciones, porque el roster no tiene turno de noche.` : ""].filter(Boolean).join(" ")]);
+      const aparte = Object.keys(r.modos).filter(ini => r.modos[ini] !== "ROSTER"), conLibres = aparte.filter(ini => r.est[ini].includes("L"));
       if (aparte.length) avisos.push(["Régimen aparte", `A ${aparte.map(nom).join(", ")} el roster no les genera libres: su descanso se fija aparte.${conLibres.length ? ` Se respetaron los que ya tienen en Días Libres: ${conLibres.map(ini => `${nom(ini)} (${dias.filter((d, i) => r.est[ini][i] === "L").map(d => +d.slice(8)).join(", ")})`).join("; ")}.` : ""}`]);
-      if (r.firma !== rosFirma(r.mes)) avisos.push(["Datos cambiados", "Cambiaron las horas, las tripulaciones por día, los días con 2 PIC o los pilotos después de calcular este roster. Genéralo de nuevo."]);
+      if (r.firma !== rosFirma(r.mes)) avisos.push(["Datos cambiados", "Cambiaron las horas, las tripulaciones por día, los días con 2 PIC, los pilotos o sus restricciones después de calcular este roster. Genéralo de nuevo."]);
       if (r.reg === "12x2") avisos.push(["Ley 20.321", "El 12x2 llega a 12 días seguidos con 2 libres. El art. 152 ter H fija un máximo de 10 días de labores y 4 de descanso después de 6 a 10, y el 152 ter K pide 4 días libres seguidos al mes con sábado y domingo, salvo que el contrato pacte que el piloto elige su rol."]);
       if (![...ROS_FERIADOS].some(f => f.startsWith(r.mes.slice(0, 4)))) avisos.push(["Feriados", `El Dashboard no tiene los feriados de ${r.mes.slice(0, 4)}: quienes cubren solo días laborales aparecen también en feriados.`]);
       malos.sort((a, b) => (a.d || "9") < (b.d || "9") ? -1 : (a.d || "9") > (b.d || "9") ? 1 : 0);
@@ -6482,7 +6640,10 @@
       const dias = rosDias(r.mes), n = dias.length, hoy = msToLocalISODate(getEvalTimestampMs()), rev = rosRevisar(r);
       const pil = Object.fromEntries(PILOTOS_DB.map(p => [p.ini, p])), nom = ini => pil[ini] ? pil[ini].apellido : ini;
       const puestos = dias.map((d, i) => rosPuestos(r, i)), todos = puestos.flat(), sin = todos.filter(x => x.falta).length;
-      const inis = Object.keys(r.est), planta = Object.keys(r.libres), reserva = dias.map((d, i) => inis.filter(ini => r.est[ini][i] === "R"));
+      const inis = Object.keys(r.est), planta = Object.keys(r.libres), reserva = dias.map((d, i) => inis.filter(ini => r.est[ini][i] === "R")), espera = dias.map((d, i) => inis.filter(ini => r.est[ini][i] === "E"));
+      const relevo = rosRelevo(r), parte = rosPartTime(r);
+      const llamable = ini => ROS_RESERVA.includes(r.modos[ini]), llamados = inis.filter(llamable).map(ini => [ini, [...r.est[ini]].filter(x => x === "A").length]), marca = (ini, k, m) => !!pil[ini] && rosMarcas(pil[ini], k).includes(m);
+      const notas = (ini, x) => [llamable(ini) ? "de reserva" : "", marca(ini, "INST", x.m) && [x.pic, x.pic2, x.sic].some(o => marca(o, "IV", x.m)) ? "IV" : "", marca(ini, "DIA", x.m) ? "solo diurno" : ""].filter(Boolean).map(t => ` <span class="ros-nota">${t}</span>`).join("");
       const diasMal = new Set(rev.malos.flatMap(x => x.dias)), cuenta = planta.map(ini => r.libres[ini].length);
       const clase = m => `ros-${m.replace("-", "").toLowerCase()}`, inicial = ["D", "L", "M", "M", "J", "V", "S"];
       const cab = d => { const dw = diaSemanaISO(d); return `<th class="dl-day ${rosFinde(d) ? "we" : ""} ${d === hoy ? "today" : ""}">${inicial[dw]}<br>${+d.slice(8)}</th>`; };
@@ -6497,20 +6658,22 @@
         ${dato("Días que cumplen", `${n - diasMal.size} de ${n}`, rev.malos.length ? `${rev.malos.length} problema(s), al final` : "sin problemas", diasMal.size)}
         ${dato("Libres por piloto", `${Math.min(...cuenta)} a ${Math.max(...cuenta)}`, `${planta.length} pilotos en ${ROS_ESQUEMAS[r.reg].nombre}`)}
         ${dato("Reserva por día", `${Math.min(...reserva.map(x => x.length))} a ${Math.max(...reserva.map(x => x.length))}`, "pilotos disponibles sin puesto")}
+        ${dato("Aviones con relevo", `${relevo.con} de ${relevo.total}`, "pueden salir temprano aunque el día anterior volvieran tarde")}
+        ${llamados.length ? dato("Pilotos de reserva por llamar", `${llamados.reduce((s, x) => s + x[1], 0)} día(s)`, llamados.map(([ini, x]) => `${esc(nom(ini))} ${x}`).join(", ")) : ""}
         ${conHoras ? dato("Horas por piloto del roster", `${kpiCorto(Math.min(...hTot))} a ${kpiCorto(Math.max(...hTot))}`, "máximo 100 h al mes") : ""}</div>`;
 
       // Medios de alerta de cada día
       const columnas = ROS_MATS.flatMap(m => Array.from({ length: Math.max(...puestos.map(x => x.filter(y => y.m === m).length)) }, (_, k) => ({ m, k })));
       const varias = m => columnas.filter(c => c.m === m).length > 1;
       const alerta = `<div class="section-label"><span>MEDIOS DE ALERTA DE CADA DÍA Y SU TRIPULACIÓN</span></div>
-        <div class="table-scroll" style="margin-bottom:16px;"><table class="ros-alerta"><thead><tr><th>DÍA</th>${columnas.map(c => `<th>${c.m}${varias(c.m) ? ` (${c.k + 1})` : ""}</th>`).join("")}<th>MEDIOS</th><th>RESERVA</th></tr></thead><tbody>${dias.map((d, i) => {
+        <div class="table-scroll" style="margin-bottom:16px;"><table class="ros-alerta"><thead><tr><th>DÍA</th>${columnas.map(c => `<th>${c.m}${varias(c.m) ? ` (${c.k + 1})` : ""}</th>`).join("")}<th>MEDIOS</th><th title="Todas las tripulaciones de ese avión llevan a alguien que estuvo en él el día anterior: si volvió tarde, no hay quien salga temprano">SIN RELEVO</th><th>RESERVA</th></tr></thead><tbody>${dias.map((d, i) => {
           const hay = puestos[i].filter(x => !x.falta).length;
           return `<tr class="${rosFinde(d) ? "we" : ""} ${d === hoy ? "hoy" : ""}"><td><strong>${rosDiaTexto(d)}</strong>${ROS_FERIADOS.includes(d) ? `<br><span style="color:var(--text-muted);">feriado</span>` : ""}</td>${columnas.map(c => {
             const x = puestos[i].filter(y => y.m === c.m)[c.k];
             if (!x) return `<td class="ros-no">—</td>`;
             if (x.falta) return `<td><div class="ros-medio sin"><strong>SIN TRIPULACIÓN</strong><br>${ROS_FALTA[x.falta].replace(/ \(.*/, "")}</div></td>`;
-            return `<td><div class="ros-medio ${clase(c.m)}"><b>PIC</b> ${esc(nom(x.pic))}${x.pic2 ? `<br><b>PIC</b> ${esc(nom(x.pic2))}` : ""}${x.sic ? `<br><b>SIC</b> ${esc(nom(x.sic))}` : ""}${x.sin2 ? `<br><span style="color:var(--err-texto); font-weight:800;">Falta el 2.º PIC</span>` : ""}</div></td>`;
-          }).join("")}<td class="text-center"><strong style="color:var(${hay < puestos[i].length ? "--err" : "--ok"});">${hay} de ${puestos[i].length}</strong></td><td class="ros-reserva">${reserva[i].map(ini => esc(nom(ini))).join(", ") || "—"}</td></tr>`;
+            return `<td><div class="ros-medio ${clase(c.m)}"><b>PIC</b> ${esc(nom(x.pic))}${notas(x.pic, x)}${x.pic2 ? `<br><b>PIC</b> ${esc(nom(x.pic2))}${notas(x.pic2, x)}` : ""}${x.sic ? `<br><b>SIC</b> ${esc(nom(x.sic))}${notas(x.sic, x)}` : ""}${x.sin2 ? `<br><span style="color:var(--err-texto); font-weight:800;">Falta el 2.º PIC</span>` : ""}</div></td>`;
+          }).join("")}<td class="text-center"><strong style="color:var(${hay < puestos[i].length ? "--err" : "--ok"});">${hay} de ${puestos[i].length}</strong></td><td class="ros-relevo">${relevo.sin[i].map(m => `<span>${m}</span>`).join(", ") || "—"}</td><td class="ros-reserva">${reserva[i].map(ini => esc(nom(ini))).join(", ") || "—"}${espera[i].length ? `<br><span class="ros-nota">en espera</span> ${espera[i].map(ini => esc(nom(ini))).join(", ")}` : ""}</td></tr>`;
         }).join("")}</tbody></table></div>`;
 
       // Roster por piloto
@@ -6521,8 +6684,9 @@
           const e = r.est[ini], c = rosCompromisos(ini, dias), man = _objSeg(r.manual[ini]);
           const celdas = dias.map((d, i) => {
             const x = puestos[i].find(y => [y.pic, y.pic2, y.sic].includes(ini)), rol = x && x.sic === ini ? "SIC" : "PIC";
-            if (x) return `<td class="ros-c ${clase(x.m)} ${rosFinde(d) ? "we" : ""}" title="${x.m}, ${rol}${x.pic2 ? " (tripulación con 2 PIC y 1 SIC)" : ""}"><b>${x.m.replace("-", "")}</b>${rol}</td>`;
-            const [cl, tx, ti] = e[i] === "L" ? ["ros-l", "L", (man.L || []).includes(d) ? "Libre marcado a mano" : "Libre"] : e[i] === "B" ? ["ros-b", "B", c.nota[i] || "Permiso o licencia"] : e[i] === "S" ? ["ros-s", "S", c.nota[i] || "Curso, simulador o vuelo externo"] : e[i] === "R" ? ["ros-r", "R", "Reserva: disponible sin puesto"] : ["", "", "No cubre este día"];
+            if (x) return `<td class="ros-c ${clase(x.m)} ${rosFinde(d) ? "we" : ""}${llamable(ini) ? " ros-llamado" : ""}" title="${x.m}, ${rol}${x.pic2 ? " (tripulación con 2 PIC y 1 SIC)" : ""}${llamable(ini) ? ". De reserva: hay que llamar porque falta un piloto" : ""}"><b>${x.m.replace("-", "")}</b>${rol}</td>`;
+            const pt = e[i] === "L" ? parte(ini, i) : null;
+            const [cl, tx, ti] = pt ? ["ros-l", pt.e === "NO" ? "L" : `L<span>${pt.e === "SI" ? "PT" : "PT?"}</span>`, `${(man.L || []).includes(d) ? "Libre marcado a mano" : "Libre"}. ${pt.t}`] : e[i] === "B" ? ["ros-b", "B", c.nota[i] || "Permiso o licencia"] : e[i] === "S" ? ["ros-s", "S", c.nota[i] || "Curso, simulador o vuelo externo"] : e[i] === "R" ? ["ros-r", "R", "Reserva: disponible sin puesto"] : e[i] === "E" ? ["ros-r", "E", "En espera: es de reserva y ese día no falta nadie"] : ["", "", "No cubre este día"];
             return `<td class="ros-c ${cl} ${rosFinde(d) ? "we" : ""}" title="${esc(ti)}">${tx}</td>`;
           }).join("");
           const cont = x => [...e].filter(y => y === x).length;
@@ -6530,7 +6694,7 @@
         }).join("");
       }).join("");
       const roster = `<div class="section-label"><span>ROSTER POR PILOTO</span></div>
-        <div class="dl-legend"><span><i style="background:var(--libre-bg);"></i>L: libre</span><span><i style="background:var(--fondo-hundido);"></i>R: reserva, disponible sin puesto</span><span><i class="ros-b"></i>B: permiso o licencia registrado</span><span><i class="ros-s"></i>S: curso, simulador o vuelo externo</span></div>
+        <div class="dl-legend"><span><i style="background:var(--libre-bg);"></i>L: libre, con part-time bloqueado</span><span><i style="background:var(--libre-bg);"></i>L PT: libre que admite part-time</span><span><i style="background:var(--libre-bg);"></i>L PT?: lo admite si antes vuela poco</span><span><i style="background:var(--fondo-hundido);"></i>R: reserva, disponible sin puesto</span>${llamados.length ? `<span><i class="ros-llamado"></i>Piloto de reserva que hay que llamar</span><span><i style="background:var(--fondo-hundido);"></i>E: en espera, es de reserva y no falta nadie</span>` : ""}<span><i class="ros-b"></i>B: permiso o licencia registrado</span><span><i class="ros-s"></i>S: curso, simulador o vuelo externo</span></div>
         <div class="table-scroll" style="margin-bottom:16px;"><table class="dl-table ros-tabla"><thead><tr><th class="dl-pilot">PILOTO</th>${dias.map(cab).join("")}<th class="dl-sum" title="Días con puesto en una tripulación">ALERTA</th><th class="dl-sum" title="Días en reserva">RES.</th><th class="dl-sum">LIBRES</th><th class="dl-sum" title="Horas de bloque proyectadas: horas del avión repartidas entre sus tripulaciones-día">HORAS</th></tr></thead><tbody>${filas}</tbody></table></div>`;
 
       // Problemas, al final
@@ -6550,12 +6714,14 @@
       const ap = getRoster().meses[mes], n = rosDias(mes).length;
       const lista = Object.keys(ROS_ESQUEMAS).map(k => rosPropuestas[`${mes}|${k}`] || (ap && ap.reg === k ? ap : null)).filter(Boolean);
       if (lista.length < 2) return "";
+      const conLlamados = lista.some(r => Object.values(r.modos).some(x => ROS_RESERVA.includes(x)));
       const filas = lista.map(r => {
         const rev = rosRevisar(r), puestos = rosDias(mes).flatMap((d, i) => rosPuestos(r, i)), planta = Object.keys(r.libres), cuenta = (x, inis) => inis.reduce((s, ini) => s + [...r.est[ini]].filter(y => y === x).length, 0);
         const libres = planta.map(ini => r.libres[ini].length), sin = puestos.filter(x => x.falta).length, res = cuenta("R", planta);
-        return `<tr><td style="white-space:nowrap;"><strong>${ROS_ESQUEMAS[r.reg].nombre}</strong>${ap === r ? ` <span style="color:var(--text-muted);">(aplicado)</span>` : ""}</td><td><strong style="color:var(${sin ? "--err" : "--ok"});">${puestos.length - sin} de ${puestos.length}</strong></td><td>${n - new Set(rev.malos.flatMap(x => x.dias)).size} de ${n}</td><td>${cuenta("A", planta) + res}</td><td>${res}</td><td>${kpiNum(libres.reduce((a, b) => a + b, 0) / planta.length)} <span style="color:var(--text-muted);">(${Math.min(...libres)} a ${Math.max(...libres)})</span></td></tr>`;
+        const relevo = rosRelevo(r);
+        return `<tr><td style="white-space:nowrap;"><strong>${ROS_ESQUEMAS[r.reg].nombre}</strong>${ap === r ? ` <span style="color:var(--text-muted);">(aplicado)</span>` : ""}</td><td><strong style="color:var(${sin ? "--err" : "--ok"});">${puestos.length - sin} de ${puestos.length}</strong></td><td>${n - new Set(rev.malos.flatMap(x => x.dias)).size} de ${n}</td><td>${relevo.con} de ${relevo.total}</td>${conLlamados ? `<td>${cuenta("A", Object.keys(r.modos).filter(ini => ROS_RESERVA.includes(r.modos[ini])))}</td>` : ""}<td>${cuenta("A", planta) + res}</td><td>${res}</td><td>${kpiNum(libres.reduce((a, b) => a + b, 0) / planta.length)} <span style="color:var(--text-muted);">(${Math.min(...libres)} a ${Math.max(...libres)})</span></td></tr>`;
       }).join("");
-      return `<div class="section-label"><span>COMPARACIÓN DE ESQUEMAS EN ${esc(kpiMesTexto(mes).toUpperCase())}</span></div><div class="table-scroll" style="margin-bottom:16px;"><table><thead><tr><th>ESQUEMA</th><th>MEDIOS DE ALERTA CUBIERTOS</th><th>DÍAS QUE CUMPLEN</th><th title="Días en que los pilotos del roster están disponibles, con puesto o en reserva">DÍAS-PILOTO DISPONIBLES</th><th>EN RESERVA</th><th>LIBRES POR PILOTO</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+      return `<div class="section-label"><span>COMPARACIÓN DE ESQUEMAS EN ${esc(kpiMesTexto(mes).toUpperCase())}</span></div><div class="table-scroll" style="margin-bottom:16px;"><table><thead><tr><th>ESQUEMA</th><th>MEDIOS DE ALERTA CUBIERTOS</th><th>DÍAS QUE CUMPLEN</th><th title="Avión y día en que una tripulación no estuvo en ese avión el día anterior">AVIONES CON RELEVO</th>${conLlamados ? `<th title="Días en que hay que llamar a un piloto de reserva">DÍAS POR LLAMAR A RESERVA</th>` : ""}<th title="Días en que los pilotos del roster están disponibles, con puesto o en reserva">DÍAS-PILOTO DISPONIBLES</th><th>EN RESERVA</th><th>LIBRES POR PILOTO</th></tr></thead><tbody>${filas}</tbody></table></div>`;
     }
 
     /* --- Pestaña Horas por avión --- */
@@ -6581,17 +6747,19 @@
       const trip = ROS_MATS.map(m => { const d = _objSeg(s.dias[m]); return `<tr><td><strong>${m}</strong><br><span style="color:var(--text-muted); font-size:10.5px;">${flota(m).join(" · ")}</span></td><td style="white-space:nowrap;">${rosPilotos(m) === 1 ? "1 (PIC)" : "2 (PIC y SIC)"}</td>
         ${orden.map(w => `<td>${campo(rosTrip(m, w), `guardarRosterDato('dias', '${m}', this.value, ${w})`, `Tripulaciones ${m} ${DIAS_ES[w]}`, !(w in d), 52)}</td>`).join("")}
         <td>${campo(rosAviones(m), `guardarRosterDato('aviones', '${m}', this.value)`, `Aviones operativos ${m}`, !(m in s.aviones), 52)}</td><td>${campo(rosHdia(m), `guardarRosterDato('hdia', '${m}', this.value)`, `Horas por tripulación al día ${m}`, !(m in s.hdia), 52)}</td></tr>`; }).join("");
+      const marcas = { INST: "Instructor", IV: "Solo con IV", DIA: "Solo diurno" }, chica = (t, x) => `${t}<br><span class="ros-chica">${x}</span>`;
       const pilotos = [...PILOTOS_DB].sort((a, b) => a.displayName.localeCompare(b.displayName, "es")).map(p => `<tr><td><strong>${esc(p.displayName)}</strong> <span style="color:var(--text-muted);">(${esc(p.ini)})</span></td><td>${esc(getPilotRoleForMaterial(p, "TODOS"))}</td><td>${p.hab.map(h => `<span class="mat-tag">${esc(h)}</span>`).join(" ")}</td>
-        <td><select style="width:210px; padding:5px 8px;" aria-label="Régimen de ${esc(p.displayName)}" onchange="guardarRosterPiloto('${escJs(p.ini)}', this.value)">${Object.entries(ROS_REGIMENES).map(([v, t]) => `<option value="${v}" ${rosRegimenPiloto(p.ini) === v ? "selected" : ""}>${t}</option>`).join("")}</select></td></tr>`).join("");
+        <td><select style="width:225px; padding:5px 8px;" aria-label="Régimen de ${esc(p.displayName)}" onchange="guardarRosterPiloto('${escJs(p.ini)}', this.value)">${Object.entries(ROS_REGIMENES).map(([v, t]) => `<option value="${v}" ${rosRegimenPiloto(p.ini) === v ? "selected" : ""}>${t}</option>`).join("")}</select></td>
+        ${Object.entries(marcas).map(([k, t]) => { const van = rosMarcas(p, k); return `<td class="ros-marcas">${ROS_MATS.filter(m => isPilotRatedForMaterial(p, m)).map(m => `<label><input type="checkbox"${van.includes(m) ? " checked" : ""} aria-label="${t}: ${esc(p.displayName)}, ${m}" onchange="guardarRosterMarca('${escJs(p.ini)}', '${k}', '${m}', this.checked)" />${m}</label>`).join("")}</td>`; }).join("")}</tr>`).join("");
       const html = tabla(`1. HORAS A VOLAR POR AVIÓN EN ${anio}`, "Horas de bloque de cada mes, sumando todas las matrículas del tipo", ["AVIÓN", ...MESES_ES.map(x => x.slice(0, 3)), "AÑO"], horas)
         + tabla("2. TRIPULACIONES DE ALERTA DE CADA DÍA", "En gris cursiva, lo que ya conversamos; escribe encima para cambiarlo", ["AVIÓN", "PILOTOS", ...orden.map(w => DIAS_ES[w].slice(0, 3)), "AVIONES OPERATIVOS", "HORAS AL DÍA POR TRIPULACIÓN"], trip)
-        + tabla("3. RÉGIMEN DE CADA PILOTO", "Un piloto nuevo o una habilitación nueva se agregan en el botón Tripulaciones", ["PILOTO", "FUNCIÓN", "HABILITADO EN", "EN EL ROSTER"], pilotos);
+        + tabla("3. RÉGIMEN DE CADA PILOTO", "Un piloto nuevo o una habilitación nueva se agregan en el botón Tripulaciones", ["PILOTO", "FUNCIÓN", "HABILITADO EN", "EN EL ROSTER", chica("INSTRUCTOR EN", "Puede acompañar a quien va solo con IV"), chica("SOLO CON IV EN", "Va únicamente si otro de su tripulación es instructor en ese avión"), chica("SOLO DIURNO EN", "Queda indicado; hoy no cambia el roster, que no tiene turno de noche")], pilotos);
       // Si solo cambiaron valores, se ponen en los mismos campos: así no se pierde el foco al pasar de uno a otro.
-      const clave = html.replace(/ value="[^"]*"| selected|class="kpi-ingreso[^"]*"/g, "");
+      const clave = html.replace(/ value="[^"]*"| selected| checked|class="kpi-ingreso[^"]*"/g, "");
       if (clave !== rosHorasClave) { caja.innerHTML = html; rosHorasClave = clave; } else {
         const nuevo = document.createElement("div"), campos = caja.querySelectorAll("input, select");
         nuevo.innerHTML = html;
-        nuevo.querySelectorAll("input, select").forEach((x, i) => { if (campos[i] !== document.activeElement) { campos[i].value = x.value; campos[i].className = x.className; } });
+        nuevo.querySelectorAll("input, select").forEach((x, i) => { if (campos[i] !== document.activeElement) { campos[i].value = x.value; campos[i].checked = x.checked; campos[i].className = x.className; } });
       }
       totales();
     }
@@ -6616,6 +6784,14 @@
       return guardarRoster(s);
     }
     function guardarRosterPiloto(ini, val) { const s = getRoster(); s.pilotos[ini] = val; return guardarRoster(s); }
+    // k: INST, IV o DIA. En un mismo avión no se puede ser instructor y a la vez ir solo con IV: marcar uno quita el otro.
+    function guardarRosterMarca(ini, k, m, si) {
+      const s = getRoster(), p = PILOTOS_DB.find(x => x.ini === ini), v = { ..._objSeg(s.marcas[ini]) }, poner = (q, x) => { v[q] = [...rosMarcas(p, q).filter(y => y !== m), ...(x ? [m] : [])]; };
+      poner(k, si);
+      if (si && k !== "DIA") poner(k === "IV" ? "INST" : "IV", false);
+      s.marcas[ini] = v;
+      return guardarRoster(s);
+    }
 
     /* =========================================================================
        15. INICIALIZACIÓN
