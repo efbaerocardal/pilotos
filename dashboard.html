@@ -1103,6 +1103,7 @@
           <button class="btn btn-sm btn-blue" id="rosBtnGenerar" onclick="rosGenerar()">⚙️ Generar roster</button>
           <button class="btn btn-sm" id="rosBtnAplicar" onclick="rosAplicar()" style="display:none;">✅ Aplicar a Días Libres</button>
           <button class="btn btn-sm" id="rosBtnQuitar" onclick="rosQuitar()" style="display:none;">↩️ Quitar del mes</button>
+          <button class="btn btn-sm" id="rosBtnEnviar" onclick="abrirEnvioRol()" style="display:none;">✉️ Enviar rol</button>
           <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin:0; text-transform:none;"><input type="checkbox" id="rosSeguir" style="width:auto; margin:0;" checked onchange="rosSeguir = this.checked" /><span id="rosSeguirTexto">Contar los días que traen trabajados del mes anterior</span></label>
         </div>
         <div id="rosContenido"></div>
@@ -1377,6 +1378,26 @@
     </div>
   </div>
 
+  <!-- MODAL: ENVIAR ROL -->
+  <div class="modal-backdrop" id="modalRol">
+    <div class="modal-card" style="max-width:860px;">
+      <div class="modal-head">
+        <h3 id="rolTitulo">✉️ Enviar rol</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalRol')">✕</button>
+      </div>
+      <p style="font-size:11.5px; color:var(--text-muted); margin-top:0;">
+        Cada piloto recibe solo su rol, en PDF. Los correos salen de tu cuenta de Google y las direcciones se guardan en Drive, en _OPS_CONFIG/roster.json, para todos los puestos. También puedes descargar los PDF y enviarlos a mano.
+      </p>
+      <div id="rolContenido"></div>
+      <div class="modal-pie" style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <span id="rolAviso" role="status" style="flex:1; min-width:200px; font-size:12px; font-weight:700;"></span>
+        <button class="btn" onclick="closeModal('modalRol')">Cerrar</button>
+        <button class="btn btn-rol" onclick="rolDescargar()">⬇️ Descargar los marcados</button>
+        <button class="btn btn-blue btn-rol" onclick="rolEnviar()">✉️ Enviar los marcados</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: MATRIZ GLOBAL HABILITACIONES FLOTA -->
   <div class="modal-backdrop" id="modalQualMatrix">
     <div class="modal-card">
@@ -1574,7 +1595,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.27";   // 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.28";   // 2.28: el roster aplicado se envía por correo a cada piloto y completo a los destinatarios guardados, o se descarga en PDF · 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -5881,7 +5902,7 @@
        _OPS_CONFIG/roster.json, que solo usa este dashboard:
          { horas: { AVION: { "AAAA-MM": h } }, dias: { AVION: { 0..6: tripulaciones } }, aviones: { AVION: n },
            hdia: { AVION: h }, dospic: { AVION: { "AAAA-MM-DD": tripulaciones con 2 PIC y 1 SIC } }, pilotos: { INI: régimen },
-           marcas: { INI: { INST: [aviones en que es instructor], IV: [aviones en que va solo con IV], DIA: [aviones en que es solo diurno] } }, meses: { "AAAA-MM": roster aplicado } }
+           marcas: { INI: { INST: [aviones en que es instructor], IV: [aviones en que va solo con IV], DIA: [aviones en que es solo diurno] } }, meses: { "AAAA-MM": roster aplicado }, correos y envios: ver 14E }
        No entra en computePilotStatus ni en validarAsignacion.
        ========================================================================= */
     const ROSTER_KEY = "aerocardal_ops_v1_roster";
@@ -6597,6 +6618,7 @@
       if (!rosOcupado) gen.textContent = "⚙️ Generar roster";
       document.getElementById("rosBtnAplicar").style.display = prop && !rosOcupado ? "" : "none";
       document.getElementById("rosBtnQuitar").style.display = ap && !rosOcupado ? "" : "none";
+      document.getElementById("rosBtnEnviar").style.display = ap && !rosOcupado ? "" : "none";
 
       const html = r ? rosHtml(r, !!prop, ap) : `<div class="ros-vacio">${rosDemandaHtml(mes, null)}${rosDosPicHtml(mes, null)}<p>${ap ? `Este mes tiene aplicado un roster <strong>${ROS_ESQUEMAS[ap.reg].nombre}</strong>. Elige ${ROS_ESQUEMAS[ap.reg].nombre} para verlo, o genera uno ${ROS_ESQUEMAS[rosRegimen].nombre} para comparar.` : `Todavía no hay un roster ${ROS_ESQUEMAS[rosRegimen].nombre} para ${kpiMesTexto(mes)}. Presiona «Generar roster»: verás una propuesta y nada cambia en Días Libres hasta que la apliques.`}</p></div>`;
       if (html !== rosPintado) {
@@ -6791,6 +6813,207 @@
       if (si && k !== "DIA") poner(k === "IV" ? "INST" : "IV", false);
       s.marcas[ini] = v;
       return guardarRoster(s);
+    }
+
+    /* =========================================================================
+       14E. ENVÍO DEL ROL POR CORREO O EN PDF (2.28)
+       Usa el roster aplicado del mes. Cada piloto recibe solo su rol; los destinatarios del rol completo, el de todos.
+       Los correos y la fecha del último envío se guardan en _OPS_CONFIG/roster.json, que solo usa este dashboard:
+         correos: { INI: "correo", "*": "correo, correo" (rol completo) }, envios: { "AAAA-MM": { INI o "*": ms } }
+       El correo sale de la cuenta de Google de quien presiona el botón, con el mismo permiso que ya usa el EFB.
+       ========================================================================= */
+    // Generador de PDF: se carga solo al usarlo. Si el primer servidor no responde, prueba el segundo; el navegador comprueba que el archivo sea el mismo.
+    const ROL_JSPDF_URL = ["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"];
+    const ROL_JSPDF = { integrity: "sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==", crossOrigin: "anonymous" };
+    const ROL_PERMISO = "https://www.googleapis.com/auth/gmail.send", ROL_TOKEN_KEY = "aerocardal_ops_correo_token";
+    const ROL_COLOR = { "G-150": [205, 224, 253], "PC-24": [229, 213, 249], "PC-12": [253, 221, 192], "L-410": [199, 235, 232], "A109": [251, 211, 231], "D-228": [248, 234, 176], L: [209, 250, 223], R: [242, 244, 247], E: [242, 244, 247], B: [253, 162, 155], S: [178, 204, 255] };
+    let rolOcupado = false;
+
+    const rolRoster = () => getRoster().meses[rosMes()] || null;
+    const rolPiloto = ini => PILOTOS_DB.find(p => p.ini === ini) || { ini, apellido: ini, nombrePila: "", displayName: ini, hab: [] };
+    const rolCorreos = t => String(t || "").split(/[\s,;]+/).filter(Boolean);
+    const rolCorreoOk = c => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]+$/.test(c);
+    const rolArchivo = (r, id) => `Rol_${r.mes}_${(id === "*" ? "completo" : rolPiloto(id).displayName).normalize("NFD").replace(/[^\w ]/g, "").trim().replace(/ +/g, "_")}.pdf`;
+
+    function abrirEnvioRol() {
+      const r = rolRoster();
+      if (!r) return;
+      const s = getRoster(), correos = _objSeg(s.correos), envios = _objSeg(_objSeg(s.envios)[r.mes]);
+      const inis = Object.keys(r.est).filter(ini => PILOTOS_DB.some(p => p.ini === ini)).sort((a, b) => rolPiloto(a).displayName.localeCompare(rolPiloto(b).displayName, "es"));
+      const fila = (id, nombre) => { const c = correos[id] || "", ya = envios[id], vigente = ya && ya >= r.aplicado; return `<tr data-id="${esc(id)}"><td><input type="checkbox" style="width:auto; margin:0;" aria-label="Elegir ${esc(nombre)}"${c && !vigente ? " checked" : ""} /></td><td><strong>${esc(nombre)}</strong></td>
+        <td><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" class="rol-correo" style="width:100%; min-width:210px; padding:6px 8px;" aria-label="${id === "*" ? "Correos del rol completo" : `Correo de ${esc(nombre)}`}" placeholder="${id === "*" ? "uno o varios, separados por coma" : "correo"}" value="${esc(c)}" onchange="guardarCorreoRol(this)" /></td>
+        <td class="rol-estado" style="font-size:11.5px;">${!ya ? "Sin enviar" : `Enviado ${formatCltDateTime(ya)}${vigente ? "" : ", antes del último cambio"}`}</td><td><button class="btn btn-sm" onclick="rolDescargar(['${escJs(id)}'])">⬇️ PDF</button></td></tr>`; };
+      document.getElementById("rolTitulo").textContent = `✉️ Enviar rol de ${kpiMesTexto(r.mes)} (${ROS_ESQUEMAS[r.reg].nombre})`;
+      document.getElementById("rolContenido").innerHTML = `<div class="table-scroll"><table><thead><tr><th><input type="checkbox" style="width:auto; margin:0;" aria-label="Elegir todos" onchange="document.querySelectorAll('#rolContenido tr[data-id] input[type=checkbox]').forEach(x => { x.checked = this.checked; })" /></th><th>ROL DE</th><th>CORREO</th><th>ÚLTIMO ENVÍO</th><th></th></tr></thead><tbody>${fila("*", "Rol completo")}${inis.map(ini => fila(ini, rolPiloto(ini).displayName)).join("")}</tbody></table></div>`;
+      openModal("modalRol");
+    }
+
+    function guardarCorreoRol(campo) {
+      const f = campo.closest("tr"), id = f.dataset.id, l = rolCorreos(campo.value), malo = l.find(c => !rolCorreoOk(c)) || (id !== "*" && l[1]);
+      campo.style.borderColor = malo ? "var(--err)" : "";
+      if (malo) { rolAviso(`No se guardó: revisa «${malo}».`, true); return; }
+      const s = getRoster();
+      s.correos = _objSeg(s.correos);
+      if (l.length) s.correos[id] = l.join(", "); else delete s.correos[id];
+      f.querySelector("input[type=checkbox]").checked = l.length > 0;
+      return guardarRoster(s);
+    }
+
+    /* --- PDF --- */
+    function rolCargarPdf(k = 0) {
+      if (window.jspdf) return Promise.resolve();
+      return new Promise((listo, falla) => {
+        const s = Object.assign(document.createElement("script"), ROL_JSPDF, { src: ROL_JSPDF_URL[k], onload: listo, onerror: () => { s.remove(); if (k + 1 < ROL_JSPDF_URL.length) listo(rolCargarPdf(k + 1)); else falla(new Error("no se pudo cargar el generador de PDF; revisa la conexión")); } });
+        document.head.appendChild(s);
+      });
+    }
+
+    // Tabla: cols [[título, ancho]], filas [[celda]], celda = texto o { t: texto o líneas, f: fondo, b: negrita, i: a la izquierda }. Repite el encabezado en cada hoja.
+    function rolTabla(doc, x0, y, cols, filas, alto, letra) {
+      const H = doc.internal.pageSize.getHeight() - 10, linea = letra * 0.3528 * 1.12;
+      const fila = (celdas, h, cabeza) => {
+        let x = x0;
+        celdas.forEach((c, k) => {
+          const w = cols[k][1], o = c && typeof c === "object" && !Array.isArray(c) ? c : { t: c }, l = [].concat(o.t || "");
+          doc.setFillColor(...(cabeza ? [16, 42, 86] : o.f || [255, 255, 255])).setDrawColor(200, 206, 216).setLineWidth(0.1).rect(x, y, w, h, "FD");
+          doc.setFont("helvetica", cabeza || o.b ? "bold" : "normal").setFontSize(letra).setTextColor(cabeza ? 255 : 25);
+          l.forEach((t, j) => { t = String(t); while (t.length > 1 && doc.getTextWidth(t) > w - 1) t = t.slice(0, -1); doc.text(t, o.i ? x + 1.2 : x + w / 2, y + h / 2 + (j - (l.length - 1) / 2) * linea, { align: o.i ? "left" : "center", baseline: "middle" }); });
+          x += w;
+        });
+        y += h;
+      };
+      const cabeza = () => fila(cols.map(c => c[0]), Math.max(6, linea * Math.max(...cols.map(c => [].concat(c[0]).length)) + 1.5), true);
+      cabeza();
+      filas.forEach(f => { const h = Math.max(alto, linea * Math.max(...f.map(c => [].concat((c && c.t) || c || "").length)) + 0.8); if (y + h > H) { doc.addPage(); y = 10; cabeza(); } fila(f, h); });
+      return y;
+    }
+
+    function rolPdf(r, id) {
+      const todo = id === "*", doc = new window.jspdf.jsPDF({ orientation: todo ? "landscape" : "portrait", unit: "mm", format: "letter", compress: true });
+      const dias = rosDias(r.mes), nom = ini => rolPiloto(ini).apellido, puesto = (ini, i) => rosPuestos(r, i).find(x => [x.pic, x.pic2, x.sic].includes(ini)), cont = (ini, k) => [...r.est[ini]].filter(x => x === k).length, W = doc.internal.pageSize.getWidth();
+      const titulo = (t, sub) => {
+        doc.addImage(LOGO_AEROCARDAL, "PNG", 10, 8, 34, 11.9);
+        doc.setTextColor(16, 42, 86).setFont("helvetica", "bold").setFontSize(14).text(t, W - 10, 13, { align: "right" });
+        doc.setTextColor(60).setFont("helvetica", "normal").setFontSize(9).text(sub, W - 10, 18.5, { align: "right" });
+      };
+      const pie = `Esquema ${ROS_ESQUEMAS[r.reg].nombre}. Roster aplicado el ${formatCltDateTime(r.aplicado)}.`, mes = kpiMesTexto(r.mes).toUpperCase();
+      if (!todo) {
+        const p = rolPiloto(id), c = rosCompromisos(id, dias);
+        titulo(`ROL DE ${mes}`, `${p.displayName} (${id})`);
+        doc.text(`${pie} Alerta: ${cont(id, "A")} días. Reserva: ${cont(id, "R")}. Libres: ${cont(id, "L")}.`, 14, 27);
+        rolTabla(doc, 14, 30, [["DÍA", 28], ["TURNO", 42], ["PUESTO", 20], ["CON", 60], ["NOTA", 38]], dias.map((d, i) => {
+          const x = puesto(id, i), e = r.est[id][i], we = rosFinde(d) ? [246, 247, 249] : null, fer = ROS_FERIADOS.includes(d) ? "Feriado" : "", D = { t: rosDiaTexto(d), b: true, f: we };
+          if (x) return [D, { t: `Alerta ${x.m}`, b: true, f: ROL_COLOR[x.m] }, { t: x.sic === id ? "SIC" : "PIC", b: true, f: we }, { t: [[x.pic, "PIC"], [x.pic2, "PIC"], [x.sic, "SIC"]].filter(([o]) => o && o !== id).map(([o, q]) => `${nom(o)} (${q})`).join(", "), f: we, i: true },
+            { t: [ROS_RESERVA.includes(r.modos[id]) ? "De reserva" : "", rosMarcas(p, "IV").includes(x.m) ? "Con IV" : "", rosMarcas(p, "DIA").includes(x.m) ? "Solo diurno" : "", fer].filter(Boolean).join(". "), f: we, i: true }];
+          return [D, { t: { L: "Libre", R: "Reserva", E: "En espera", B: "Permiso o licencia", S: "Curso, sim. o v. externo" }[e] || "", b: e === "L", f: ROL_COLOR[e] || we }, { t: "", f: we }, { t: "", f: we }, { t: ["B", "S"].includes(e) && c.nota[i] ? c.nota[i] : e === "E" ? "Te pueden llamar" : fer, f: we, i: true }];
+        }), 6.9, 8.5);
+        return doc;
+      }
+      const inicial = ["D", "L", "M", "M", "J", "V", "S"], inis = Object.keys(r.est).sort((a, b) => rolPiloto(a).displayName.localeCompare(rolPiloto(b).displayName, "es"));
+      titulo(`ROL DE ${mes}`, "Todos los pilotos");
+      doc.text(pie, 10, 25);
+      const y = rolTabla(doc, 10, 28, [["PILOTO", 259.4 - 25 - dias.length * 6.3], ...dias.map(d => [[inicial[diaSemanaISO(d)], String(+d.slice(8))], 6.3]), ["ALERTA", 9], ["RES.", 7], ["LIBRES", 9]], inis.map(ini => [{ t: `${rolPiloto(ini).displayName} (${ini})`, b: true, i: true }, ...dias.map((d, i) => {
+        const x = puesto(ini, i), e = r.est[ini][i];
+        return x ? { t: [x.m.replace("-", ""), x.sic === ini ? "SIC" : "PIC"], b: true, f: ROL_COLOR[x.m] } : { t: "LRBSE".includes(e) ? e : "", b: e === "L", f: ROL_COLOR[e] || (rosFinde(d) ? [246, 247, 249] : null) };
+      }), String(cont(ini, "A")), String(cont(ini, "R")), { t: String(cont(ini, "L")), b: true }]), 6.3, 5.4);
+      doc.setTextColor(60).setFont("helvetica", "normal").setFontSize(7.5).text("L: libre. R: reserva, disponible sin puesto. E: en espera, es de reserva y ese día no falta nadie. B: permiso o licencia. S: curso, simulador o vuelo externo.", 10, y + 5);
+      doc.addPage();
+      titulo(`MEDIOS DE ALERTA DE ${mes}`, "Tripulación de cada día");
+      const puestos = dias.map((d, i) => rosPuestos(r, i)), cols = ROS_MATS.flatMap(m => Array.from({ length: Math.max(...puestos.map(x => x.filter(y => y.m === m).length)) }, (_, k) => [m, k])), varios = m => cols.filter(c => c[0] === m).length > 1;
+      rolTabla(doc, 10, 22, [["DÍA", 19.4], ...cols.map(([m, k]) => [`${m}${varios(m) ? ` (${k + 1})` : ""}`, 240 / cols.length])], dias.map((d, i) => [{ t: rosDiaTexto(d), b: true, f: rosFinde(d) ? [246, 247, 249] : null }, ...cols.map(([m, k]) => {
+        const x = puestos[i].filter(z => z.m === m)[k];
+        return !x ? "" : x.falta ? { t: ["SIN TRIPULACIÓN", ROS_FALTA[x.falta].replace(/ \(.*/, "")], f: [254, 228, 226], b: true } : { t: [[x.pic, "PIC"], [x.pic2, "PIC"], [x.sic, "SIC"]].filter(([o]) => o).map(([o, q]) => `${q} ${nom(o)}`), f: ROL_COLOR[m] };
+      })]), 5.4, 5.9);
+      return doc;
+    }
+
+    /* --- Envío y descarga --- */
+    // Marca los botones mientras trabaja, para que un segundo clic no envíe dos veces.
+    async function rolTrabajar(tarea) {
+      if (rolOcupado) return;
+      const botones = document.querySelectorAll("#modalRol .modal-pie .btn-rol");
+      rolOcupado = true;
+      botones.forEach(b => { b.disabled = true; });
+      document.getElementById("rolAviso").textContent = "";
+      try { await tarea(); } catch (e) { rolAviso(`${e.message[0].toUpperCase()}${e.message.slice(1)}.`, true); console.warn("Rol", e); }
+      finally { rolOcupado = false; botones.forEach(b => { b.disabled = false; }); }
+    }
+    // Queda escrito en la ventana, y como aviso por si ya la cerraron.
+    function rolAviso(texto, malo) {
+      const e = document.getElementById("rolAviso");
+      e.textContent = texto; e.style.color = malo ? "var(--err)" : "var(--ok)";
+      mostrarToast(texto, malo ? "error" : "ok");
+    }
+    const rolElegidos = () => [...document.querySelectorAll("#rolContenido tr[data-id]")].filter(f => f.querySelector("input[type=checkbox]").checked).map(f => ({ id: f.dataset.id, nombre: f.dataset.id === "*" ? "Rol completo" : rolPiloto(f.dataset.id).displayName, para: rolCorreos(f.querySelector(".rol-correo").value), estado: f.querySelector(".rol-estado"), tick: f.querySelector("input[type=checkbox]") }));
+
+    function rolDescargar(ids) {
+      return rolTrabajar(async () => {
+        const r = rolRoster(), l = ids || rolElegidos().map(x => x.id);
+        if (!l.length) throw new Error("marca al menos un rol para descargar");
+        await rolCargarPdf();
+        for (const id of l) { rolPdf(r, id).save(rolArchivo(r, id)); if (l.length > 1) await new Promise(x => setTimeout(x, 400)); }
+      });
+    }
+
+    // Pide el permiso de enviar correos. Se llama directo desde el clic para que el navegador no bloquee la ventana de Google.
+    function rolToken() {
+      const t = rolTokenGuardado();
+      if (t && Date.now() < t.hasta) return Promise.resolve(t.token);
+      return new Promise((listo, falla) => {
+        if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) { falla(new Error("la librería de Google no está disponible; revisa la conexión")); return; }
+        google.accounts.oauth2.initTokenClient({
+          client_id: getEffectiveClientId(), scope: `https://www.googleapis.com/auth/drive ${ROL_PERMISO}`,
+          callback: resp => {
+            if (resp.error || !google.accounts.oauth2.hasGrantedAllScopes(resp, ROL_PERMISO)) { falla(new Error("no se envió nada: Google no recibió el permiso para enviar correos. Puedes descargar los PDF y enviarlos a mano")); return; }
+            sessionStorage.setItem(ROL_TOKEN_KEY, JSON.stringify({ token: resp.access_token, hasta: Date.now() + ((parseInt(resp.expires_in, 10) || 3500) - 60) * 1000 }));
+            listo(resp.access_token);
+          },
+          error_callback: e => falla(new Error(e.type === "popup_closed" ? "no se envió nada: se cerró la ventana de Google" : "no se envió nada: el navegador bloqueó la ventana de Google"))
+        }).requestAccessToken({ prompt: "" });
+      });
+    }
+    function rolTokenGuardado() { try { return JSON.parse(sessionStorage.getItem(ROL_TOKEN_KEY)); } catch { return null; } }
+
+    function rolTexto(r, id) {
+      const [a, m] = r.mes.split("-"), mes = `${MESES_ES[m - 1].toLowerCase()} de ${a}`, antes = _objSeg(_objSeg(getRoster().envios)[r.mes])[id], reemplaza = antes ? `\n\nReemplaza al que se envió el ${formatCltDateTime(antes)}.` : "";
+      if (id === "*") return [`Rol completo de ${mes}`, `Adjunto va el rol completo de ${mes}: el turno de cada piloto y los medios de alerta de cada día con su tripulación.${reemplaza}\n\nAerocardal`];
+      const libres = rosDias(r.mes).filter((d, i) => r.est[id][i] === "L").map(d => +d.slice(8)), tramos = [];
+      libres.forEach(d => { const u = tramos[tramos.length - 1]; if (u && u[1] === d - 1) u[1] = d; else tramos.push([d, d]); });
+      return [`Rol de ${mes}: ${rolPiloto(id).displayName}`, `Hola ${rolPiloto(id).nombrePila || rolPiloto(id).apellido}:\n\nAdjunto va tu rol de ${mes}.${tramos.length ? `\n\nTus libres: ${tramos.map(([x, y]) => x === y ? x : `${x} al ${y}`).join(", ")}.` : ""}${reemplaza}\n\nAerocardal`];
+    }
+
+    async function rolMandar(token, r, { id, para }) {
+      const [asunto, texto] = rolTexto(r, id), archivo = rolArchivo(r, id), sep = `rol_${Date.now().toString(36)}`;
+      const b64 = t => btoa(unescape(encodeURIComponent(t))), lineas = t => t.replace(/.{76}/g, "$&\r\n");
+      const mime = [`To: ${para.join(", ")}`, `Subject: =?utf-8?B?${b64(asunto)}?=`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${sep}"`, "",
+        `--${sep}`, "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", lineas(b64(texto)),
+        `--${sep}`, `Content-Type: application/pdf; name="${archivo}"`, "Content-Transfer-Encoding: base64", `Content-Disposition: attachment; filename="${archivo}"`, "", lineas(rolPdf(r, id).output("datauristring").split(",").pop()), `--${sep}--`, ""].join("\r\n");
+      const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ raw: btoa(mime).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") }) });
+      if (res.ok) return;
+      const j = await res.json().catch(() => null), e = new Error((j && j.error && j.error.message) || `HTTP ${res.status}`);
+      e.cortar = [401, 403, 429].includes(res.status);
+      throw e;
+    }
+
+    function rolEnviar() {
+      return rolTrabajar(async () => {
+        const r = rolRoster(), lista = rolElegidos(), sin = lista.filter(x => !x.para.length || x.para.some(c => !rolCorreoOk(c)));
+        if (!lista.length) throw new Error("marca al menos un rol para enviar");
+        if (sin.length) throw new Error(`falta el correo o no es válido: ${sin.map(x => x.nombre).join("; ")}`);
+        const token = await rolToken();
+        const yo = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", { headers: { Authorization: `Bearer ${token}` } }).then(x => x.json()).then(x => x.user.emailAddress).catch(() => "tu cuenta de Google");
+        if (!confirm(`Se enviarán ${lista.length} correo(s) con el rol de ${kpiMesTexto(r.mes)} desde ${yo}:\n\n${lista.map(x => `• ${x.nombre}: ${x.para.join(", ")}`).join("\n")}\n\n¿Enviar?`)) return;
+        await rolCargarPdf();
+        const hechos = {}, malos = [];
+        for (const x of lista) {
+          x.estado.textContent = "Enviando…";
+          try { await rolMandar(token, r, x); hechos[x.id] = Date.now(); x.estado.textContent = `Enviado ${formatCltDateTime(hechos[x.id])}`; x.tick.checked = false; }
+          catch (e) { malos.push(x.nombre); x.estado.textContent = `No se envió: ${e.message}`; if (e.cortar) { sessionStorage.removeItem(ROL_TOKEN_KEY); break; } }
+        }
+        const n = Object.keys(hechos).length;
+        if (n) { const s = getRoster(); s.envios = _objSeg(s.envios); s.envios[r.mes] = { ..._objSeg(s.envios[r.mes]), ...hechos }; guardarRoster(s); }
+        rolAviso(malos.length ? `Se enviaron ${n} de ${lista.length}. No salió: ${malos.join("; ")}. Los que faltan siguen marcados.` : `Se enviaron ${n} correo(s).`, malos.length > 0);
+      });
     }
 
     /* =========================================================================
