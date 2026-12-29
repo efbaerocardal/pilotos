@@ -641,7 +641,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.58 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.60 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1252,7 +1252,7 @@ let reapertura = null;
 const CAMBIOS_GLOBALES = [['m_fecha_gen', 'Fecha inicial vuelo'], ['m_pov', 'P.O.V. N°'], ['m_matricula', 'Matrícula'], ['m_material', 'Material'], ['m_pic_ini', 'Capitán'], ['m_sic_ini', 'FO'], ['m_sic2_ini', 'Trip. reforzada'], ['duty_start', 'Inicio Duty Period (DÍA 1)'], ['duty_end', 'Término Duty Period (DÍA 1)']];
 const CAMBIOS_TRAMO = [['fecha', 'Fecha'], ['duty_start', 'Inicio Duty Period del día'], ['desde', 'Desde'], ['dest', 'Destino'], ['pf', 'PF'], ['pm', 'PM'], ['time_out', 'BLOCK OUT'], ['time_off', 'AIR OFF'], ['time_on', 'AIR ON'], ['time_in', 'BLOCK IN'], ['block_diff', 'BLOCK TIME'], ['air_diff', 'AIR TIME'], ['horo_bot', 'Horómetro inicial'], ['horo_top', 'Horómetro final'], ['pax', 'Pasajeros'], ['fuel_on', 'Combustible ON'], ['fuel_off', 'Combustible OFF'], ['fuel_diff', 'Combustible usado'], ['fuel_refuel', 'Refuel'], ['folio', 'Folio BIT'], ['dn', 'Aterrizaje'], ['pnp', 'APP'], ['rv', 'Reglas de vuelo'], ['vfr', 'Tiempo VFR'],
     ...['fl', 'mach', 'isa', 'oat', 'gspd', 'ff', 'n1', 'n2', 'oilt', 'oilp', 'itt', 'obs'].flatMap(f => ['ff', 'n1', 'n2', 'oilt', 'oilp', 'itt'].includes(f) ? [[f, `${f.toUpperCase()} L`], [`${f}_r`, `${f.toUpperCase()} R`]] : [[f, f.toUpperCase()]]), ['winds', 'Notas']];
-const CAMBIOS_SEGURIDAD = [['sin_obs', 'Sin obs'], ['origen', 'Origen'], ['destino', 'Destino'], ['est', 'Estacionamiento'], ['hinicio', 'Inicio (Out)'], ['htermino', 'Término (In)'], ['alerta', 'Alerta']];
+const CAMBIOS_SEGURIDAD = [['sin_obs', 'Sin obs'], ['origen', 'Origen'], ['destino', 'Destino'], ['est', 'Estacionamiento'], ['hinicio', 'Inicio inspección'], ['htermino', 'Término inspección'], ['alerta', 'Alerta']];
 
 // Datos del vuelo en pantalla, para comparar el cierre anterior con el nuevo.
 function fotoVuelo() {
@@ -1749,8 +1749,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.58'
-                : '<span class="version-dot"></span>v2.58 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.60'
+                : '<span class="version-dot"></span>v2.60 · TEST DICIEMBRE';
         }
     }
 
@@ -2424,6 +2424,8 @@ function initAutoAdvance() {
             focusNextField(target);
         } else if (/^m_t\d+_(pf|pm)$/.test(id) && isPilotInitialComplete(clean, true)) {
             focusNextField(target);
+        } else if (parametroCompleto(id, clean)) {
+            focusNextField(target);
         }
     });
 
@@ -2655,6 +2657,19 @@ function syncFolioDown(sourceId) {
 const PRM_LR = ['ff','n1','n2','oilt','oilp','itt'];
 // Parametros con teclado numerico. ISA y OAT usan el mismo de las casillas HH:MM, que en el iPad trae los signos - y +.
 const PRM_NUMERICO = { fl: 'decimal', mach: 'decimal', isa: 'numeric', oat: 'numeric', gspd: 'decimal' };
+// Parametros con la misma cantidad de digitos en los aviones: al completarla, el cursor pasa a la casilla siguiente.
+// Si el valor todavia puede crecer (oleo 1.., FF o ITT 1..., N1 o N2 sin decimal) espera. ISA y OBS no saltan: su largo varia.
+const PRM_COMPLETO = {
+    fl: /^\d{3}$/, mach: /^0?[.,]\d{2}$/, oat: /^[-+]?\d{2}$/, gspd: /^\d{3}$/,
+    ff: /^([2-9]\d{2}|1\d{3})$/, n1: /^\d{2,3}[.,]\d$/, n2: /^\d{2,3}[.,]\d$/,
+    oilt: /^([2-9]\d|1\d{2})$/, oilp: /^([2-9]\d|1\d{2})$/, itt: /^([2-9]\d{2}|1\d{3})$/
+};
+// OILP salta solo donde se anota en psi: en los demas aviones no esta confirmada la unidad (en kPa serian 3 digitos).
+const OILP_EN_PSI = ['G150', 'PC24', 'PC12'];
+function parametroCompleto(id, valor) {
+    const p = id.replace(/^m_t\d+_|_r$/g, '');
+    return !!PRM_COMPLETO[p]?.test(valor) && (p !== 'oilp' || OILP_EN_PSI.includes(val('m_material')));
+}
 
 function getLegHTML(id, index, defaultOrigin = '') {
 return `<details class="card" id="leg_card_${id}" open>
@@ -3507,8 +3522,8 @@ let webHtml = '', printHtml = '';
 activeDates.forEach((dateKey) => {
 secManualState[dateKey] = secManualState[dateKey] || { sinObs: false, hinicioManual: false, hterminoManual: false };
 let st = secManualState[dateKey]; let dayLegs = legsByDate[dateKey] || [];
-let autoHInicio = dayLegs.length > 0 && dayLegs[0].tOut ? dayLegs[0].tOut : '';
-let autoHTermino = dayLegs.length > 0 && dayLegs[dayLegs.length-1].tIn ? dayLegs[dayLegs.length-1].tIn : '';
+let autoHInicio = dayLegs.length > 0 && dayLegs[0].tOut ? addMins(dayLegs[0].tOut, -30) : '';
+let autoHTermino = dayLegs.length > 0 && dayLegs[0].tOut ? addMins(dayLegs[0].tOut, -15) : '';
 let autoOrigen = dayLegs.length > 0 ? dayLegs[0].desde : '';
 let autoDestino = dayLegs.length > 0 ? dayLegs[dayLegs.length-1].dest : '';
 
@@ -3522,7 +3537,7 @@ let currentAlerta = st.alerta !== undefined ? st.alerta : '';
 
 if (needsRebuild) {
     const isOpenAttr = openStates[dateKey] ? 'open' : '';
-    webHtml += `<details class="card" data-sec-date="${dateKey}" ${isOpenAttr} style="border-color: var(--accent);"><summary style="display:flex; justify-content:space-between; align-items:center;"><span style="flex:1;">🔎 INSPECCIÓN DE SEGURIDAD (${dateKey})</span><div style="display:flex; align-items:center; gap:12px; padding-left:10px; border-left:1px solid var(--border-color);" onclick="event.stopPropagation();"><label style="font-size:0.82rem; color:var(--accent); display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; min-height:36px;"><input type="checkbox" id="m_sec_sin_obs_${dateKey}" ${st.sinObs ? 'checked' : ''} onchange="toggleSecSinObs('${dateKey}')" style="width:20px; height:20px;"> <span>Sin obs</span></label><span class="arrow"></span></div></summary><div class="card-content"><div style="margin-bottom: 12px; padding:10px; background:var(--overlay-bg); border-radius:8px;"><div class="grid-3"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Origen</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'origen')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_origen_${dateKey}" value="${currentOrigen}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].origenManual=true; secManualState['${dateKey}'].customOrigen=this.value; triggerUpdate()"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Destino</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'destino')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_destino_${dateKey}" value="${currentDestino}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].destinoManual=true; secManualState['${dateKey}'].customDestino=this.value; triggerUpdate()"></div><div class="form-group"><label>Estacionamiento</label><input type="text" enterkeyhint="next" id="m_sec_est_${dateKey}" value="${currentEst}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].estacionamiento=this.value; triggerUpdate()"></div></div><div class="grid-3" style="margin-top:5px;"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Inicio (Out)</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'hinicio')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_hinicio_${dateKey}" value="${currentHInicio}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hinicioManual=true; secManualState['${dateKey}'].customHInicio=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Término (In)</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'htermino')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_htermino_${dateKey}" value="${currentHTermino}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hterminoManual=true; secManualState['${dateKey}'].customHTermino=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label>Alerta</label><input type="text" enterkeyhint="next" id="m_sec_alerta_${dateKey}" value="${currentAlerta}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].alerta=this.value; triggerUpdate()"></div></div></div><div id="sec_form_container_${dateKey}">`;
+    webHtml += `<details class="card" data-sec-date="${dateKey}" ${isOpenAttr} style="border-color: var(--accent);"><summary style="display:flex; justify-content:space-between; align-items:center;"><span style="flex:1;">🔎 INSPECCIÓN DE SEGURIDAD (${dateKey})</span><div style="display:flex; align-items:center; gap:12px; padding-left:10px; border-left:1px solid var(--border-color);" onclick="event.stopPropagation();"><label style="font-size:0.82rem; color:var(--accent); display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; min-height:36px;"><input type="checkbox" id="m_sec_sin_obs_${dateKey}" ${st.sinObs ? 'checked' : ''} onchange="toggleSecSinObs('${dateKey}')" style="width:20px; height:20px;"> <span>Sin obs</span></label><span class="arrow"></span></div></summary><div class="card-content"><div style="margin-bottom: 12px; padding:10px; background:var(--overlay-bg); border-radius:8px;"><div class="grid-3"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Origen</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'origen')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_origen_${dateKey}" value="${currentOrigen}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].origenManual=true; secManualState['${dateKey}'].customOrigen=this.value; triggerUpdate()"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Destino</span><span class="auto-pill-btn" onclick="resetSecPlace('${dateKey}', 'destino')">🔄 Auto</span></label><input type="text" enterkeyhint="next" id="m_sec_destino_${dateKey}" value="${currentDestino}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].destinoManual=true; secManualState['${dateKey}'].customDestino=this.value; triggerUpdate()"></div><div class="form-group"><label>Estacionamiento</label><input type="text" enterkeyhint="next" id="m_sec_est_${dateKey}" value="${currentEst}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].estacionamiento=this.value; triggerUpdate()"></div></div><div class="grid-3" style="margin-top:5px;"><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Inicio inspección</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'hinicio')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_hinicio_${dateKey}" value="${currentHInicio}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hinicioManual=true; secManualState['${dateKey}'].customHInicio=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label style="display:flex; justify-content:space-between;"><span>Término inspección</span><span class="auto-pill-btn" onclick="resetSecTime('${dateKey}', 'htermino')">🔄 Auto</span></label><input type="text" class="time-input" enterkeyhint="next" id="m_sec_htermino_${dateKey}" value="${currentHTermino}" maxlength="5" inputmode="numeric" oninput="secManualState['${dateKey}'].hterminoManual=true; secManualState['${dateKey}'].customHTermino=this.value; formatTime(this)" onblur="validateTime(this)"></div><div class="form-group"><label>Alerta</label><input type="text" enterkeyhint="next" id="m_sec_alerta_${dateKey}" value="${currentAlerta}" style="text-transform: uppercase;" oninput="secManualState['${dateKey}'].alerta=this.value; triggerUpdate()"></div></div></div><div id="sec_form_container_${dateKey}">`;
     secData.forEach(item => { let isChecked = st[item.id] !== undefined ? st[item.id] : st.sinObs; webHtml += `<label class="checkbox-item"><input type="checkbox" id="m_sec_${dateKey}_${item.id}" ${isChecked ? 'checked' : ''} ${st.sinObs ? 'disabled' : ''} onchange="handleSecCheckboxChange('${dateKey}', '${item.id}')"> <span><b>${item.id}.</b> ${item.text}</span></label>`; });
     webHtml += `</div><div class="signature-block"><div>III. COMANDANTE DE LA AERONAVE:</div><div class="grid-3" style="margin-top:8px;"><div>Nombre: <strong id="sec_ui_nombre_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>RUT: <strong id="sec_ui_rut_${dateKey}" style="color:var(--accent);">______________________</strong></div><div>Licencia: <strong id="sec_ui_licencia_${dateKey}" style="color:var(--accent);">______________________</strong></div></div></div></div></details>`;
 } else {
