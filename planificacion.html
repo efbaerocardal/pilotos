@@ -183,7 +183,7 @@
     .container { max-width: 1740px; margin: 0 auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 
     /* Barra de control */
-    .control-bar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: var(--sombra-card); }
+    .control-bar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: var(--sombra-card); }
     .seg-group { display: inline-flex; background: var(--fondo-hundido); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
     .seg-btn { background: transparent; border: none; color: var(--texto-2); padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; }
     .seg-btn:hover { color: var(--texto-fuerte); }
@@ -212,10 +212,45 @@
     .dot-maint { background: var(--warn); }
     .dot-aog { background: var(--err); }
 
+    /* Menús con el look del Dashboard 2.32: cada grupo con su título, la opción elegida en azul marino, y la misma letra y altura en todas las barras */
+    .control-bar .seg-group { background: none; border: none; border-radius: 0; padding: 0; gap: 2px; align-items: center; }
+    .control-bar .seg-group + .seg-group { border-left: 1px solid var(--border-light); padding-left: 16px; margin-left: 6px; }
+    .mod-grupo-titulo { font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding-right: 8px; white-space: nowrap; }
+    .control-bar .seg-btn { padding: 6px 10px; line-height: 1.4; white-space: nowrap; border: 1px solid transparent; }
+    .control-bar .seg-btn:hover { background: var(--fondo-hundido); color: var(--primario); }
+    .control-bar .seg-btn.active, [data-tema="oscuro"] .control-bar .seg-btn.active { background: var(--navy); border-color: var(--navy); color: #FFFFFF; box-shadow: none; }
+    .panel-head .seg-btn.active { background: var(--accent-blue); color: #FFFFFF; box-shadow: none; }
+    .toolbar-actions .nav-link, .toolbar-actions .btn, .control-bar .seg-btn, .panel-head .seg-btn, .mat-pill, .date-nav .btn, .flota-acciones .btn, .panel-head .btn { font-size: 13px; font-weight: 600; }
+    .date-nav .btn, .date-nav input[type="date"], .flota-acciones .btn, .panel-head .btn { height: 32px; font-size: 13px; }
+    .date-nav input[type="date"] { font-weight: 600; }
+    .date-nav .btn, .flota-acciones .btn, .panel-head .btn { padding: 4px 11px; }
+    .mat-pill { padding: 7px 15px; }
+    .leyenda { display: inline-flex; align-items: center; gap: 5px; }
+    .leyenda i { width: 11px; height: 11px; border-radius: 3px; }
+    /* Si no cabe todo en una fila, se ocultan los títulos de grupo y queda la línea que los separa */
+    @media (max-width: 1590px) {
+      .mod-grupo-titulo { display: none; }
+      .control-bar .seg-group + .seg-group { padding-left: 8px; margin-left: 0; }
+      .control-bar .seg-btn { padding: 6px 7px; }
+    }
+    /* 1920 con la pantalla al 150 %, 1280 de ancho: más junto, para que no baje a otra fila */
+    @media (max-width: 1330px) {
+      .control-bar > div:first-child { gap: 4px !important; }
+      .control-bar .seg-group + .seg-group { padding-left: 5px; }
+      .control-bar .seg-btn { padding: 6px 5px; }
+      .control-bar .date-nav { gap: 4px; }
+      .date-nav .btn, .panel-head .btn { padding: 4px 8px; }
+      .panel .panel-head h2 { font-size: 13px; }
+    }
+    @media (max-width: 640px) {
+      .date-nav .btn { padding: 4px 6px; font-size: 12px; }
+      .date-nav input[type="date"] { padding: 5px 6px; }
+    }
+
     /* Grilla tipo Excel */
     .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--sombra-card); }
     .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--texto-fuerte); }
+    .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--texto-fuerte); }
     .grid-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); }
     table.excel-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     table.excel-grid th { background: var(--th-bg); color: var(--text-muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 7px 8px; border-bottom: 1px solid var(--border-light); border-right: 1px solid var(--border); text-align: left; white-space: nowrap; }
@@ -240,6 +275,10 @@
     .eta-sug::placeholder { color: var(--primario); font-style: italic; opacity: 0.9; }
     .eta-sug-btn { padding: 1px 7px; font-size: 10px; vertical-align: middle; }
     .eta-sug-det { font-size: 10px; font-weight: 400; color: var(--text-muted); margin-top: 2px; white-space: nowrap; }
+    .alerta-roster { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 11px; color: var(--text-muted); }
+    .alerta-trip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text-main); }
+    .alerta-trip.propuesta { border-color: var(--primario); }
+    .alerta-trip small { font-size: 10px; color: var(--text-muted); }
     .w-srv { width: 135px; }
     .w-obs { min-width: 150px; }
 
@@ -351,14 +390,14 @@
     </div>
     <div class="toolbar-actions">
       <nav class="nav-apps">
-        <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
-        <span class="nav-link active">🗓️ Planificación</span>
-        <a href="index.html" class="nav-link">✈️ EFB Cabina</a>
+        <a href="dashboard.html" class="nav-link">Dashboard</a>
+        <span class="nav-link active">Planificación</span>
+        <a href="index.html" class="nav-link">EFB Cabina</a>
       </nav>
       <span class="toolbar-sep"></span>
-      <button class="btn btn-blue" onclick="syncDriveAll(false)">☁️ Sincronizar Drive (00_POV)</button>
-      <button class="btn" onclick="openFleetModal()">🛠️ Estado Flota / Mantto</button>
-      <button class="btn" onclick="openRulesModal()">⚙️ Parámetros</button>
+      <button class="btn btn-blue" onclick="syncDriveAll(false)">Sincronizar Drive (00_POV)</button>
+      <button class="btn" onclick="openFleetModal()">Estado Flota / Mantto</button>
+      <button class="btn" onclick="openRulesModal()">Parámetros</button>
     </div>
   </header>
 
@@ -367,20 +406,23 @@
     <div class="control-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <div class="seg-group">
-          <button class="seg-btn active" id="viewBtnDAY" onclick="setCalendarView('DAY')">📅 Vista Diaria</button>
-          <button class="seg-btn" id="viewBtnWEEK" onclick="setCalendarView('WEEK')">📆 Vista Semanal</button>
-          <button class="seg-btn" id="viewBtnMONTH" onclick="setCalendarView('MONTH')">🗓️ Vista Mensual</button>
+          <span class="mod-grupo-titulo">Calendario</span>
+          <button class="seg-btn active" id="viewBtnDAY" onclick="setCalendarView('DAY')">Vista Diaria</button>
+          <button class="seg-btn" id="viewBtnWEEK" onclick="setCalendarView('WEEK')">Vista Semanal</button>
+          <button class="seg-btn" id="viewBtnMONTH" onclick="setCalendarView('MONTH')">Vista Mensual</button>
         </div>
 
         <div class="seg-group" id="modeGroup">
-          <button class="seg-btn active" id="modeBtnMIXED" onclick="setDisplayMode('MIXED')">📊 Excel + Timeline</button>
-          <button class="seg-btn" id="modeBtnGRID" onclick="setDisplayMode('GRID')">📋 Solo Grilla Excel</button>
-          <button class="seg-btn" id="modeBtnCAL" onclick="setDisplayMode('CAL')">🕒 Solo Timeline</button>
+          <span class="mod-grupo-titulo">Planilla</span>
+          <button class="seg-btn active" id="modeBtnMIXED" onclick="setDisplayMode('MIXED')">Excel + Timeline</button>
+          <button class="seg-btn" id="modeBtnGRID" onclick="setDisplayMode('GRID')">Solo Grilla Excel</button>
+          <button class="seg-btn" id="modeBtnCAL" onclick="setDisplayMode('CAL')">Solo Timeline</button>
         </div>
 
         <div class="seg-group" title="Elige si ingresar y ver horas en Hora Local Chile o UTC Zulú">
-          <button class="seg-btn active" id="tzBtnLOCAL" onclick="setTimezoneMode('LOCAL')">🇨🇱 Hora Local (CLT)</button>
-          <button class="seg-btn" id="tzBtnUTC" onclick="setTimezoneMode('UTC')">🌐 Hora UTC (Z)</button>
+          <span class="mod-grupo-titulo">Horario</span>
+          <button class="seg-btn active" id="tzBtnLOCAL" onclick="setTimezoneMode('LOCAL')">Hora Local (CLT)</button>
+          <button class="seg-btn" id="tzBtnUTC" onclick="setTimezoneMode('UTC')">Hora UTC (Z)</button>
         </div>
       </div>
 
@@ -405,7 +447,7 @@
           <button class="mat-pill" onclick="setMaterialFilter('A109', this)">A109S/SP</button>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" id="globalSearch" placeholder="Buscar POV, matrícula, piloto, ruta, cliente..." style="width:260px; background:var(--bg-input); color:var(--texto-fuerte); border:1px solid var(--border-light); border-radius:8px; padding:6px 10px; font-size:12px;" oninput="renderAll()" />
+          <input type="text" id="globalSearch" placeholder="Buscar POV, matrícula, piloto, ruta, cliente..." style="width:295px; background:var(--bg-input); color:var(--texto-fuerte); border:1px solid var(--border-light); border-radius:8px; padding:6px 10px; height:32px; font-size:13px;" oninput="renderAll()" />
         </div>
       </div>
       <div class="flota-bloque" data-plegable="estado_flota">
@@ -413,7 +455,7 @@
           <span class="flota-titulo" id="flotaTitulo">ESTADO DE FLOTA</span>
           <div class="flota-acciones">
             <span id="parteEstado"></span>
-            <button class="btn btn-sm" data-btn-parte onclick="actualizarParteDiario()" title="Busca el último parte diario en tu correo y en Drive, y lo aplica a la flota">🔄 Actualizar parte</button>
+            <button class="btn btn-sm" data-btn-parte onclick="actualizarParteDiario()" title="Busca el último parte diario en tu correo y en Drive, y lo aplica a la flota">Actualizar parte</button>
           </div>
         </div>
         <div class="fleet-chips" id="fleetStatusChips"></div>
@@ -429,8 +471,8 @@
           <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
             <span style="font-size:11px; color:var(--text-muted);">Inicio deriva del 1er tramo · Horas de despegue vacías hasta ingreso</span>
             <button class="btn btn-sm btn-blue" onclick="createAnotherFlight()" title="Guarda el vuelo actual (aunque su ruta esté incompleta) e inicia uno nuevo limpio">+ Nuevo vuelo / Crear otro vuelo</button>
-            <button class="btn btn-sm" id="btnPegarPantallazo" onclick="pegarPantallazo()" title="Pega la imagen copiada con Win+Shift+S de la tabla de factibilidad de Ventas (lo mismo que Ctrl+V). Llena el vuelo nuevo para revisarlo antes de guardar.">📋 Pegar pantallazo</button>
-            <button class="btn btn-sm" id="btnCapturaFact" onclick="document.getElementById('capturaFactInput').click()" title="Pegue con Ctrl+V una captura (Win+Shift+S) de la tabla de factibilidad de Ventas, o elija aquí una imagen. Llena el vuelo nuevo para revisarlo antes de guardar.">📋 Captura de factibilidad</button>
+            <button class="btn btn-sm" id="btnPegarPantallazo" onclick="pegarPantallazo()" title="Pega la imagen copiada con Win+Shift+S de la tabla de factibilidad de Ventas (lo mismo que Ctrl+V). Llena el vuelo nuevo para revisarlo antes de guardar.">Pegar pantallazo</button>
+            <button class="btn btn-sm" id="btnCapturaFact" onclick="document.getElementById('capturaFactInput').click()" title="Pegue con Ctrl+V una captura (Win+Shift+S) de la tabla de factibilidad de Ventas, o elija aquí una imagen. Llena el vuelo nuevo para revisarlo antes de guardar.">Captura de factibilidad</button>
             <input type="file" id="capturaFactInput" accept="image/*" style="display:none" onchange="leerCapturaFactibilidad(this.files[0]); this.value = '';" />
           </div>
         </div>
@@ -460,7 +502,7 @@
         </div>
 
         <div class="val-bar val-ok" id="validationSummaryBar">
-          <span>✅ Sin conflictos de tripulación, descanso ni matrícula para la programación visible.</span>
+          <span>Sin conflictos de tripulación, descanso ni matrícula para la programación visible.</span>
         </div>
       </div>
 
@@ -469,10 +511,10 @@
         <div class="panel-head">
           <h2 id="dailyTimelineTitle">TIMELINE VISUAL DE FLOTA Y TRIPULACIONES</h2>
           <div style="display:flex; gap:10px; font-size:11px; color:var(--text-muted);">
-            <span>🟩 Confirmado</span>
-            <span>🟦 Programado</span>
-            <span>🟧 Descanso Post-Vuelo</span>
-            <span>🟥 Mantenimiento</span>
+            <span class="leyenda"><i style="background:#079455;"></i>Confirmado</span>
+            <span class="leyenda"><i style="background:#155DFC;"></i>Programado</span>
+            <span class="leyenda"><i style="background:var(--warn-tinte); border:1px dashed var(--warn);"></i>Descanso Post-Vuelo</span>
+            <span class="leyenda"><i style="background:var(--err-borde); border:1px solid var(--err);"></i>Mantenimiento</span>
           </div>
         </div>
         <div class="timeline-box" id="dailyTimelineContainer"></div>
@@ -485,8 +527,8 @@
         <div class="panel-head">
           <h2 id="weekTitle">PROGRAMACIÓN SEMANAL</h2>
           <div class="seg-group">
-            <button class="seg-btn active" id="wkGroupAC" onclick="setWeekGroup('AIRCRAFT')">✈️ Agrupar por Aeronave</button>
-            <button class="seg-btn" id="wkGroupPILOT" onclick="setWeekGroup('PILOT')">👨‍✈️ Agrupar por Piloto</button>
+            <button class="seg-btn active" id="wkGroupAC" onclick="setWeekGroup('AIRCRAFT')">Agrupar por Aeronave</button>
+            <button class="seg-btn" id="wkGroupPILOT" onclick="setWeekGroup('PILOT')">Agrupar por Piloto</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -679,7 +721,7 @@
     const TIPOS_SERVICIO = ["Charter Ejecutivo", "Minería / Contrato", "Ambulancia / Evac.", "Carga / Logística", "Instrucción / Chequeo", "Traslado / Ferry"];
 
     /* VERSIÓN DE PLANIFICACIÓN: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.20";  // 2.20: guarda todos los partes diarios en _OPS_CONFIG/parte_historial.json y recupera los antiguos del correo, para el KPI de AOG del Dashboard 2.19 · 2.19: «crear otro» conserva lo escrito si el POV ya existe en Drive y Repetir cuenta solo los vuelos que guardó y los vuelos programados no suman experiencia reciente (solo cuenta lo ingresado en el EFB) (necesita común 18) · 2.18: no sobrescribe un POV que ya existe en Drive (avisa y no guarda) y un vuelo de varios días cuenta un PSV por día (si entre días hay descanso DAN 135), sus pernoctes siguen contando como días seguidos (necesita común 18) y aparece en la vista diaria de cada día · 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
+    const APP_VERSION = "2.23";  // 2.23: mismo look del Dashboard 2.32: menús con título de grupo, una sola letra y altura, y pantalla principal sin emojis; solo apariencia · 2.22: propone la tripulación de alerta del roster aplicado en el Dashboard (_OPS_CONFIG/roster.json, solo lectura) en el vuelo nuevo y en los vuelos sin tripulación; se asigna con «Usar» · 2.21: bloquea asignar a un piloto en un libre que no admite part-time (necesita común 21) · 2.20: guarda todos los partes diarios en _OPS_CONFIG/parte_historial.json y recupera los antiguos del correo, para el KPI de AOG del Dashboard 2.19 · 2.19: «crear otro» conserva lo escrito si el POV ya existe en Drive y Repetir cuenta solo los vuelos que guardó y los vuelos programados no suman experiencia reciente (solo cuenta lo ingresado en el EFB) (necesita común 18) · 2.18: no sobrescribe un POV que ya existe en Drive (avisa y no guarda) y un vuelo de varios días cuenta un PSV por día (si entre días hay descanso DAN 135), sus pernoctes siguen contando como días seguidos (necesita común 18) y aparece en la vista diaria de cada día · 2.17: el descanso de los vuelos programados suma las horas por cambio de longitud de la DAN 135 (necesita común 16) · 2.16: los topes DAN 135 cuentan como bloque del vuelo la suma de sus tramos, no el tiempo entre el primer despegue y la última llegada · 2.15: término del PSV estimado = ETA del último tramo + 15 + 30 min y aviso si falta esa ETA · 2.14: las vistas Semana y Mes muestran un vuelo en todos los días que ocupa (tramos en fechas distintas) · 2.13: sube al sincronizar los cambios de _OPS_CONFIG que no llegaron a Drive, lee _OPS_CONFIG en paralelo, origen y destino escapados, error si no se puede crear una carpeta POV, habilitación pendiente no dice vencida · 2.12: correcciones de la auditoría (00_POV ante errores de Drive, comillas en los campos, piloto no activo en Tripulaciones, doble punto) · 2.11: lee la base de pilotos de _OPS_CONFIG/tripulaciones.json (requiere común 12) · 2.10: muestra bajo ETD/ETA la hora planificada cuando el EFB las reemplazó por las ejecutadas · 2.09: no deja editar un POV en ejecución (el piloto ya ingresó datos en el EFB) · 2.08: sugiere la ETA de cada tramo (distancia ÷ velocidad crucero + margen) con botón «Usar» · 2.07: separa solos los códigos OACI escritos pegados en la ruta · 2.06: revisa el descanso con hora de despegue aunque falte el término · 2.05: sincroniza con Drive y busca el parte al abrir · 2.04: botón «Pegar pantallazo» · 2.03: la vista mensual ya no muestra aeronaves F/V · 2.02: «Captura de factibilidad» (OCR de la tabla de Ventas al vuelo nuevo) · 2.1: botón «Actualizar parte» (lee el parte diario desde el correo y Drive)
 
     let calendarView = "DAY";     // DAY | WEEK | MONTH
     let displayMode = "MIXED";    // MIXED | GRID | CAL
@@ -1322,7 +1364,7 @@
         const psvs = vuelo ? opToMotorFlights(vuelo) : [];
         const r = psvs.length > 1 ? psvs.reduce((acc, f, k) => {
           const x = validarAsignacion(pilot, material, f.startMs + DAN135.PRESENTACION_A_DESPEGUE_MIN * 60000, {
-            rol: roleType === "PIC" ? "PIC" : "SIC", finMs: f.endMs, bloqueMin: k === 0 ? bloqueMin : 0, route: f.route,
+            rol: roleType === "PIC" ? "PIC" : "SIC", pov: f.pov, finMs: f.endMs, bloqueMin: k === 0 ? bloqueMin : 0, route: f.route,
             vuelos: vuelos.filter(v => !ignorarPov || String(v.pov) !== String(ignorarPov)).concat(psvs.filter(p => p !== f))
           });
           x.errors.forEach(e => { if (!acc.errors.includes(e)) acc.errors.push(e); });
@@ -1367,12 +1409,14 @@
           rol: roleType === "PIC" ? "PIC" : "SIC", ignorarPov,
           vuelos: vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))
         }) : null;
+        const partTime = typeof partTimeEnLibre === "function" ? partTimeEnLibre(pilot.ini, dateISO, vuelos.filter(f => !ignorarPov || String(f.pov) !== String(ignorarPov))) : null;
         if (st.quals.expiredClassAGlobal.length) res = { status: "RED", blocked: true, reason: `${st.quals.expiredClassAGlobal[0].label} ${habPendiente(st.quals.expiredClassAGlobal[0]) ? "pendiente" : "vencido"}` };
         else if (st.quals.expiredTypeRatingMaterials.includes(material)) res = { status: "RED", blocked: true, reason: `Type Rating ${material} ${habPendiente(st.quals.expiredTypeRatings.find(q => q.material === material)) ? "pendiente" : "vencido"}` };
         else if (r90 && r90.status === "RED") res = { status: "RED", blocked: true, reason: `Experiencia reciente ${material} incompleta` };
         else if (fullDayBlock) res = { status: "RED", blocked: true, reason: `${fullDayBlock.type}${fullDayBlock.note ? ": " + fullDayBlock.note : ""}` };
         else if (st.consec.isBlocked) res = { status: "RED", blocked: true, reason: st.consec.blockReason };
         else if (rDespegue && rDespegue.errors.length) res = { status: "RED", blocked: true, reason: rDespegue.errors[0], all: rDespegue.errors };
+        else if (partTime && partTime.estado === "NO") res = { status: "RED", blocked: true, reason: `Part-time bloqueado: ${partTime.texto}` };
         else if (esDiaLibre(getDiasLibresStore(), pilot.ini, dateISO)) res = { status: "YELLOW", blocked: false, reason: "Día libre 12x2 (part-time)" };
         else if (otro) res = { status: "YELLOW", blocked: false, reason: `Asignado a POV ${otro.pov} el mismo día` };
         else res = { status: "GREEN", blocked: false, reason: "Disponible" };
@@ -1394,6 +1438,84 @@
         return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Revisar: ${detalle}">🟡 ${esc(pilot.displayName)} — ⚠️ ${esc(ev.reason)}</option>`;
       }
       return `<option value="${pilot.ini}" ${isSelected ? "selected" : ""} title="Disponible">🟢 ${esc(pilot.displayName)}</option>`;
+    }
+
+    /* -------------------------------------------------------------------------
+       TRIPULACIÓN DE ALERTA (2.22): el roster aplicado en el Dashboard dice qué
+       tripulación está de alerta cada día en cada avión. Aquí solo se lee
+       (_OPS_CONFIG/roster.json) y se propone: nadie queda asignado sin pulsar «Usar».
+         meses["AAAA-MM"].puestos[día - 1] = "AVION|PIC|SIC|falta|PIC2;..."   de día, 08 a 20 h
+         meses["AAAA-MM"].noches[día - 1]  = "AVION|PIC|SIC"                  desde las 20 h hasta las 08 h del día siguiente
+       ------------------------------------------------------------------------- */
+    const ROSTER_KEY = "aerocardal_plan_v1_roster";
+    const ROSTER_ARCHIVO = "roster.json";
+
+    function alertaDelRoster(dia, material, noche) {
+      const mes = (cachedParse(ROSTER_KEY, {}).meses || {})[dia.slice(0, 7)] || {}, lista = (noche ? mes.noches : mes.puestos) || [];
+      return String(lista[Number(dia.slice(8)) - 1] || "").split(";").map(x => x.split("|"))
+        .filter(x => matchesMaterialModel(material, x[0]))
+        .map(([, pic = "", sic = "", falta = "", pic2 = ""]) => ({ noche, falta, pic, sic, ref: pic2 === "?" ? "" : pic2 }));
+    }
+
+    // Tripulaciones de alerta que pueden hacer este vuelo. La primera es la propuesta: disponible, en su turno, sin otro vuelo ese día
+    // y, en el L-410, la del destino que le dio el roster.
+    function alertasParaVuelo(op, opId) {
+      const dia = op.startMs != null ? cltISODate(op.startMs) : op.date;
+      if (!op.material || !dia) return { dia, lista: [] };
+      // El turno de noche cubre los vuelos que salen desde las 20 h, o antes de las 08 h si además terminan antes de las 08 h.
+      const hora = op.startMs != null ? cltParts(op.startMs).hour : 12;
+      const nocturno = hora >= 20 || (hora < 8 && op.endMs != null && op.endMs <= cltToMs(dia, "08:00"));
+      const deDia = alertaDelRoster(dia, op.material, false);
+      const todas = nocturno ? [...alertaDelRoster(hora < 8 ? addDaysToISODate(dia, -1) : dia, op.material, true), ...deDia] : deDia;
+      // L-410: las primeras tripulaciones del día son las de Pelambres (SCNK); la del domingo que va a La Serena (SCSE) es la que repite el lunes.
+      const va = lugar => (op.legs || []).some(l => l.origen === lugar || l.destino === lugar), domingo = diaSemanaISO(dia) === 0;
+      const lunes = domingo ? alertaDelRoster(addDaysToISODate(dia, 1), op.material, false).filter(x => !x.falta) : [];
+      const sigue = a => lunes.some(b => { const x = [a.pic, a.sic, a.ref].filter(Boolean), y = [b.pic, b.sic, b.ref].filter(Boolean); return x.every(i => y.includes(i)) || y.every(i => x.includes(i)); });
+      const destino = (a, k) => op.material !== "L-410" || a.noche || !(op.legs || []).some(l => l.destino) ? k : domingo ? (sigue(a) === va("SCSE") ? k : 100 + k) : va("SCNK") ? k : -k;
+      const otros = getAllCombinedOps().filter(o => o.id !== op.id && o.estado !== "CANCELADO" && diasDelVuelo(o).includes(dia));
+      const lista = todas.filter(a => !a.falta && a.pic).map((a, k) => {
+        const puestos = [["PIC", a.pic], ["SIC", a.sic], ["REF", a.ref]].filter(x => x[1]), inis = puestos.map(x => x[1]), avisos = [];
+        let motivo = "";
+        const nombres = puestos.map(([rol, ini]) => {
+          const p = PILOTOS_DB.find(x => x.ini === ini), nombre = p ? p.apellido || p.displayName : ini;
+          const ev = p ? evaluatePilotAvailability(p, op.material, op.date, op.startMs, op.endMs, opId || null, inis.filter(i => i !== ini), rol, [], op) : { blocked: true, reason: "no está activo en Tripulaciones" };
+          const texto = `${nombre}: ${String(ev.reason).replace(/\.$/, "")}`;
+          if (ev.blocked) motivo = motivo || texto;
+          else if (ev.status === "YELLOW" && !ev.reason.startsWith("Asignado a POV")) avisos.push(texto);
+          return `${rol === "REF" ? "Refuerzo" : rol} ${nombre}`;
+        });
+        const otro = otros.find(o => [o.picIni, o.sicIni, o.refIni].some(i => i && inis.includes(i)));
+        if (otro && !motivo) avisos.unshift(`ya va en el POV ${otro.pov} ese día`);
+        const turno = nocturno ? (a.noche ? "noche, 20 a 08 h" : "día, 08 a 20 h") : "";
+        return { ...a, nombres, motivo, avisos, turno, orden: [motivo ? 1 : 0, nocturno && !a.noche ? 1 : 0, otro ? 1 : 0, destino(a, k)] };
+      });
+      lista.sort((a, b) => { const i = a.orden.findIndex((x, n) => x !== b.orden[n]); return i < 0 ? 0 : a.orden[i] - b.orden[i]; });
+      return { dia, lista, incompletas: todas.filter(a => a.falta).length };
+    }
+
+    function htmlAlertaRoster(op, opId) {
+      const { dia, lista, incompletas } = alertasParaVuelo(op, opId);
+      if (!lista.length && !incompletas) return "";
+      const titulo = `Tripulación de alerta ${esc(op.material)} del ${dia.slice(8)}/${dia.slice(5, 7)}:`;
+      if (!lista.length) return `<div class="alerta-roster"><strong>${titulo}</strong> <span>incompleta en el roster</span></div>`;
+      return `<div class="alerta-roster"><strong>${titulo}</strong>${lista.map((a, k) => {
+        const puesta = op.picIni === a.pic && (op.sicIni || "") === a.sic && (!a.ref || op.refIni === a.ref);
+        const nota = [k === 0 && !a.motivo && !puesta ? "propuesta" : "", a.turno, a.motivo ? "no disponible" : "", a.motivo, ...a.avisos].filter(Boolean).join(" · ");
+        const accion = puesta ? "<strong>Asignada</strong>" : a.motivo ? "" : `<button class="btn btn-sm eta-sug-btn" onclick="usarAlertaRoster('${opId}', '${a.pic}', '${a.sic}', '${a.ref}')" title="Asignar esta tripulación al vuelo">Usar</button>`;
+        return `<span class="alerta-trip${k === 0 && !a.motivo ? " propuesta" : ""}"><span>${a.nombres.map(esc).join(" · ")}${nota ? `<br><small>${esc(nota)}</small>` : ""}</span>${accion}</span>`;
+      }).join("")}</div>`;
+    }
+
+    // «Usar»: en el vuelo nuevo llena los selectores y se guarda con el resto; en un vuelo ya programado se guarda igual que al elegir un piloto.
+    async function usarAlertaRoster(opId, picIni, sicIni, refIni) {
+      const op = opId ? getAllCombinedOps().find(o => o.id === opId) : ensureQuickFormState();
+      if (!op) return;
+      const vuelo = opId ? JSON.parse(JSON.stringify(op)) : op;
+      vuelo.picIni = picIni;
+      vuelo.sicIni = sicIni;
+      if (refIni || [picIni, sicIni].includes(vuelo.refIni)) vuelo.refIni = refIni;
+      if (opId) await persistOperation(vuelo, false);
+      else renderDailyView();
     }
 
     function validateOperation(op, ignoreId = null, extraOps = []) {
@@ -1645,7 +1767,7 @@
         // El mismo barrido deja al día los vuelos que usa el motor del Dashboard.
         upsertFlights(vuelosDash, fallidos === 0);
 
-        // Los 8 archivos de _OPS_CONFIG se leen en paralelo (cada uno va a su propia clave).
+        // Los 9 archivos de _OPS_CONFIG se leen en paralelo (cada uno va a su propia clave).
         await Promise.all([
           loadConfigFileFromDrive(token, "borradores.json", STORAGE.DRAFTS),
           loadConfigFileFromDrive(token, "flota_estado.json", STORAGE.FLEET_BLOCKS),
@@ -1654,7 +1776,8 @@
           loadConfigFileFromDrive(token, "habilitaciones.json", KEYS.QUALIFICATIONS),
           loadConfigFileFromDrive(token, "entrenamiento_90d_base.json", KEYS.BASELINE_90D),
           loadConfigFileFromDrive(token, "jornadas_consecutivas_auth.json", KEYS.CONSEC_AUTH),
-          loadConfigFileFromDrive(token, "dias_libres.json", KEYS.DIAS_LIBRES)
+          loadConfigFileFromDrive(token, "dias_libres.json", KEYS.DIAS_LIBRES),
+          loadConfigFileFromDrive(token, ROSTER_ARCHIVO, ROSTER_KEY).catch(e => console.warn(ROSTER_ARCHIVO, e))
         ]);
 
         // Pilotos retirados: fuera de los archivos compartidos y de los borradores.
@@ -2124,7 +2247,7 @@
 
         // Ya está en Drive: se quita la marca de pendiente.
         saveOpsList(getOpsList().map(o => o.id === op.id ? { ...o, pendienteDrive: false } : o));
-        lbl.textContent = `✅ POV_${op.pov} sincronizado con EFB y Dashboard`;
+        lbl.textContent = `POV_${op.pov} sincronizado con EFB y Dashboard`;
       } catch (e) {
         if (eraBorrador) marcarPendienteDrive("borradores.json", draftsRemaining);
         lbl.textContent = "Guardado local (pendiente Drive)";
@@ -3004,7 +3127,7 @@
 
       closeModal("modalCopyRepeat");
       renderAll();
-      document.getElementById("syncStatus").textContent = `✅ ${creados} vuelo(s) creados`;
+      document.getElementById("syncStatus").textContent = `${creados} vuelo(s) creados`;
     }
 
     /* =========================================================================
@@ -3110,7 +3233,7 @@
           }
           const pa = parteDeAeronave(ac.mat);
           const rem = pa && pa.horas_remanentes != null ? pa.horas_remanentes : null;
-          const remHtml = rem != null ? ` <span style="color:${rem < 10 ? "var(--err)" : (rem < 20 ? "var(--warn)" : "var(--text-muted)")}; font-size:10.5px;">⏱${String(rem).replace(".", ",")}h</span>` : "";
+          const remHtml = rem != null ? ` <span style="color:${rem < 10 ? "var(--err)" : (rem < 20 ? "var(--warn)" : "var(--text-muted)")}; font-size:10.5px;">${String(rem).replace(".", ",")}h rem.</span>` : "";
           const tip = [
             `${ac.mat} (${ac.model})`,
             blk ? blk.reason : "",
@@ -3126,7 +3249,7 @@
           if (!p) return `<span style="font-size:11px; color:var(--warn);">Sin parte diario cargado</span>`;
           const txt = `Parte ${p.fecha_parte.split("-").reverse().join("/")} ${p.hora_envio || ""}`;
           return h > 36
-            ? `<span style="font-size:11px; color:var(--warn); font-weight:700;" title="El último parte tiene más de 36 h">⚠ ${txt} (desactualizado)</span>`
+            ? `<span style="font-size:11px; color:var(--warn); font-weight:700;" title="El último parte tiene más de 36 h">${txt} (desactualizado)</span>`
             : `<span style="font-size:11px; color:var(--text-muted);">${txt}</span>`;
         })();
     }
@@ -3306,8 +3429,8 @@
             <td><input class="cell-input" style="width:125px;" value="${esc(op.cliente || "")}" placeholder="Cliente..." onchange="updateOpField('${op.id}', 'cliente', this.value)" /></td>
             <td><input class="cell-input w-obs" value="${esc(op.observaciones || "")}" placeholder="Observaciones..." onchange="updateOpField('${op.id}', 'observaciones', this.value)" /></td>
             <td style="white-space:nowrap;">
-              <button class="btn btn-sm btn-blue" onclick="openCopyRepeatModal('${op.id}')" title="Copiar a otra fecha o repetir determinados días">📋 Copiar / Repetir Vuelo</button>
-              <button class="btn btn-sm" onclick="deleteOp('${op.id}')" title="Eliminar vuelo">🗑️</button>
+              <button class="btn btn-sm btn-blue" onclick="openCopyRepeatModal('${op.id}')" title="Copiar a otra fecha o repetir determinados días">Copiar / Repetir Vuelo</button>
+              <button class="btn btn-sm" onclick="deleteOp('${op.id}')" title="Eliminar vuelo">Eliminar</button>
             </td>
           </tr>
         `;
@@ -3358,7 +3481,12 @@
           </tr>
         ` : "";
 
-        return mainRow + subRow;
+        // Vuelo todavía sin tripulación: propone la de alerta de ese día.
+        const sinTrip = !op.picIni && !op.sicIni && !op.refIni && !op.isClosed && !op.hasEfbData && !["COMPLETADO", "CANCELADO", "EN EJECUCIÓN"].includes(op.estado);
+        const alerta = sinTrip ? htmlAlertaRoster(op, op.id) : "";
+        const alertaRow = alerta ? `<tr class="${rowClass}"><td colspan="14" class="sublegs-box">${alerta}</td></tr>` : "";
+
+        return mainRow + alertaRow + subRow;
       }).join("");
 
       // Fila de ingreso rápido con valores predeterminados (Estado: PROGRAMADO, Material: blanco, Matrícula: blanco, Despegue: blanco, Tipo servicio: blanco)
@@ -3427,6 +3555,7 @@
       const qStartDisplay = q.startMs != null ? formatTimeByTz(q.startMs) : "--:--";
       const qEndDisplay = q.endMs != null ? formatTimeByTz(q.endMs) : "";
 
+      const qAlerta = htmlAlertaRoster(q, "");
       const quickRow = `
         <tr class="new-entry-row" id="quickEntryRow">
           <td><input id="qPov" class="cell-input w-pov" value="${q.pov}" onchange="updateQuickField('pov', this.value)" /></td>
@@ -3466,10 +3595,11 @@
           <td><input id="qCliente" class="cell-input" style="width:125px;" value="${q.cliente}" placeholder="Cliente..." onchange="updateQuickField('cliente', this.value)" onkeydown="if(event.key==='Enter') commitQuickRow()" /></td>
           <td><input id="qObs" class="cell-input w-obs" value="${q.observaciones}" placeholder="Observaciones..." onchange="updateQuickField('observaciones', this.value)" onkeydown="if(event.key==='Enter') commitQuickRow()" /></td>
           <td style="white-space:nowrap;">
-            <button class="btn btn-sm btn-green" onclick="commitQuickRow()" title="Guardar este vuelo">💾 Guardar</button>
+            <button class="btn btn-sm btn-green" onclick="commitQuickRow()" title="Guardar este vuelo">Guardar</button>
             <button class="btn btn-sm btn-blue" onclick="createAnotherFlight()" title="Conservar este vuelo (aunque esté incompleto) y abrir otro nuevo">+ Crear otro</button>
           </td>
         </tr>
+        ${qAlerta ? `<tr><td colspan="14" class="sublegs-box">${qAlerta}</td></tr>` : ""}
         <tr>
           <td colspan="14" class="sublegs-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
@@ -3523,10 +3653,10 @@
       const valBar = document.getElementById("validationSummaryBar");
       if (allIssues.length === 0) {
         valBar.className = "val-bar val-ok";
-        valBar.innerHTML = `<span>✅ Sin conflictos de tripulación, descanso ni matrícula para el ${anchorDate}.</span>`;
+        valBar.innerHTML = `<span>Sin conflictos de tripulación, descanso ni matrícula para el ${anchorDate}.</span>`;
       } else {
         valBar.className = "val-bar val-err";
-        valBar.innerHTML = `<span>⚠️ ${allIssues.length} alerta(s): ${allIssues.join(" · ")}</span>`;
+        valBar.innerHTML = `<span>${allIssues.length} alerta(s): ${allIssues.join(" · ")}</span>`;
       }
 
       renderDailyTimeline(dayOps);
@@ -3549,7 +3679,7 @@
             ...acMnt.map(m => {
               const left = Math.max(0, ((m.startMs - dayStart) / 86400000) * 100);
               const width = Math.min(100 - left, ((Math.min(dayEnd, m.endMs) - Math.max(dayStart, m.startMs)) / 86400000) * 100);
-              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${esc(textoBloqueo(m))}" data-fv="${esc(textoBloqueo(m))}" onclick="mostrarGloboFV(event, this)">🔧 ${esc(m.aircraft)} F/V</div>`;
+              return `<div class="tl-bar tl-bar-maint" style="left:${left}%; width:${Math.max(4, width)}%;" title="${esc(textoBloqueo(m))}" data-fv="${esc(textoBloqueo(m))}" onclick="mostrarGloboFV(event, this)">${esc(m.aircraft)} F/V</div>`;
             }),
             ...acOps.map(o => {
               const left = Math.max(0, ((o.startMs - dayStart) / 86400000) * 100);
@@ -3559,7 +3689,7 @@
             })
           ].join("");
 
-          return `<div class="tl-row"><div class="tl-label">✈️ ${ac.mat} <span style="color:var(--text-muted); font-weight:400;">(${ac.model})</span></div><div class="tl-track">${bars}</div></div>`;
+          return `<div class="tl-row"><div class="tl-label">${ac.mat} <span style="color:var(--text-muted); font-weight:400;">(${ac.model})</span></div><div class="tl-track">${bars}</div></div>`;
         }).join("");
 
       const activeInis = Array.from(new Set(dayOps.flatMap(o => [o.picIni, o.sicIni, o.refIni]).filter(Boolean)));
@@ -3581,7 +3711,7 @@
           return list;
         })).join("");
 
-        return `<div class="tl-row"><div class="tl-label">👨‍✈️ ${p ? esc(p.displayName) : esc(ini)}</div><div class="tl-track">${bars}</div></div>`;
+        return `<div class="tl-row"><div class="tl-label">${p ? esc(p.displayName) : esc(ini)}</div><div class="tl-track">${bars}</div></div>`;
       }).join("");
 
       container.innerHTML = `<div class="tl-header"><div style="padding:5px 10px;">RECURSO (${tzMode})</div><div class="tl-hours">${hoursHeader}</div></div>${fleetRows}${crewRows}`;
@@ -3643,8 +3773,8 @@
               const blks = crewBlocks.filter(a => a.pilotIni === p.ini && dStart < a.endMs && dEnd > a.startMs);
               const libre = esDiaLibre(dlStore, p.ini, d);
               return `<td>
-                ${libre ? `<span class="wk-pill rest">🏖️ Libre 12x2</span>` : ""}
-                ${blks.map(b => `<span class="wk-pill block">🟣 ${esc(b.type)}</span>`).join("")}
+                ${libre ? `<span class="wk-pill rest">Libre 12x2</span>` : ""}
+                ${blks.map(b => `<span class="wk-pill block">${esc(b.type)}</span>`).join("")}
                 ${ops.map(o => {
                   const tStr = o.startMs != null ? formatTimeByTz(o.startMs) : "Sin hora";
                   return `<span class="wk-pill" onclick="jumpToDay('${d}')"><strong>POV ${esc(o.pov)}</strong> (${o.aircraft || o.material || '-'})<br>${esc(o.route || 'Ruta pend.')} · ${tStr}</span>`;
@@ -3687,7 +3817,7 @@
               ${ops.length > 0 ? `<span class="mc-badge">${ops.length} vuelo(s)</span>` : ""}
             </div>
             ${ops.slice(0, 3).map(o => `<div style="font-size:10.5px; background:var(--bg-card); padding:2px 5px; border-radius:4px; border-left:2px solid var(--primario); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">POV ${esc(o.pov)} · ${o.aircraft || o.material || 'S/M'} · ${esc(o.route || 'Ruta pend.')}</div>`).join("")}
-            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:var(--morado);">🟣 ${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
+            ${leaves.slice(0, 1).map(l => `<div style="font-size:10px; color:var(--morado);">${esc(l.pilotIni)}: ${esc(l.type)}</div>`).join("")}
           </div>
         `;
       }).join("");
@@ -4227,7 +4357,7 @@
           leido.desde = desde;
           localStorage.setItem(PARTES_LEIDOS_KEY, JSON.stringify(leido));
         }
-        if (recuperar) lbl.textContent = "✅ Historial de partes al día en Drive";
+        if (recuperar) lbl.textContent = "Historial de partes al día en Drive";
       } catch (e) {
         console.warn("Historial de partes", e);
         if (lbl.textContent.startsWith("Recuperando partes")) lbl.textContent = `Historial de partes incompleto (${e.message}) · sigue al actualizar el parte`;
@@ -4290,7 +4420,7 @@
         if (!silencioso || esNuevo) {
           const origen = mejor === deCorreo ? "leído del correo" : (mejor === deDrive ? "leído de Drive" : "");
           lbl.textContent = esNuevo
-            ? `✅ Parte ${textoParte(mejor)} aplicado (${origen})`
+            ? `Parte ${textoParte(mejor)} aplicado (${origen})`
             : (mejor ? `Sin parte nuevo · el último es del ${textoParte(mejor)}` : "No se encontró ningún parte diario");
           if (notas.length) lbl.title = notas.join(" · ");
           if (!silencioso && notas.length) lbl.textContent += ` · ${notas[0]}`;
@@ -4736,13 +4866,13 @@
     function aplicarFactibilidadAlBorrador(datos) {
       const lbl = document.getElementById("syncStatus");
       if (!datos.tramos.length && !datos.cliente && !datos.matricula) {
-        lbl.textContent = "📋 No reconocí la tabla de factibilidad en la imagen";
+        lbl.textContent = "No reconocí la tabla de factibilidad en la imagen";
         lbl.title = datos.avisos.join(" · ");
         return false;
       }
       const actual = ensureQuickFormState();
       if (hasQuickDraftUserContent(actual) && !confirm(`El vuelo nuevo (POV ${actual.pov}) ya tiene datos. ¿Reemplazarlos con los de la captura?`)) {
-        lbl.textContent = "📋 Captura descartada: el vuelo nuevo quedó como estaba";
+        lbl.textContent = "Captura descartada: el vuelo nuevo quedó como estaba";
         return false;
       }
       const dia = datos.tramos.find(t => t.fecha)?.fecha || anchorDate;
@@ -4778,7 +4908,7 @@
       quickFormState = q;
       renderDailyView();
 
-      lbl.textContent = `📋 Captura leída: ${datos.tramos.length} tramo(s)` +
+      lbl.textContent = `Captura leída: ${datos.tramos.length} tramo(s)` +
         (avisos.length ? ` · revisar: ${avisos.join(", ")}` : "") + " · verifique antes de guardar";
       lbl.title = lbl.textContent;
       return true;
@@ -4791,12 +4921,12 @@
       const boton = document.getElementById("btnCapturaFact");
       if (boton) boton.disabled = true;
       try {
-        lbl.textContent = "📋 Leyendo captura… (la primera vez descarga el OCR, ~6 MB)";
+        lbl.textContent = "Leyendo captura… (la primera vez descarga el OCR, ~6 MB)";
         const img = await createImageBitmap(archivo);
         const datos = await extraerFactibilidad(lienzoNormalizado(img));
         aplicarFactibilidadAlBorrador(datos);
       } catch (e) {
-        lbl.textContent = "📋 No se pudo leer la captura: " + e.message;
+        lbl.textContent = "No se pudo leer la captura: " + e.message;
         console.warn("Captura de factibilidad:", e);
       } finally {
         _leyendoCaptura = false;
@@ -4817,7 +4947,7 @@
     async function pegarPantallazo() {
       const lbl = document.getElementById("syncStatus");
       if (!navigator.clipboard?.read) {
-        lbl.textContent = "📋 Este navegador no deja leer el portapapeles desde un botón: presione Ctrl+V";
+        lbl.textContent = "Este navegador no deja leer el portapapeles desde un botón: presione Ctrl+V";
         return;
       }
       try {
@@ -4825,9 +4955,9 @@
           const tipo = item.types.find(t => t.startsWith("image/"));
           if (tipo) { await leerCapturaFactibilidad(await item.getType(tipo)); return; }
         }
-        lbl.textContent = "📋 No hay una imagen copiada: haga primero Win+Shift+S sobre la tabla de factibilidad";
+        lbl.textContent = "No hay una imagen copiada: haga primero Win+Shift+S sobre la tabla de factibilidad";
       } catch (e) {
-        lbl.textContent = "📋 El navegador no dio acceso al portapapeles: permítalo o presione Ctrl+V";
+        lbl.textContent = "El navegador no dio acceso al portapapeles: permítalo o presione Ctrl+V";
         console.warn("Pegar pantallazo:", e);
       }
     }
