@@ -641,7 +641,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.60 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.61 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -976,6 +976,7 @@ function initDrive() {
                 localStorage.setItem('gdrive_token', accessToken);
                 localStorage.setItem('gdrive_expires', expiresAt.toString());
                 actualizarTripulacionesDesdeDrive();
+                pedirHoroPrevio();
                 if (pendingAction) { pendingAction(); pendingAction = null; } 
             } 
         }
@@ -986,6 +987,7 @@ function initDrive() {
     if (savedToken && savedExpires && Date.now() < parseInt(savedExpires, 10)) {
         accessToken = savedToken;
         actualizarTripulacionesDesdeDrive();
+        pedirHoroPrevio();
     }
 }
 
@@ -1749,8 +1751,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.60'
-                : '<span class="version-dot"></span>v2.60 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.61'
+                : '<span class="version-dot"></span>v2.61 · TEST DICIEMBRE';
         }
     }
 
@@ -2340,7 +2342,8 @@ function vueloTieneDatos() {
     if (val('m_firma_data')) return true;
     // 'desde' del primer tramo queda fuera a proposito: viene con SCEL por defecto
     // en un vuelo recien empezado y no significa que haya contenido real.
-    return legIds.some(id => CAMPOS_CON_CONTENIDO.some(f => val(`m_t${id}_${f}`).trim() !== ''));
+    // Tampoco cuenta el horómetro inicial que se completó solo con el del vuelo anterior.
+    return legIds.some(id => CAMPOS_CON_CONTENIDO.some(f => val(`m_t${id}_${f}`).trim() !== '' && !(f === 'horo_bot' && el(`m_t${id}_horo_bot`).dataset.manual !== 'true')));
 }
 
 // P.O.V. del vuelo en pantalla cuando se le escribe otro número encima: con él, Cargar sabe que trae otro
@@ -2724,6 +2727,7 @@ return `<details class="card" id="leg_card_${id}" open>
 <span id="ui_t${id}_horo_info" style="font-size:0.78rem; color:var(--text-muted);"></span>
 </div>
 <div style="display:flex; gap:6px; margin-top:4px;"><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_horo_bot" placeholder="Inicial" oninput="normalizeDecimalInput(this); this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"><input type="text" inputmode="decimal" enterkeyhint="next" id="m_t${id}_horo_top" placeholder="Final" oninput="normalizeDecimalInput(this); this.dataset.manual = (this.value !== '') ? 'true' : 'false'; triggerUpdate()" onblur="triggerUpdate()"></div>
+<div id="ui_t${id}_horo_origen" style="display:none; margin-top:4px; font-size:0.78rem;"></div>
 </div>
 <div><label style="font-size:0.78rem; color:var(--text-muted); font-weight:bold;"># PASAJEROS</label><div style="margin-top:4px;"><input type="number" inputmode="numeric" enterkeyhint="next" id="m_t${id}_pax" placeholder="PAX" oninput="triggerUpdate()"></div></div>
 </div>
@@ -3056,6 +3060,143 @@ function renderDutyDias(sortedDates, dailyStats) {
     }).join('');
 }
 
+// ==========================================
+// HORÓMETRO INICIAL DESDE EL VUELO ANTERIOR
+// El inicial del primer tramo se completa con el horómetro final del vuelo anterior de la misma
+// matrícula, leído de los Progreso.json de Drive. Lo que escribe el piloto manda. Si después de ese
+// vuelo hay otro sin horómetro final, no se completa y se avisa cuál. El origen del dato se guarda
+// aparte del vuelo para no cambiar el Progreso.json.
+// ==========================================
+const CLAVE_HORO_PREVIO = 'aerocardal_horo_previo';
+const HORO_MARGEN_MS = 10 * 86400000; // un vuelo programado hasta 10 días antes también se revisa
+let horoPrevio = null, horoClave = '', horoPedidoTs = 0, horoFalloTs = 0, horoTimer = null;
+const horoLeidos = {};
+try { horoPrevio = JSON.parse(localStorage.getItem(CLAVE_HORO_PREVIO) || 'null'); } catch (e) {}
+
+function guardarHoroPrevio(h) {
+    horoPrevio = h; horoClave = '';
+    try { if (h) localStorage.setItem(CLAVE_HORO_PREVIO, JSON.stringify(h)); else localStorage.removeItem(CLAVE_HORO_PREVIO); } catch (e) {}
+}
+
+const contextoHoro = () => [val('m_matricula'), val('m_pov').trim().toUpperCase(), val('m_fecha_gen')].join('|');
+
+// Un Progreso.json → matrícula, inicio, término y horómetro final del vuelo (null si no sirve para esto).
+function resumenHorometro(d) {
+    const g = (d && d.globals) || {}, plan = (d && d.planificacion) || {}, ld = (d && d.legData) || {};
+    const cerrado = g.vuelo_cerrado === true || g.vuelo_cerrado === 'true';
+    if (plan.estado_ciclo === 'CANCELADO' && !cerrado) return null;
+    const esHora = h => /^\d\d:\d\d$/.test(h || ''), ms = (f, h) => new Date(`${f}T${h || '00:00'}:00Z`).getTime();
+    const tramos = Object.keys(ld).map((id, i) => {
+        const campo = c => ld[id][`m_t${id}_${c}`] || {}, v = c => String(campo(c).value || '').trim(), p = (plan.tramos_planificados || [])[i] || {};
+        const horas = [v('time_out'), v('time_off'), v('time_on'), v('time_in')].filter(esHora), fecha = v('fecha') || g.m_fecha_gen;
+        const ini = ms(fecha, horas[0] || (esHora(p.etd_utc) ? p.etd_utc : ''));
+        let fin = ms(fecha, horas[horas.length - 1] || (esHora(p.eta_utc) ? p.eta_utc : (esHora(p.etd_utc) ? p.etd_utc : '')));
+        if (fin < ini) fin += 86400000;
+        const top = parseFloat(v('horo_top'));
+        return { fecha, ini, fin, volo: horas.length > 0, dest: v('dest'), valor: top > 0 ? formatDec(top) : '', escrito: campo('horo_top').manual === 'true' };
+    }).filter(t => !isNaN(t.ini) && (t.volo || t.valor || (!cerrado && t.dest)));
+    if (!tramos.length) return null;
+    const u = tramos[tramos.length - 1];
+    return { pov: String(g.m_pov || plan.pov_id || '').trim().toUpperCase(), mat: String(g.m_matricula || '').trim().toUpperCase().replace(/^CC-/, ''), fecha: u.fecha, ini: tramos[0].ini, fin: u.fin, valor: u.valor, escrito: u.escrito, cerrado };
+}
+
+// Último vuelo de la matrícula antes de "ref" con horómetro final, y el que venga después de ese sin tenerlo.
+function elegirHorometro(vuelos, mat, pov, ref) {
+    const previos = vuelos.filter(r => r && r.mat === mat && r.pov !== pov && r.ini < ref).sort((a, b) => b.fin - a.fin);
+    const ultimo = previos.find(r => r.valor && r.fin <= ref) || null;
+    const hueco = previos.find(r => !(r.valor && r.fin <= ref) && (!ultimo || r.fin > ultimo.fin)) || null;
+    return { ultimo, hueco };
+}
+
+async function buscarHoroPrevio(clave, contexto, mat, pov, ref) {
+    const pedir = async (q, extra) => {
+        const r = await fetchWithAuth(`${DRIVE_API_URL}?q=${encodeURIComponent(q)}&${extra}&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    };
+    try {
+        const carpetas = new Set();
+        const leerCarpetas = async () => {
+            let pag = '';
+            do {
+                const j = await pedir(`'${SHARED_FOLDER_ID}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`, `pageSize=1000&fields=nextPageToken,files(id)${pag ? `&pageToken=${encodeURIComponent(pag)}` : ''}`);
+                (j.files || []).forEach(f => carpetas.add(f.id)); pag = j.nextPageToken || '';
+            } while (pag);
+        };
+        const [lista] = await Promise.all([pedir("name='Progreso.json' and trashed=false", 'pageSize=400&orderBy=modifiedTime desc&fields=files(id,modifiedTime,parents)'), leerCarpetas()]);
+        const archivos = (lista.files || []).filter(f => (f.parents || []).some(p => carpetas.has(p)));
+        const vuelos = []; let r = { ultimo: null, hueco: null };
+        // Del guardado más reciente al más antiguo: un archivo guardado antes de que aterrizara el vuelo elegido no puede ser posterior.
+        for (let i = 0; i < archivos.length; i += 10) {
+            if (r.ultimo && Date.parse(archivos[i].modifiedTime) < r.ultimo.fin - HORO_MARGEN_MS) break;
+            vuelos.push(...await Promise.all(archivos.slice(i, i + 10).map(async f => {
+                const ya = horoLeidos[f.id];
+                if (ya && ya.mod === f.modifiedTime) return ya.r;
+                const res = await fetchWithAuth(`${DRIVE_API_URL}/${f.id}?alt=media&supportsAllDrives=true`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                let resumen = null;
+                try { resumen = resumenHorometro(JSON.parse(await res.text())); } catch (e) {}
+                horoLeidos[f.id] = { mod: f.modifiedTime, r: resumen };
+                return resumen;
+            })));
+            r = elegirHorometro(vuelos, mat, pov, ref);
+        }
+        if (clave !== horoClave || contexto !== contextoHoro()) return;
+        const u = r.ultimo, h = r.hueco;
+        const antes = horoPrevio && horoPrevio.mat === val('m_matricula') ? horoPrevio.valor : '';
+        guardarHoroPrevio({ clave, contexto, antes, mat: val('m_matricula'), valor: u && !h ? u.valor : '', ultimo: u ? { valor: u.valor, pov: u.pov, fecha: u.fecha, escrito: u.escrito, cerrado: u.cerrado } : null, hueco: h ? { pov: h.pov, fecha: h.fecha } : null });
+        horoClave = clave;
+        triggerUpdate();
+    } catch (e) {
+        horoFalloTs = Date.now(); if (clave === horoClave) horoClave = '';
+        console.warn('No se pudo buscar el horómetro del vuelo anterior', e);
+    }
+}
+
+// Busca cuando hay sesión de Drive, matrícula e inicio de duty (o BLOCK OUT), y de nuevo si cambia el vuelo o su BLOCK OUT. Sin resultado, reintenta a los 2 minutos; si falla la red, a los 30 segundos.
+function pedirHoroPrevio() {
+    if (vueloCerrado || reapertura || !accessToken || !navigator.onLine || !legIds.length || Date.now() - horoFalloTs < 30000 || Date.now() >= Number(localStorage.getItem('gdrive_expires'))) return;
+    const id = legIds[0], hBot = el(`m_t${id}_horo_bot`), mat = val('m_matricula'), fecha = val(`m_t${id}_fecha`) || val('m_fecha_gen');
+    if (!hBot || !mat || !fecha || (hBot.dataset.manual === 'true' && hBot.value !== '')) return;
+    // Antes del BLOCK OUT se usa el despegue planificado: 60 minutos después del inicio de duty, en la fecha UTC del despegue.
+    const min = h => /^\d\d:\d\d$/.test(h) ? Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) : -1, out = min(val(`m_t${id}_time_out`)), duty = min(val('duty_start'));
+    if (out < 0 && duty < 0) return;
+    const ref = new Date(`${fecha}T00:00:00Z`).getTime() + (out >= 0 ? out : (duty + 60) % 1440) * 60000;
+    const contexto = contextoHoro(), clave = `${contexto}|${ref}`;
+    if (horoPrevio && horoPrevio.clave === clave && horoPrevio.valor) return; // ya encontrado: no cambia aunque después corrijan el otro vuelo
+    if (clave === horoClave && Date.now() - horoPedidoTs < 120000) return;
+    horoClave = clave; horoPedidoTs = Date.now();
+    clearTimeout(horoTimer);
+    horoTimer = setTimeout(() => buscarHoroPrevio(clave, contexto, mat.toUpperCase().replace(/^CC-/, ''), val('m_pov').trim().toUpperCase(), ref), 800);
+}
+
+function aplicarHoroInicial(id, hBot, hTop) {
+    const info = el(`ui_t${id}_horo_origen`), h = horoPrevio;
+    let texto = '', alerta = false;
+    if (!vueloCerrado && !reapertura) {
+        pedirHoroPrevio();
+        const escrito = hBot.dataset.manual === 'true' && hBot.value !== '';
+        if (h && !escrito && document.activeElement !== hBot) {
+            // Con el tramo ya volado solo se reemplaza lo que puso esta misma función, y nunca si el final está escrito a mano.
+            const cambiable = hBot.value === '' || hTop.value === '' || (hTop.dataset.manual !== 'true' && hBot.value === h.antes);
+            if (h.mat !== val('m_matricula')) { if (h.valor && hBot.value === h.valor) hBot.value = ''; }
+            else if (h.contexto === contextoHoro() && (h.valor || h.hueco) && cambiable) { hBot.value = h.valor; hBot.dataset.manual = 'false'; }
+        }
+        if (h && h.ultimo && h.mat === val('m_matricula') && !escrito) {
+            const u = h.ultimo, de = `P.O.V. ${u.pov} (${formatDatePdf(u.fecha)})`;
+            if (h.valor && hBot.value === h.valor) {
+                alerta = !u.escrito || !u.cerrado;
+                texto = `${alerta ? '⚠️ ' : ''}Inicial tomado del ${de}${u.cerrado ? '' : ', aún sin cerrar'}${u.escrito ? '' : ', donde el final lo calculó la app'}. Verifícalo en el instrumento.`;
+            }
+        }
+        if (h && h.hueco && !h.valor && hBot.value === '' && h.contexto === contextoHoro()) {
+            alerta = true;
+            texto = `⚠️ Inicial sin completar: el P.O.V. ${h.hueco.pov} (${formatDatePdf(h.hueco.fecha)}) es anterior a este y no tiene horómetro final.${h.ultimo ? ` Último en Drive: ${h.ultimo.valor}, P.O.V. ${h.ultimo.pov} (${formatDatePdf(h.ultimo.fecha)}).` : ''}`;
+        }
+    }
+    if (info) { info.textContent = texto; info.style.display = texto ? 'block' : 'none'; info.style.color = alerta ? 'var(--warning)' : 'var(--text-muted)'; }
+}
+
 function updateAll() {
 let gDate = val('m_fecha_gen');
 let picIni = val('m_pic_ini').trim().toUpperCase(), sicIni = val('m_sic_ini').trim().toUpperCase(), sic2Ini = val('m_sic2_ini').trim().toUpperCase();
@@ -3080,6 +3221,7 @@ legIds.forEach((id, i) => {
         hBot.value = !isNaN(prevTop) ? formatDec(prevTop) : '';
         hBot.dataset.manual = 'false';
     }
+    if (i === 0) aplicarHoroInicial(id, hBot, hTop);
 
     const valBot = parseFloat(hBot.value); 
     if ((hTop.dataset.manual !== "true" || hTop.value === '') && document.activeElement !== hTop) {
@@ -4068,6 +4210,7 @@ function recuperarVueloDescartado() {
 
 function startFreshFlight() {
     localStorage.removeItem(CLAVE_POV_PREVIO);
+    guardarHoroPrevio(null);
     setVal('m_fecha_gen', getLocalDateISO());
     addLeg('SCEL');
     toggleSinObservaciones();
