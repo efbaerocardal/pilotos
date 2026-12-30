@@ -1104,6 +1104,7 @@
             <strong>Pilotos de reserva:</strong> a quien esté «Reserva» en Horas por avión se le llama solo si no hay otro piloto, de día o de noche. El roster lo muestra aparte. Quien está «Fuera del roster» no se asigna: aparece solo el día en que tiene un vuelo programado.<br>
             <strong>Restricciones por avión:</strong> también se marcan en Horas por avión. «Solo con IV»: el piloto va únicamente si otro de su tripulación es instructor en ese avión. «Solo diurno», únicamente para el PC-12: el piloto no hace la alerta nocturna en ese avión.<br>
             <strong>Tripulaciones intercaladas:</strong> en lo posible, cada avión cambia de pilotos de un día al siguiente, para que haya quien salga temprano aunque el día anterior volviera tarde. Lo que no alcanza queda en la columna Sin relevo.<br>
+            <strong>Reparto de los turnos:</strong> primero va cubrir cada avión. Dentro de eso, los pilotos del roster tienden a la misma cantidad de turnos, contando los de noche, según los días que cada uno está de turno. Quien vuela varios aviones los reparte según las horas del año de cada flota en Horas por avión o, si faltan las de alguna, según las tripulaciones que se piden de cada avión. No entran los de reserva ni quien está «Siempre disponible».<br>
             <strong>Part-time en los libres:</strong> con 4 libres se admite en los 2 primeros si el piloto voló o tuvo cursos, simulador o vuelo externo 5 días o menos antes; con 2 libres, en el primero si fueron 4 o menos. Si no, queda bloqueado.<br>
             <strong>Horas del mes:</strong> si no caben en las tripulaciones de alerta, se agregan tripulaciones hasta el número de aviones.<br>
             <strong>Regímenes:</strong> cada piloto repite un ciclo de 28 días. <strong>12x2:</strong> 12 días y libre sábado y domingo, 4 libres por ciclo. <strong>12x2 + 10x4:</strong> un bloque de cada uno, 6 libres. <strong>10x4 + 5x2 + 5x2:</strong> 8 libres. Los 4 libres del 10x4 llevan sábado y domingo una vez al mes. Para cubrir, un bloque de 10 puede quedar en 7 a 9 días y uno de 5 en 4. El 12x2, solo o combinado, pasa los 10 días seguidos de la Ley 20.321 (art. 152 ter H); el 10x4 + 5x2 + 5x2 la cumple.<br>
@@ -1609,7 +1610,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.32";   // 2.32: el roster cubre primero los L-410 (antes que nada Pelambres y La Serena), después G-150, PC-12 y PC-24; ya no pide D-228 ni A109; calcula juntos 12x2, 12x2 + 10x4 y 10x4 + 5x2 + 5x2 y los compara; deja de alerta a la tripulación de los vuelos ya programados; los pilotos de reserva hacen la noche solo si no hay otro; menús en tres grupos y sin emojis, títulos sin DAN 135 ni Ley 20.321, y Materiales e indicadores ya no queda fija al bajar · 2.31: el roster reparte parejo el L-410 entre los pilotos por día de la semana y entre Pelambres y los demás destinos, y una tripulación de L-410 del domingo cubre una del lunes · 2.30: el roster cubre primero todo el día y arma la noche con quienes quedan, de preferencia los de reserva · 2.29: el roster pone cada noche una tripulación de alerta en G-150, PC-12 o L-410, el rol de cada piloto indica su material secundario y «solo diurno» queda únicamente para el PC-12; al guardar en Drive vuelve a aparecer el aviso «Guardado en Drive» · 2.28: el roster aplicado se envía por correo a cada piloto y completo a los destinatarios guardados, o se descarga en PDF · 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.33";   // 2.33: el roster reparte parejos los turnos entre los pilotos, contando las noches, y a quien vuela varios aviones se los reparte según las horas del año de cada flota · 2.32: el roster cubre primero los L-410 (antes que nada Pelambres y La Serena), después G-150, PC-12 y PC-24; ya no pide D-228 ni A109; calcula juntos 12x2, 12x2 + 10x4 y 10x4 + 5x2 + 5x2 y los compara; deja de alerta a la tripulación de los vuelos ya programados; los pilotos de reserva hacen la noche solo si no hay otro; menús en tres grupos y sin emojis, títulos sin DAN 135 ni Ley 20.321, y Materiales e indicadores ya no queda fija al bajar · 2.31: el roster reparte parejo el L-410 entre los pilotos por día de la semana y entre Pelambres y los demás destinos, y una tripulación de L-410 del domingo cubre una del lunes · 2.30: el roster cubre primero todo el día y arma la noche con quienes quedan, de preferencia los de reserva · 2.29: el roster pone cada noche una tripulación de alerta en G-150, PC-12 o L-410, el rol de cada piloto indica su material secundario y «solo diurno» queda únicamente para el PC-12; al guardar en Drive vuelve a aparecer el aviso «Guardado en Drive» · 2.28: el roster aplicado se envía por correo a cada piloto y completo a los destinatarios guardados, o se descarga en PDF · 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -6008,6 +6009,14 @@
     function rosFecha(iso) { return `${iso.slice(8)}/${iso.slice(5, 7)}`; }
     function rosDiaTexto(iso) { return `${["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][diaSemanaISO(iso)]} ${rosFecha(iso)}`; }
 
+    // Peso de cada flota al repartir los turnos de quien vuela varios aviones: sus horas del año en Horas por avión, que ya suman todas las matrículas
+    // (promedio de los meses ingresados). Si a alguna le faltan, mientras tanto, las tripulaciones que se piden de cada avión en el mes.
+    function rosFlota(mes, info) {
+      const horas = info.map(x => { const l = Array.from({ length: 12 }, (_, i) => rosHoras(x.m, `${mes.slice(0, 4)}-${_pad2(i + 1)}`)).filter(h => h !== null); return l.length ? l.reduce((s, h) => s + h, 0) / l.length : null; });
+      const sin = info.filter((x, i) => !horas[i]).map(x => x.m);
+      return { sin, peso: Object.fromEntries(info.map((x, i) => [x.m, sin.length ? x.total : horas[i] || 0])) };
+    }
+
     // De horas a tripulaciones. Parte de las tripulaciones de alerta de cada día; si con ellas no caben las horas
     // del mes, suma tripulaciones (primero de lunes a viernes, repartidas) hasta el número de aviones.
     function rosDemanda(mes) {
@@ -6529,7 +6538,15 @@
         c.en.forEach((p, x) => { if (p >= 0) { const a = x >> 1, m = t.asientos[a].m; de[p] = { a, k: x & 1, m }; H[p] += hTrip[m] || 0; D[p]++; } });
         return { c, de, orden };
       });
-      const costoP = (i, h, x) => 20000 * Math.max(0, h - P[i].tope) + (P[i].modo === "ROSTER" ? h * h + 0.6 * x * x : P[i].modo !== "SIEMPRE" ? 400 * x : -400 * x);
+      // Turnos parejos: a cada piloto del roster le tocan (tocan) según los días que está de turno, contando noches, y si vuela varios aviones
+      // se los reparte según las horas del año de cada flota (meta). V[i]: turnos del piloto en cada avión.
+      const TURNOS = 600, FLOTA = 150, flota = rosFlota(mes, info).peso, V = P.map(() => Object.fromEntries(mats.map(m => [m, 0])));
+      turno.forEach(({ de }) => de.forEach((s, i) => { if (s) V[i][s.m]++; }));
+      turnoNoche.forEach(x => { const y = parejas.get(x); if (y) [y.i, y.j].forEach(i => { V[i][y.m]++; D[i]++; }); });
+      const delRoster = P.map((e, i) => e.modo === "ROSTER" ? quien.reduce((s, x) => s + ((x >> i) & 1), 0) : 0), porDia = delRoster.reduce((s, x, i) => s + (x ? D[i] : 0), 0) / (delRoster.reduce((s, x) => s + x, 0) || 1), tocan = delRoster.map(x => x * porDia);
+      const meta = P.map((e, i) => { const l = mats.filter(m => e.pic.includes(m) || e.sic.includes(m)), t = l.reduce((s, m) => s + (flota[m] || 0), 0); return Object.fromEntries(mats.map(m => [m, !l.includes(m) ? 0 : tocan[i] * (t ? (flota[m] || 0) / t : 1 / l.length)])); });
+      const costoP = (i, h, x) => 20000 * Math.max(0, h - P[i].tope) + (P[i].modo === "ROSTER" ? h * h + TURNOS * (x - tocan[i]) ** 2 : P[i].modo !== "SIEMPRE" ? 400 * x : -400 * x);
+      const cambiaDe = (i, s, t) => P[i].modo !== "ROSTER" || (s && s.m) === (t && t.m) ? 0 : FLOTA * ((s ? 1 - 2 * (V[i][s.m] - meta[i][s.m]) : 0) + (t ? 1 + 2 * (V[i][t.m] - meta[i][t.m]) : 0));   // lo que cuesta pasar del puesto s al t
       const lugar = (i, s) => s && s.k === 1 && P[i].pic.includes(s.m) ? 10 : 0;   // un PIC de ese avión puesto de SIC
       // Equidad en el L-410: que a todos los del roster les toquen parecidos lunes, martes, etc., y que nadie haga solo Pelambres o solo Robinson.
       // N[i]: días en L-410 del piloto por día de la semana (0 a 6), a otros destinos (7), a Pelambres (8) y a Pelambres un día en que van solo algunos (9: el martes).
@@ -6582,14 +6599,34 @@
         const ha = a ? hTrip[a.m] || 0 : 0, hb = b ? hTrip[b.m] || 0 : 0, da = a ? 1 : 0, db = b ? 1 : 0;
         const antes = costoP(i, H[i], D[i]) + costoP(j, H[j], D[j]) + lugar(i, a) + lugar(j, b) + ritmo(d) + ritmo(d + 1) + reparto();
         de[i] = b; de[j] = a; mover(la, lb);
-        const luego = costoP(i, H[i] - ha + hb, D[i] - da + db) + costoP(j, H[j] - hb + ha, D[j] - db + da) + lugar(i, b) + lugar(j, a) + ritmo(d) + ritmo(d + 1) + reparto();
+        const luego = costoP(i, H[i] - ha + hb, D[i] - da + db) + costoP(j, H[j] - hb + ha, D[j] - db + da) + lugar(i, b) + lugar(j, a) + ritmo(d) + ritmo(d + 1) + reparto() + cambiaDe(i, a, b) + cambiaDe(j, b, a);
         if ((luego >= antes - 1e-6 && !(calor && suerte() < Math.exp((antes - luego) / calor))) || !conInstructor(d, a) || !conInstructor(d, b)) { de[i] = a; de[j] = b; mover(lb, la); return false; }
         H[i] += hb - ha; H[j] += ha - hb; D[i] += db - da; D[j] += da - db;
+        if (a) { V[i][a.m]--; V[j][a.m]++; }
+        if (b) { V[j][b.m]--; V[i][b.m]++; }
+        return true;
+      };
+      // Lo mismo entre tres o cuatro: cada uno pasa al puesto del que sigue. Sirve cuando dos no pueden cambiarse directamente, porque uno no vuela el avión del otro.
+      const girar = (d, l, calor) => {
+        const { de } = turno[d], a = l.map(i => de[i]), b = a.map((_, x) => a[(x + 1) % l.length]);
+        if (new Set(l).size < l.length || !a.some(Boolean) || l.some((i, x) => !sirve(i, d, b[x]))) return false;
+        const costo = () => l.reduce((s, i) => s + costoP(i, H[i], D[i]) + lugar(i, de[i]) + parejo(i, d), 0) + ritmo(d) + ritmo(d + 1);
+        const pasar = (x, y) => l.reduce((c, i, k) => {
+          const s = x[k], t = y[k], v = c + cambiaDe(i, s, t);
+          if (s) { H[i] -= hTrip[s.m] || 0; D[i]--; V[i][s.m]--; }
+          if (t) { H[i] += hTrip[t.m] || 0; D[i]++; V[i][t.m]++; }
+          sumar(i, d, destino(d, s), -1); sumar(i, d, destino(d, t), 1); de[i] = t;
+          return v;
+        }, 0);
+        const antes = costo(), luego = pasar(a, b) + costo();
+        if ((luego >= antes - 1e-6 && !(calor && suerte() < Math.exp((antes - luego) / calor))) || a.some(s => !conInstructor(d, s))) { pasar(b, a); return false; }
         return true;
       };
       for (let v = 0; v < CAMBIOS; v++) {
-        const d = Math.floor(suerte() * n), { orden } = turno[d];
-        if (orden.length > 1) cambiar(d, orden[Math.floor(suerte() * orden.length)], orden[Math.floor(suerte() * orden.length)], CALOR * (1 / CALOR) ** (v / CAMBIOS));
+        const d = Math.floor(suerte() * n), { orden } = turno[d], calor = CALOR * (1 / CALOR) ** (v / CAMBIOS), uno = () => orden[Math.floor(suerte() * orden.length)];
+        if (orden.length > 1) cambiar(d, uno(), uno(), calor);
+        if (orden.length > 2) girar(d, [uno(), uno(), uno()], calor);
+        if (orden.length > 3) girar(d, [uno(), uno(), uno(), uno()], calor);
       }
       // Si algún lunes quedó sin seguir al domingo, se busca una pareja que sirva los dos días y se rearman con ella, sin que falte nadie más.
       const conPareja = (d, x) => {
@@ -6599,9 +6636,9 @@
       };
       const rearmar = (d, { en, falta }) => {
         const { de } = turno[d];
-        de.forEach((s, i) => { if (s) { H[i] -= hTrip[s.m] || 0; D[i]--; sumar(i, d, destino(d, s), -1); } });
+        de.forEach((s, i) => { if (s) { H[i] -= hTrip[s.m] || 0; D[i]--; V[i][s.m]--; sumar(i, d, destino(d, s), -1); } });
         de.fill(null); turno[d].c = { ...turno[d].c, falta }; van[d] = vanLet(d); enVuelo[d] = completas(turno[d], d);
-        en.forEach((p, x) => { if (p >= 0) { const a = x >> 1, m = dia[d].asientos[a].m; de[p] = { a, k: x & 1, m }; H[p] += hTrip[m] || 0; D[p]++; sumar(p, d, destino(d, de[p]), 1); } });
+        en.forEach((p, x) => { if (p >= 0) { const a = x >> 1, m = dia[d].asientos[a].m; de[p] = { a, k: x & 1, m }; H[p] += hTrip[m] || 0; D[p]++; V[p][m]++; sumar(p, d, destino(d, de[p]), 1); } });
       };
       for (let d = 0; d <= n; d++) if ((d < n ? dw[d] : diaSemanaISO(dia1)) === 1 && domLun(d)) {
         const los2 = [d - 1, d].filter(x => x >= 0 && x < n), estan = los2.reduce((s, x) => s & turno[x].orden.reduce((v, i) => v | (1 << i), 0), d === n ? siguen : -1), l = [];
@@ -6892,6 +6929,8 @@
       });
       const sinHoras = info.filter(x => x.horas === null).map(x => x.m);
       if (sinHoras.length) avisos.push(["Horas por avión", `Sin horas de ${kpiMesTexto(r.mes)} para ${sinHoras.join(", ")}: se programó solo por tripulaciones de alerta y no suman a las horas de los pilotos.`]);
+      const flota = rosFlota(r.mes, info);
+      if (flota.sin.length) avisos.push(["Reparto entre aviones", `Faltan las horas de ${r.mes.slice(0, 4)} de ${flota.sin.join(", ")} en Horas por avión: mientras tanto, los turnos de quien vuela varios aviones se reparten según las tripulaciones que se piden de cada uno.`]);
       Object.keys(porDia).forEach(ini => {
         if (r.topes[ini] !== undefined && H[ini] > r.topes[ini] + 0.05) mal("", "Topes de horas DAN 135", `${nom(ini)} quedaría con ${kpiNum(H[ini])} h y le quedan ${kpiNum(r.topes[ini])} h (100 al mes, 270 al trimestre, 1.000 al año)`, "Repartir entre más pilotos habilitados");
         [[5, 34], [10, 68]].forEach(([v, t]) => {
