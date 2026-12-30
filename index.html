@@ -641,7 +641,7 @@ Volver a la app
       <div class="header-title-block">
         <h1>PLANIFICACIÓN OPERACIONAL</h1>
         <div class="header-meta-row">
-          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.61 · TEST DICIEMBRE</span>
+          <span class="version-badge" id="header-version-badge"><span class="version-dot"></span>v2.62 · TEST DICIEMBRE</span>
         </div>
       </div>
     </div>
@@ -1751,8 +1751,8 @@ function aplicarEstadoCierre() {
         }
         if (badge) {
             badge.innerHTML = vueloCerrado
-                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.61'
-                : '<span class="version-dot"></span>v2.61 · TEST DICIEMBRE';
+                ? '<span class="version-dot"></span>REGISTRO BLOQUEADO · v2.62'
+                : '<span class="version-dot"></span>v2.62 · TEST DICIEMBRE';
         }
     }
 
@@ -2297,7 +2297,8 @@ function getNextSmartTarget(currentEl) {
         const legId = timeInMatch[1];
         const hBot = el(`m_t${legId}_horo_bot`);
         const hTop = el(`m_t${legId}_horo_top`);
-        if (hBot && hBot.value !== '' && hBot.dataset.manual !== 'true' && hTop && !hTop.disabled && !hTop.readOnly) {
+        // En el primer tramo pasa por el inicial: viene de otro vuelo y el piloto lo confirma o lo corrige.
+        if (Number(legId) !== legIds[0] && hBot && hBot.value !== '' && hBot.dataset.manual !== 'true' && hTop && !hTop.disabled && !hTop.readOnly) {
             return hTop;
         }
         if (hBot && !hBot.disabled && !hBot.readOnly) return hBot;
@@ -3146,6 +3147,9 @@ async function buscarHoroPrevio(clave, contexto, mat, pov, ref) {
         const antes = horoPrevio && horoPrevio.mat === val('m_matricula') ? horoPrevio.valor : '';
         guardarHoroPrevio({ clave, contexto, antes, mat: val('m_matricula'), valor: u && !h ? u.valor : '', ultimo: u ? { valor: u.valor, pov: u.pov, fecha: u.fecha, escrito: u.escrito, cerrado: u.cerrado } : null, hueco: h ? { pov: h.pov, fecha: h.fecha } : null });
         horoClave = clave;
+        // Con el cursor ya en la casilla el dato se muestra ahí mismo: lo que el piloto confirma no cambia al salir.
+        const id = legIds[0], hBot = el(`m_t${id}_horo_bot`), previo = hBot.value;
+        if (document.activeElement === hBot) { aplicarHoroInicial(id, hBot, el(`m_t${id}_horo_top`), true); if (hBot.value !== previo) hBot.select(); }
         triggerUpdate();
     } catch (e) {
         horoFalloTs = Date.now(); if (clave === horoClave) horoClave = '';
@@ -3170,13 +3174,13 @@ function pedirHoroPrevio() {
     horoTimer = setTimeout(() => buscarHoroPrevio(clave, contexto, mat.toUpperCase().replace(/^CC-/, ''), val('m_pov').trim().toUpperCase(), ref), 800);
 }
 
-function aplicarHoroInicial(id, hBot, hTop) {
+function aplicarHoroInicial(id, hBot, hTop, conCursor = false) {
     const info = el(`ui_t${id}_horo_origen`), h = horoPrevio;
     let texto = '', alerta = false;
     if (!vueloCerrado && !reapertura) {
         pedirHoroPrevio();
         const escrito = hBot.dataset.manual === 'true' && hBot.value !== '';
-        if (h && !escrito && document.activeElement !== hBot) {
+        if (h && !escrito && (conCursor || document.activeElement !== hBot)) {
             // Con el tramo ya volado solo se reemplaza lo que puso esta misma función, y nunca si el final está escrito a mano.
             const cambiable = hBot.value === '' || hTop.value === '' || (hTop.dataset.manual !== 'true' && hBot.value === h.antes);
             if (h.mat !== val('m_matricula')) { if (h.valor && hBot.value === h.valor) hBot.value = ''; }
