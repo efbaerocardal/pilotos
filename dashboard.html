@@ -1104,7 +1104,7 @@
             <strong>Vuelos programados:</strong> si un vuelo ya tiene tripulación, ese día ella queda de alerta en ese avión. Si no se puede, sale en los problemas con su fecha.<br>
             <strong>Reacomodar desde hoy:</strong> sirve cuando, después de aplicar, un piloto falta en su puesto: sale en un vuelo con pernocte, o se le registra un permiso, un curso o un libre. La tripulación del vuelo pasa al puesto de ese avión y los puestos que deja se cubren con quien esté de turno sin avión (si ninguno sirve para ese avión, otro piloto pasa a él y uno sin avión toma el suyo); a uno de reserva se le llama solo si no hay otro. No cambia los días libres de nadie ni los días anteriores, y muestra los cambios antes de aceptarlos. Si no hay quién, el puesto queda sin tripulación. El vuelo tiene que estar cargado con su tripulación, la ida y el regreso.<br>
             <strong>Alerta nocturna:</strong> de 20 a 08 h, una tripulación de G-150, PC-12 o L-410 con quienes queden disponibles después de cubrir todo el día. Van primero los pilotos con rol que estén sin puesto; a uno de reserva se le llama solo si no hay otro piloto. La última noche del mes queda sin los pilotos con rol, porque ocupa el día 1 del siguiente. No le quita tripulaciones al día ni libres a nadie, así que hay noches que quedan sin tripulación. Quien la hace no tiene alerta de día esa jornada ni la siguiente. Los de «Reserva, solo días laborales» no hacen la noche si salen de ella un día no laboral. Con «Primero la noche» tiene prioridad sobre los L-410 de alerta que no son el primero del día, pero nunca sobre los de Pelambres y La Serena ni sobre la primera tripulación de cada avión.<br>
-            <strong>Material secundario:</strong> el rol de cada piloto indica, además del suyo, otro avión que podría cubrir ese día si el suyo no vuela: uno que esté sin tripulación o, si no, el que tenga menos pilotos de turno habilitados. Es informativo y no cambia los puestos.<br>
+            <strong>Material secundario:</strong> la tabla de esta pestaña indica, al pasar sobre el día de un piloto, además del suyo, otro avión que podría cubrir ese día si el suyo no vuela: uno que esté sin tripulación o, si no, el que tenga menos pilotos de turno habilitados. Es informativo y no cambia los puestos.<br>
             <strong>2 PIC y 1 SIC:</strong> en los días que se marquen para el G-150 o el L-410 se busca un segundo PIC, después de cubrir las tripulaciones de alerta.<br>
             <strong>Pilotos de reserva:</strong> a quien esté «Reserva» en Horas por avión se le llama solo si no hay otro piloto, de día o de noche. Los roles lo muestran aparte. Quien está «Fuera de los roles» no se asigna: aparece solo el día en que tiene un vuelo programado.<br>
             <strong>Restricciones por avión:</strong> también se marcan en Horas por avión. «Solo con IV»: el piloto va únicamente si otro de su tripulación es instructor en ese avión. «Solo diurno», únicamente para el PC-12: el piloto no hace la alerta nocturna en ese avión.<br>
@@ -1617,7 +1617,7 @@
   <script>
 
     /* VERSIÓN DEL DASHBOARD: se muestra en la cabecera y en el título de la pestaña. */
-    const APP_VERSION = "2.39";   // 2.39: en los roles aplicados, «Reacomodar desde hoy» cubre los días en que falta un piloto (por un vuelo con pernocte, un permiso o un libre puesto después) sin cambiar los libres de nadie; y se dice «roles» en vez de «roster» en todo lo que se ve · 2.38: en Horas por avión se puede marcar a un piloto como administrativo: va siempre en 12x2, sea cual sea el régimen del resto · 2.37: el roster acerca los turnos totales de los pilotos y reparte el L-410 en proporción a ellos: lo mismo para los SIC que vuelan varios aviones y más para quien solo vuela L-410 · 2.36: el roster empareja todos los días de L-410 de Oyarzún y Vega con los del resto, no solo los Pelambres · 2.35: el roster empareja los Pelambres de Oyarzún y Vega con los del resto; donde su otro avión queda sin quien los reemplace, la tabla de medios de alerta los muestra con asterisco, igual que a quien puede tomar su L-410 · 2.34: la tabla de medios de alerta, en pantalla y en el PDF, muestra el D-228 sin tripulación, los de reserva, los que pueden hacer part-time y los libres · 2.33: el roster reparte parejos los turnos entre los pilotos, contando las noches, y a quien vuela varios aviones se los reparte según las horas del año de cada flota · 2.32: el roster cubre primero los L-410 (antes que nada Pelambres y La Serena), después G-150, PC-12 y PC-24; ya no pide D-228 ni A109; calcula juntos 12x2, 12x2 + 10x4 y 10x4 + 5x2 + 5x2 y los compara; deja de alerta a la tripulación de los vuelos ya programados; los pilotos de reserva hacen la noche solo si no hay otro; menús en tres grupos y sin emojis, títulos sin DAN 135 ni Ley 20.321, y Materiales e indicadores ya no queda fija al bajar · 2.31: el roster reparte parejo el L-410 entre los pilotos por día de la semana y entre Pelambres y los demás destinos, y una tripulación de L-410 del domingo cubre una del lunes · 2.30: el roster cubre primero todo el día y arma la noche con quienes quedan, de preferencia los de reserva · 2.29: el roster pone cada noche una tripulación de alerta en G-150, PC-12 o L-410, el rol de cada piloto indica su material secundario y «solo diurno» queda únicamente para el PC-12; al guardar en Drive vuelve a aparecer el aviso «Guardado en Drive» · 2.28: el roster aplicado se envía por correo a cada piloto y completo a los destinatarios guardados, o se descarga en PDF · 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
+    const APP_VERSION = "2.41";   // 2.41: en el rol que recibe cada piloto, los días de reserva y los de un vuelo programado salen como «Alerta», sin nota · 2.40: el rol que recibe cada piloto dice solo si está de alerta o libre, con sus notas, sin el avión ni con quién va, y lleva el encabezado del Gerente de Operaciones; y el correo de cada piloto queda guardado apenas se escribe · 2.39: en los roles aplicados, «Reacomodar desde hoy» cubre los días en que falta un piloto (por un vuelo con pernocte, un permiso o un libre puesto después) sin cambiar los libres de nadie; y se dice «roles» en vez de «roster» en todo lo que se ve · 2.38: en Horas por avión se puede marcar a un piloto como administrativo: va siempre en 12x2, sea cual sea el régimen del resto · 2.37: el roster acerca los turnos totales de los pilotos y reparte el L-410 en proporción a ellos: lo mismo para los SIC que vuelan varios aviones y más para quien solo vuela L-410 · 2.36: el roster empareja todos los días de L-410 de Oyarzún y Vega con los del resto, no solo los Pelambres · 2.35: el roster empareja los Pelambres de Oyarzún y Vega con los del resto; donde su otro avión queda sin quien los reemplace, la tabla de medios de alerta los muestra con asterisco, igual que a quien puede tomar su L-410 · 2.34: la tabla de medios de alerta, en pantalla y en el PDF, muestra el D-228 sin tripulación, los de reserva, los que pueden hacer part-time y los libres · 2.33: el roster reparte parejos los turnos entre los pilotos, contando las noches, y a quien vuela varios aviones se los reparte según las horas del año de cada flota · 2.32: el roster cubre primero los L-410 (antes que nada Pelambres y La Serena), después G-150, PC-12 y PC-24; ya no pide D-228 ni A109; calcula juntos 12x2, 12x2 + 10x4 y 10x4 + 5x2 + 5x2 y los compara; deja de alerta a la tripulación de los vuelos ya programados; los pilotos de reserva hacen la noche solo si no hay otro; menús en tres grupos y sin emojis, títulos sin DAN 135 ni Ley 20.321, y Materiales e indicadores ya no queda fija al bajar · 2.31: el roster reparte parejo el L-410 entre los pilotos por día de la semana y entre Pelambres y los demás destinos, y una tripulación de L-410 del domingo cubre una del lunes · 2.30: el roster cubre primero todo el día y arma la noche con quienes quedan, de preferencia los de reserva · 2.29: el roster pone cada noche una tripulación de alerta en G-150, PC-12 o L-410, el rol de cada piloto indica su material secundario y «solo diurno» queda únicamente para el PC-12; al guardar en Drive vuelve a aparecer el aviso «Guardado en Drive» · 2.28: el roster aplicado se envía por correo a cada piloto y completo a los destinatarios guardados, o se descarga en PDF · 2.27: el roster intercala las tripulaciones de un día al siguiente y dice qué libres admiten part-time según lo volado · 2.26: el roster tiene pilotos de reserva, instructores y restricciones por piloto y avión (solo con IV, solo diurno) · 2.25: el roster acepta G-150 y L-410 con 2 PIC y 1 SIC en los días que se marquen · 2.24: pestañas Roster (10x4, 10x4 + 5x2 y 12x2, con los medios de alerta y su tripulación por día) y Horas por avión · 2.23: tres KPI de gestión de pilotos (equidad de carga, vigencias a 90 días y experiencia reciente en riesgo) · 2.22: Requisitos IFR y horas IFR de la ficha cuentan los tramos con PF o PM compartido · 2.21: la bitácora muestra horas y décimos con la conversión del EFB · 2.20: bitácora mensual por piloto en la ficha, con su propio botón de impresión · 2.19: KPI corregidos (tope DAN 135 más cercano, productividad contra la meta del mes, línea base por material, cobertura total), valores sugeridos ya cargados en Data KPI y AOG desde el historial de partes de Planificación 2.20 · 2.18: los KPI se muestran con agujas de rojo a verde, por mes, YTD o totales y con airtime; pestaña Data KPI para ingresar metas, umbrales, retén, AOG, PIC requeridos y contratos · 2.17: pestaña KPI (9 indicadores de control operacional por mes, con sus umbrales; metas, retén, AOG y contratos FT / PT se guardan en kpi_datos.json) · 2.16: ficha del piloto con licencia PDF en Drive, horas totales, por Type, Class, motor e IFR (total, 6 meses y simulador) y botón Imprimir ficha; Seguros › Horas iniciales suma Monomotor, IFR e IFR simulador · 2.15: POV status (une POVs y Llenado EFB), Materiales e indicadores fija al bajar, Reporte Finanzas con fechas Desde / Hasta, candado en Días Libres y dos decimales en Estadísticas cuando se anotaron · 2.14: la columna DESC. 36h/7d pasa a TV TRIM. / AÑO (saldos DAN 135 de 270 h y 1.000 h), sin botón Importar JSON e informe 96h con los antecedentes de la DAN 135.605 (a)(5) · 2.13: saldos DAN 135 de 270 h por trimestre calendario y 1.000 h por año (necesita común 16) · 2.12: lee _OPS_CONFIG en paralelo, LIBRE en vez de FRANCO, habilitación pendiente no dice vencida ni inventa vencimiento · 2.11: sube al sincronizar los cambios que no llegaron a Drive y marca POV de una misma matrícula con horarios cruzados · 2.10: botón Tripulaciones (alta, edición y retiro de pilotos; requiere común 12) · 2.09: se ordena con clic en los títulos (sin barra Ordenar por) · 2.08: panel Llenado EFB · 2.07: pestañas Requisitos IFR y Estadísticas · 2.06: sincroniza con Drive al abrir · 2.05: nuevo orden de pestañas · 2.0.4: pestaña Seguros · 2.0.3: pestaña Recurrent Simulador · 2.0.2: avatar verde para SIC en la lista de pilotos · 2.0.1: corrige la pestaña Habilitaciones, que quedaba sin tarjetas
 
     let selectedMaterial = "TODOS";
     let selectedStatusFilter = "ALL";
@@ -2008,6 +2008,7 @@
         opsSync.revisions[fileName] = nuevo.headRevisionId || null;
         recordarRevisionDrive(fileName, nuevo.headRevisionId || null);
         quitarPendienteDrive(fileName);
+        if (fileName === ROSTER_ARCHIVO) rolCorreosSubidos(payloadObj);
 
         // Esta subida todavía cuenta en enVuelo: baja recién en el finally. El aviso sale cuando es la última.
         if (!Object.keys(opsSync.timers).length && opsSync.enVuelo === 1) {
@@ -2129,6 +2130,7 @@
         if (opsConfigFolderId) {
           setSyncBanner("Leyendo configuración compartida…", "busy");
           // Los 12 archivos se leen en paralelo y se aplican en el mismo orden de antes.
+          const leidoDesde = Date.now();
           const [sharedActs, sharedQuals, sharedRecurrent, sharedSegReq, sharedSegHoras, sharedPovCancel, sharedLibres, sharedAuth, sharedBase90, sharedKpi, sharedPartes, sharedRoster] = await Promise.all([
             readOpsConfigJson(headers, opsConfigFolderId, "tripulacion_eventos.json"),
             readOpsConfigJson(headers, opsConfigFolderId, "habilitaciones.json"),
@@ -2165,7 +2167,11 @@
 
           if (sharedPartes && typeof sharedPartes === "object" && !Array.isArray(sharedPartes)) persist(KPI_PARTES_KEY, sharedPartes);
 
-          if (sharedRoster && typeof sharedRoster === "object" && !Array.isArray(sharedRoster)) persist(ROSTER_KEY, sharedRoster);
+          if (sharedRoster && typeof sharedRoster === "object" && !Array.isArray(sharedRoster)) {
+            const faltaban = rolReponerCorreos(sharedRoster, leidoDesde);
+            persist(ROSTER_KEY, sharedRoster);
+            if (faltaban) writeOpsConfigJson(ROSTER_ARCHIVO, sharedRoster);
+          }
 
           // Pilotos retirados: se borran sus registros y se suben los archivos corregidos.
           purgarPilotosRetirados().forEach(nombre => writeOpsConfigJson(nombre, archivoCompartido(nombre)));
@@ -4500,7 +4506,7 @@
     function clearAllLocalData() {
       if (!confirm("¿Eliminar del caché local todos los vuelos, bloqueos, habilitaciones, fechas base y preferencias?\n\nNo afecta lo que ya está en Drive: al sincronizar se vuelve a descargar.")) return;
       [KEYS.FLIGHTS, KEYS.ACTIVITIES, KEYS.CONSEC_AUTH, KEYS.QUALIFICATIONS,
-       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, KPI_KEY, KPI_PARTES_KEY, ROSTER_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
+       KEYS.BASELINE_90D, KEYS.OPS_SETTINGS, KEYS.DIAS_LIBRES, RECURRENT_KEY, SEG_REQ_KEY, SEG_HORAS_KEY, TRAMOS_EFB_KEY, ESTADO_EFB_KEY, POV_CANCELADOS_KEY, KPI_KEY, KPI_PARTES_KEY, ROSTER_KEY, ROL_CORREOS_KEY, PENDIENTES_DRIVE_KEY, REVISIONES_DRIVE_KEY].forEach(k => localStorage.removeItem(k));
       invalidateStore();
       closeModal("modalConfig");
       closeModal("modalPovs");
@@ -7580,7 +7586,7 @@
     // Generador de PDF: se carga solo al usarlo. Si el primer servidor no responde, prueba el segundo; el navegador comprueba que el archivo sea el mismo.
     const ROL_JSPDF_URL = ["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"];
     const ROL_JSPDF = { integrity: "sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==", crossOrigin: "anonymous" };
-    const ROL_PERMISO = "https://www.googleapis.com/auth/gmail.send", ROL_TOKEN_KEY = "aerocardal_ops_correo_token";
+    const ROL_PERMISO = "https://www.googleapis.com/auth/gmail.send", ROL_TOKEN_KEY = "aerocardal_ops_correo_token", ROL_CORREOS_KEY = "aerocardal_ops_v1_rol_correos";
     const ROL_COLOR = { "G-150": [205, 224, 253], "PC-24": [229, 213, 249], "PC-12": [253, 221, 192], "L-410": [199, 235, 232], "A109": [251, 211, 231], "D-228": [248, 234, 176], L: [209, 250, 223], R: [242, 244, 247], E: [242, 244, 247], B: [253, 162, 155], S: [178, 204, 255], N: [168, 181, 219], n: [217, 223, 240] };
     let rolOcupado = false;
 
@@ -7596,22 +7602,49 @@
       const s = getRoster(), correos = _objSeg(s.correos), envios = _objSeg(_objSeg(s.envios)[r.mes]);
       const inis = Object.keys(r.est).filter(ini => PILOTOS_DB.some(p => p.ini === ini)).sort((a, b) => rolPiloto(a).displayName.localeCompare(rolPiloto(b).displayName, "es"));
       const fila = (id, nombre) => { const c = correos[id] || "", ya = envios[id], vigente = ya && ya >= rosUltimoCambio(r, id); return `<tr data-id="${esc(id)}"><td><input type="checkbox" style="width:auto; margin:0;" aria-label="Elegir ${esc(nombre)}"${c && !vigente ? " checked" : ""} /></td><td><strong>${esc(nombre)}</strong></td>
-        <td><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" class="rol-correo" style="width:100%; min-width:210px; padding:6px 8px;" aria-label="${id === "*" ? "Correos del rol completo" : `Correo de ${esc(nombre)}`}" placeholder="${id === "*" ? "uno o varios, separados por coma" : "correo"}" value="${esc(c)}" onchange="guardarCorreoRol(this)" /></td>
+        <td><input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" class="rol-correo" style="width:100%; min-width:210px; padding:6px 8px;" aria-label="${id === "*" ? "Correos del rol completo" : `Correo de ${esc(nombre)}`}" placeholder="${id === "*" ? "uno o varios, separados por coma" : "correo"}" value="${esc(c)}" oninput="guardarCorreoRol(this, true)" onchange="guardarCorreoRol(this)" /></td>
         <td class="rol-estado" style="font-size:11.5px;">${!ya ? "Sin enviar" : `Enviado ${formatCltDateTime(ya)}${vigente ? "" : ", antes del último cambio"}`}</td><td><button class="btn btn-sm" onclick="rolDescargar(['${escJs(id)}'])">⬇️ PDF</button></td></tr>`; };
       document.getElementById("rolTitulo").textContent = `✉️ Enviar rol de ${kpiMesTexto(r.mes)} (${ROS_ESQUEMAS[r.reg].nombre})`;
       document.getElementById("rolContenido").innerHTML = `<div class="table-scroll"><table><thead><tr><th><input type="checkbox" style="width:auto; margin:0;" aria-label="Elegir todos" onchange="document.querySelectorAll('#rolContenido tr[data-id] input[type=checkbox]').forEach(x => { x.checked = this.checked; })" /></th><th>ROL DE</th><th>CORREO</th><th>ÚLTIMO ENVÍO</th><th></th></tr></thead><tbody>${fila("*", "Rol completo")}${inis.map(ini => fila(ini, rolPiloto(ini).displayName)).join("")}</tbody></table></div>`;
       openModal("modalRol");
     }
 
-    function guardarCorreoRol(campo) {
+    // Se guarda al escribir, apenas es un correo válido, sin esperar a salir del campo. Mientras se escribe no reclama lo que está a medias.
+    function guardarCorreoRol(campo, escribiendo) {
       const f = campo.closest("tr"), id = f.dataset.id, l = rolCorreos(campo.value), malo = l.find(c => !rolCorreoOk(c)) || (id !== "*" && l[1]);
+      if (escribiendo && (malo || !l.length)) return;
       campo.style.borderColor = malo ? "var(--err)" : "";
       if (malo) { rolAviso(`No se guardó: revisa «${malo}».`, true); return; }
-      const s = getRoster();
-      s.correos = _objSeg(s.correos);
-      if (l.length) s.correos[id] = l.join(", "); else delete s.correos[id];
       f.querySelector("input[type=checkbox]").checked = l.length > 0;
+      const s = getRoster(), c = l.join(", ");
+      s.correos = _objSeg(s.correos);
+      if (c === (s.correos[id] || "")) return;
+      if (c) s.correos[id] = c; else delete s.correos[id];
+      persist(ROL_CORREOS_KEY, { ...leerJsonLocal(ROL_CORREOS_KEY), [id]: { c, subido: 0 } });
       return guardarRoster(s);
+    }
+    // Correos escritos en este equipo que una lectura de Drive podría pisar: { INI o "*": { c, subido: ms en que llegaron a Drive, o 0 } }.
+    // Así no se pierden si la página se cierra antes de subirlos o si se escriben mientras sincroniza.
+    function rolCorreosSubidos(payload) {
+      const e = leerJsonLocal(ROL_CORREOS_KEY), correos = _objSeg(payload.correos);
+      if (!Object.keys(e).length) return;
+      Object.keys(e).forEach(id => { if (!e[id].subido && e[id].c === (correos[id] || "")) e[id].subido = Date.now(); });
+      persist(ROL_CORREOS_KEY, e);
+    }
+    // s: lo leído de Drive; desde: cuándo empezó esa lectura. Devuelve si había que reponer alguno.
+    function rolReponerCorreos(s, desde) {
+      const e = leerJsonLocal(ROL_CORREOS_KEY), correos = _objSeg(s.correos);
+      let faltaban = false;
+      if (!Object.keys(e).length) return false;
+      Object.keys(e).forEach(id => {
+        if (e[id].subido && e[id].subido < desde) { delete e[id]; return; }
+        if (e[id].c === (correos[id] || "")) return;
+        faltaban = true;
+        if (e[id].c) correos[id] = e[id].c; else delete correos[id];
+      });
+      if (faltaban) s.correos = correos;
+      persist(ROL_CORREOS_KEY, e);
+      return faltaban;
     }
 
     /* --- PDF --- */
@@ -7653,15 +7686,15 @@
       };
       const pie = `Esquema ${rosEsAdm(r, id) ? "administrativo 12x2" : ROS_ESQUEMAS[r.reg].nombre}. Roles aplicados el ${formatCltDateTime(r.aplicado)}${r.reacomodado ? ` y reacomodados el ${formatCltDateTime(r.reacomodado)}` : ""}.`, mes = kpiMesTexto(r.mes).toUpperCase();
       if (!todo) {
-        const p = rolPiloto(id), c = rosCompromisos(id, dias), secundario = rosSecundario(r), enroques = rosEnroques(r);
+        // Lo que ve el piloto: si está de alerta o libre, y una nota. Ni el avión, ni con quién va, ni si es reserva o tiene un vuelo programado: eso queda en el rol completo.
+        const p = rolPiloto(id), c = rosCompromisos(id, dias), est = r.est[id], propia = dias.map((d, i) => c.nota[i].startsWith("POV ") ? "" : c.nota[i]), alerta = dias.map((d, i) => "ANR".includes(est[i]) || (est[i] === "S" && !propia[i] && !!c.vuelo[i]));
         titulo(`ROL DE ${mes}`, `${p.displayName} (${id})`);
-        doc.text(`${pie} Alerta: ${cont(id, "A")} días.${r.noches ? ` Noches: ${cont(id, "N")}.` : ""} Reserva: ${cont(id, "R")}. Libres: ${cont(id, "L")}.`, 14, 27);
-        rolTabla(doc, 14, 30, [["DÍA", 22], ["TURNO / SECUNDARIO", 50], ["PUESTO", 17], ["CON", 57], ["NOTA", 42]], dias.map((d, i) => {
-          const x = puesto(id, i), e = r.est[id][i], we = rosFinde(d) ? [246, 247, 249] : null, fer = ROS_FERIADOS.includes(d) ? "Feriado" : "", D = { t: rosDiaTexto(d), b: true, f: we }, z = e === "N" ? rosDeNoche(r, i) : null, sec = x || z ? secundario(id, i) : "", tSec = sec ? ` / Sec: ${sec}` : "", secIV = sec && rosMarcas(p, "IV").includes(sec) ? "Sec. con IV" : "", enr = x && enroques[i].find(y => y.k === rosPuestos(r, i).findIndex(z => z.pic === x.pic));
-          if (z) return [D, { t: `Noche ${z.m}${tSec}`, b: true, f: ROL_COLOR.N }, { t: z.sic === id ? "SIC" : "PIC", b: true, f: we }, { t: z.sic === id ? `${nom(z.pic)} (PIC)` : `${nom(z.sic)} (SIC)`, f: we, i: true }, { t: ["20 a 08 h", ROS_RESERVA.includes(r.modos[id]) ? "De reserva" : "", rosMarcas(p, "IV").includes(z.m) ? "Con IV" : "", secIV, fer].filter(Boolean).join(". "), f: we, i: true }];
-          if (x) return [D, { t: `Alerta ${x.m}${tSec}`, b: true, f: ROL_COLOR[x.m] }, { t: x.sic === id ? "SIC" : "PIC", b: true, f: we }, { t: [[x.pic, "PIC"], [x.pic2, "PIC"], [x.sic, "SIC"]].filter(([o]) => o && o !== id).map(([o, q]) => `${nom(o)} (${q})`).concat(enr ? `${nom(enr.ini)}* (SIC)` : []).join(", "), f: we, i: true },
-            { t: [ROS_RESERVA.includes(r.modos[id]) ? "De reserva" : "", rosMarcas(p, "IV").includes(x.m) ? "Con IV" : "", rosMarcas(p, "DIA").includes(x.m) ? "Solo diurno" : "", secIV, enr ? "* Enroque posible" : "", fer].filter(Boolean).join(". "), f: we, i: true }];
-          return [D, { t: { L: "Libre", R: "Reserva", E: "En espera", B: "Permiso o licencia", S: c.nota[i] || !c.vuelo[i] ? "Curso, sim. o v. externo" : "En vuelo", n: "Sale de la noche" }[e] || "", b: e === "L", f: ROL_COLOR[e] || we }, { t: "", f: we }, { t: "", f: we }, { t: ["B", "S"].includes(e) && c.nota[i] ? c.nota[i] : e === "S" && c.vuelo[i] ? `POV ${c.vuelo[i]}` : e === "E" ? "Te pueden llamar" : e === "n" ? ["Hasta las 08 h", fer].filter(Boolean).join(". ") : fer, f: we, i: true }];
+        doc.setTextColor(25).setFontSize(10).text(doc.splitTextToSize(rolEncabezado(r), 188), 14, 27);
+        doc.setTextColor(60).setFontSize(9).text(`${pie} Alerta: ${alerta.filter(Boolean).length} días. Libres: ${cont(id, "L")}.`, 14, 37);
+        rolTabla(doc, 14, 40, [["DÍA", 22], ["TURNO", 40], ["NOTA", 126]], dias.map((d, i) => {
+          const e = est[i], we = rosFinde(d) ? [246, 247, 249] : null;
+          const nota = { N: "De noche, de 20 a 08 h", n: "Sale de la noche a las 08 h", B: propia[i] || "Permiso o licencia", S: propia[i] || (alerta[i] ? "" : "Curso, simulador o vuelo externo") }[e];
+          return [{ t: rosDiaTexto(d), b: true, f: we }, { t: e === "L" ? "Libre" : alerta[i] ? "Alerta" : "", b: true, f: alerta[i] && e !== "N" ? [217, 228, 245] : e === "E" ? we : ROL_COLOR[e] || we }, { t: [nota, ROS_FERIADOS.includes(d) ? "Feriado" : ""].filter(Boolean).join(". "), f: we, i: true }];
         }), 6.9, 8.5);
         return doc;
       }
@@ -7747,12 +7780,13 @@
     }
     function rolTokenGuardado() { try { return JSON.parse(sessionStorage.getItem(ROL_TOKEN_KEY)); } catch { return null; } }
 
+    const rolEncabezado = r => `Por instrucción del señor Gerente de Operaciones y según lo acordado en reunión de pilotos, adjunto su rol para ${MESES_ES[r.mes.slice(5) - 1].toLowerCase()} de ${r.mes.slice(0, 4)}:`;
     function rolTexto(r, id) {
       const [a, m] = r.mes.split("-"), mes = `${MESES_ES[m - 1].toLowerCase()} de ${a}`, antes = _objSeg(_objSeg(getRoster().envios)[r.mes])[id], reemplaza = antes ? `\n\nReemplaza al que se envió el ${formatCltDateTime(antes)}.` : "";
       if (id === "*") return [`Rol completo de ${mes}`, `Adjunto va el rol completo de ${mes}: el turno de cada piloto y los medios de alerta de cada día con su tripulación.${reemplaza}\n\nAerocardal`];
       const libres = rosDias(r.mes).filter((d, i) => r.est[id][i] === "L").map(d => +d.slice(8)), tramos = [];
       libres.forEach(d => { const u = tramos[tramos.length - 1]; if (u && u[1] === d - 1) u[1] = d; else tramos.push([d, d]); });
-      return [`Rol de ${mes}: ${rolPiloto(id).displayName}`, `Hola ${rolPiloto(id).nombrePila || rolPiloto(id).apellido}:\n\nAdjunto va tu rol de ${mes}.${tramos.length ? `\n\nTus libres: ${tramos.map(([x, y]) => x === y ? x : `${x} al ${y}`).join(", ")}.` : ""}${reemplaza}\n\nAerocardal`];
+      return [`Rol de ${mes}: ${rolPiloto(id).displayName}`, `Hola ${rolPiloto(id).nombrePila || rolPiloto(id).apellido}:\n\n${rolEncabezado(r)}${tramos.length ? `\n\nSus libres: ${tramos.map(([x, y]) => x === y ? x : `${x} al ${y}`).join(", ")}.` : ""}${reemplaza}\n\nAerocardal`];
     }
 
     async function rolMandar(token, r, { id, para }) {
